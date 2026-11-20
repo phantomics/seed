@@ -21,6 +21,7 @@ decisions:
   - SEED-D42
   - SEED-D43
   - SEED-D44
+  - SEED-DRAFT-classiccmslog-D4
 open-questions:
   - SEED-O55
 ---
@@ -32,8 +33,9 @@ the IS/AS/BY grammar, following the Plan (SEED-0015). It grows
 with one Update section per step, as the SpecOps Manifest Log does.
 
 The initial entry records step 0 (diagnosis of the Create failure) and
-step 1 (the modulate2 test suite and the `construct` fix). Later steps will
-be recorded as they land.
+step 1 (the modulate2 test suite and the `construct` fix). Later steps are
+recorded in Update sections as they land, beginning with step 2 (working
+controls) in the update of 2026-11-20.
 
 
 ## Problem
@@ -135,7 +137,7 @@ ASDF's `test-op`). It covers six suites:
 | `m2-rendering` | `generate` for `uim-web`: each modality, provisioning, controls wrapping |
 | `m2-bridge` | The three hook variables and round-trip through `dx` |
 
-35 tests, 81 checks, all passing. Tests check manifestation trees and
+41 tests, 81 checks, all passing. Tests check manifestation trees and
 Spinneret HTML trees, not rendered strings, so they survive markup changes.
 
 The suite uses FiveAM's own assertions only. The Square standard, and the
@@ -235,6 +237,26 @@ regions learn to re-render themselves.
   not the banks.
 
 
+### SEED-DRAFT-classiccmslog-D4 — A manifestation declares its context only where it changes
+
+**Status:** Proposed
+**Context:** SEED-D31 puts the address on a branch view's root, but a
+manifestation does not know whether it is a root: the same control may be
+rendered alone in a frame's request, inside a dual-bank pane that already
+declares its branch, or inside another branch's tree. Some manifestations
+are built in one branch and rendered by another (SEED-D43).
+**Decision:** Both grammars bind `*rendered-context*` to the context of
+the innermost root being rendered. A manifestation whose recorded context
+is not that context declares its own, with the address and region
+attributes, and its members are rendered within it. A manifestation with
+no recorded context declares none.
+**Alternatives:**
+- Every manifestation declaring its context — rejected: the attributes
+  would be repeated on every element of a view.
+- Only explicitly marked roots declaring it — rejected: the code building
+  a manifestation cannot always know where it will be rendered, as the
+  bank controls show.
+
 ## Open Questions
 
 ### SEED-O55 — Navigation model
@@ -269,7 +291,7 @@ Table: Files added or changed in steps 0–1.
 | `test/seed.modulate2.test.asd` | **New** | ASDF system for the modulate2 test suite |
 | `test/package-m2.lisp` | **New** | Test package |
 | `test/helpers-m2.lisp` | **New** | Suite hierarchy, web-medium factory, runners |
-| `test/test-modulate2.lisp` | **New** | 35 tests across 6 suites |
+| `test/test-modulate2.lisp` | **New** | 41 tests across 6 suites |
 | `modulate2/modulate2.lisp` | Modified | `construct` calls `resolve-is` |
 | `modulate2/package.lisp` | Modified | Exports `resolve-is` |
 | `systems/demo.access/seed.lisp` | Modified | `var` → `let` in the Create script (`bdf7f99`) and the Save script (`f55f092`) |
@@ -364,16 +386,198 @@ step 2, beside Back in the edit view: Back tests a control inside the
 content, and "new" a control outside it.
 
 
+## Update 2026-11-20 — Step 2: controls that work
+
+Landed at `d4ae092`. New-grammar controls now work in the CMS: the "new"
+button in the primary control bank and Back in the edit view are
+`modulate2` controls, handled by one listener in the client, and the old
+grammar's inline scripts are no longer involved in either.
+
+### The branch context
+
+Each branch's function binds the branch context while it runs
+(SEED-D43): `generate/generate.lisp:channel-fns@d4ae092` now wraps both
+forms it produces — the composed pipeline and the single function — in a
+function that binds `generate/generate.lisp:*branch-context*@d4ae092` to
+`(:system SYSTEM :branch BRANCH)`. The variable is exported from
+`seed.generate`, and `seed.modulate2` now names `seed.generate` among its
+dependencies.
+
+Every manifestation records the binding when it is built, through the
+initform of a new `%context` slot (`mfn-context`,
+`modulate2/modulate2.lisp:manifestation@d4ae092`), so `construct`,
+`express-new`, `ensure-manifestation` and `make-control` all record it
+without further code. Controls the Tier-1 defaults inject are the
+exception: they are built while rendering, when another branch's context
+may be bound, so `modulate2/modulate2.lisp:apply-reducing-default@d4ae092`
+gives each remove control the context of the member it acts on.
+
+### Declaring the context
+
+A branch view's root declares its context with `data-seed-system`,
+`data-seed-branch` and `data-seed-region`, built by
+`modulate/modulate.lisp:context-attributes@d4ae092`. Two kinds of root
+declare it:
+
+- **The old grammar's `:join` root.** The `:around` method of
+  `modulate/modulate.lisp:generate@d4ae092` on `(uim-web ui-component)`
+  renders the attributes for a component with a `:join`. In the dual-bank
+  pane that is the pane itself, which encloses both control banks and the
+  frame holding the content (SEED-D45).
+- **A manifestation whose context differs from the one around it.** The
+  `:around` method of `modulate2/modulate2.lisp:generate@d4ae092` on
+  manifestations adds the attributes, through
+  `modulate2/modulate2.lisp:declare-context@d4ae092`, to a node whose
+  recorded context is not the one being rendered around it.
+
+Both grammars bind `modulate/modulate.lisp:*rendered-context*@d4ae092`
+while rendering a root, so what is rendered inside does not repeat the
+same context (SEED-DRAFT-classiccmslog-D4). In the served page, the CMS
+pane declares `demo.access`/`cms` and its primary bank does not repeat it;
+the edit view's Back control, rendered in the frame's own request,
+declares it itself.
+
+### Controls
+
+`modulate2/modulate2.lisp:make-control@d4ae092` now takes
+`(action label &key target args)`. The target was a required positional
+argument holding a path; it is now a navigation key (SEED-D40), and
+`modulate2/modulate2.lisp:navigation-key@d4ae092` gives the `:reducing`
+default a member's name, or its position when it has none. The button
+renders `data-args` as JSON, with camel-cased keys, and `data-target`
+through `modulate2/modulate2.lisp:navigation-key-string@d4ae092`, which
+signals an error for a path rather than let one reach the markup.
+
+A sequence whose AS role is `:controls` renders with the ARIA role
+`toolbar` (SEED-D45), and so does an old-grammar series of type
+`:controls`, which is what the systems not yet migrated return for their
+banks. A sequence's AS roles also now appear in its class list, as an
+`:observing` atom's already did: without the `controls` class, a
+new-grammar bank lost the banks' styles. One style rule was added in
+`platform/browser/pla.browser.maple/maple.lisp:build-styles@d4ae092`, so
+that a bank's `mfn-item` children sit inline as the old `item` children
+do.
+
+### The client
+
+The `:seed-dispatch-defs` element of `maple.lisp` adds the client side of
+the protocol (SEED-D27):
+
+- `platform/browser/pla.browser.maple/maple.lisp:seed-context@d4ae092`
+  reads the address from the nearest element declaring a branch.
+- `platform/browser/pla.browser.maple/maple.lisp:seed-envelope@d4ae092`
+  builds the envelope (SEED-D26). Until forms arrive, `collection` and
+  `focus` are `null` and `fields`, `drafts` and `state` are empty.
+- `platform/browser/pla.browser.maple/maple.lisp:seed-activate@d4ae092`
+  posts it through `fetch-contact`, and
+  `platform/browser/pla.browser.maple/maple.lisp:seed-refresh@d4ae092`
+  refreshes the regions the response names, or else the one containing
+  the control, falling back to a refresh of `#main` (SEED-D44).
+- One `click` listener on the document handles every element with a
+  `data-action`; generated markup carries no handler code.
+
+The CMS branch reads `action` from the envelope unchanged:
+`adapt-from-json` drops the keys a branch does not declare and normalises
+nested ones, so the envelope's other keys pass without effect.
+
+`field-in` was registered under its own key, `:field-in-def`, ending the
+collision with `form-input` recorded at step 0, so `formInput` now reaches
+the built client. The portal's template "create" button, which calls it
+(`portals/portal.demo1/seed.lisp:manifest-template-interface@d4ae092`),
+has therefore changed behaviour and has not been checked.
+
+### The control banks and the CMS
+
+`:header-controls` and `:footer-controls` were renamed `:cbank-primary`
+and `:cbank-secondary` (SEED-D45) in `systems/abcd`,
+`systems/demo.access`, `systems/demo.sheet` and `modulate/modulate.lisp`,
+with the local names that hold the calls. Both other systems load and
+render their banks under the new names.
+
+In `systems/demo.access/seed.lisp`, the CMS branch answers
+`:cbank-primary` with `(dx (:as :controls) (list (make-control :new "new")))`,
+and `systems/demo.access/seed.lisp:render-cms-edit@d4ae092` uses
+`(make-control :back "back")` in place of the old-grammar button. The
+create view's Back button stays old grammar until step 4 replaces the
+view.
+
+`int.js` and `int.css` were regenerated with the portal's build
+expressions. Apart from the new code and `formInput`, `int.js` differs
+from the previous build only in the names Parenscript generates for
+temporary variables.
+
+### Verification
+
+Table: Test results at `d4ae092`.
+
+| Suite | Tests | Checks | Result |
+|---|---|---|---|
+| `seed.modulate2.test` | 63 (22 new) | 123 (42 new) | All pass |
+| `seed.generate.test` | 38 (6 new) | 66 (8 new) | All pass |
+
+Run with `(asdf:test-system :seed.modulate2.test)` and
+`(asdf:test-system :seed.generate.test)`. The new tests cover:
+
+- the binding, through `channel-fns`, for a single function and a
+  pipeline, its end with the call, nested calls and multiple values
+  (`test/test-branch.lisp`, in a new `branch-context` suite under a new
+  `generate` root suite);
+- the context recorded by `make-control`, `dx` and `express-new`, kept
+  when rendered under another branch's binding, declared on roots, not
+  repeated by members, declared where it changes, and taken by injected
+  controls (a new `m2-context` suite);
+- control arguments as JSON, targets as navigation keys, a path refused,
+  the toolbar role and the role classes;
+- a `:join` root's attributes, a manifestation inside one not repeating
+  them, and the old grammar's `:controls` series as a toolbar.
+
+The build adds no compiler warnings: 29 before and after, all of them
+already present.
+
+With the portal loaded, a server started on a spare port was driven with
+the requests a browser makes. The served page showed the CMS pane's root
+declaring its context and the primary bank as a toolbar; the envelope
+from "new" opened the create view, and the envelope from Back returned to
+the list from both the create and the edit views.
+
+In the browser, the checklist passed: "new" and Back each post one
+envelope to `/contact/` and refresh the page; Create, edit and Save work,
+including the Save fix at `f55f092`; the console shows no Alpine errors;
+and the bank looks as it did.
+
+### Files
+
+Table: Files added or changed in step 2, at `d4ae092`.
+
+| File | Status | Notes |
+|---|---|---|
+| `generate/generate.lisp` | Modified | `*branch-context*`; `channel-fns` binds it |
+| `generate/package.lisp` | Modified | Exports `*branch-context*` |
+| `modulate/modulate.lisp` | Modified | `*rendered-context*`, `context-attributes`; `:join` roots declare their context; `:controls` series as toolbars; banks renamed |
+| `modulate2/modulate2.lisp` | Modified | `%context` slot; `make-control` with `:target` and `:args`; navigation keys; context declared where it changes; toolbar role and role classes |
+| `modulate2/package.lisp` | Modified | Exports `mfn-context` |
+| `modulate2/seed.modulate2.asd` | Modified | Depends on `seed.generate` |
+| `platform/browser/pla.browser.maple/maple.lisp` | Modified | The dispatcher and listener; `field-in`'s own key; bank style for `mfn-item` |
+| `portals/portal.demo1/ui-browser/build/int.js` | Modified | Regenerated |
+| `portals/portal.demo1/ui-browser/build/int.css` | Modified | Regenerated |
+| `systems/demo.access/seed.lisp` | Modified | "new" and Back as new-grammar controls; banks renamed |
+| `systems/abcd/seed.lisp` | Modified | Banks renamed |
+| `systems/demo.sheet/seed.lisp` | Modified | Banks renamed |
+| `test/test-branch.lisp` | **New** | Tests of the branch context |
+| `test/test-modulate2.lisp` | Modified | 22 new tests |
+| `test/helpers.lisp` | Modified | `generate` root suite and `branch-context` suite |
+| `test/helpers-m2.lisp` | Modified | `m2-context` suite; `find-tree` |
+| `test/seed.generate.test.asd` | Modified | Adds `test-branch` |
+| `test/seed.modulate2.test.asd` | Modified | Depends on `com.inuoe.jzon` |
+
+
 ## Outstanding Work
 
-- Steps 2–8 of SEED-0015, beginning with working controls
-  (step 2) and collections (step 3). Step 2 includes the context binding
-  (SEED-D43), the region fallback
-  (SEED-D44), the `:join` root's attributes, the
-  renaming of the control banks, and the Back and "new" controls.
-- Check the Save fix at `f55f092` in the browser.
-- Adopt cl-hamcrest's matchers in the modulate2 test suite, as the Square
-  standard requires.
+- Steps 3–8 of SEED-0015, beginning with collections (step 3).
 - Before step 3: confirm that `Alpine.data` registrations in `int.js` run
   before Alpine starts, since `ext.js`, which includes Alpine, loads first
   (SEED-D32).
+- Check the portal's template "create" button, now that `formInput`
+  reaches the client.
+- Adopt cl-hamcrest's matchers in the modulate2 test suite, as the Square
+  standard requires.

@@ -76,6 +76,7 @@ Table: Decision, open-question, and memo records in the SEED namespace.
 | [SEED-D43](Log.ClassicCMS.md#seed-d43--the-branch-context-is-bound-dynamically-and-recorded-when-a-manifestation-is-built) | Decision | The branch context is bound dynamically and recorded when a manifestation is built | Accepted | SEED-0016 |
 | [SEED-D44](Log.ClassicCMS.md#seed-d44--at-step-2-regions-fall-back-to-a-refresh-of-the-whole-page) | Decision | At step 2, regions fall back to a refresh of the whole page | Accepted | SEED-0016 |
 | [SEED-D45](Plan.ClassicCMS.md#seed-d45--control-banks-hold-a-views-controls-that-are-not-tied-to-a-part-of-it) | Decision | Control banks hold a view's controls that are not tied to a part of it | Accepted | SEED-0015 |
+| [SEED-DRAFT-classiccmslog-D4](Log.ClassicCMS.md#seed-draft-classiccmslog-d4--a-manifestation-declares-its-context-only-where-it-changes) | Decision | A manifestation declares its context only where it changes | Proposed | SEED-0016 |
 | [SEED-O1](Survey.InterfaceModels.md#seed-o1--can-isasby-serve-as-a-narrow-waist-for-inter-domain-composition) | Open question | Can IS/AS/BY serve as a narrow waist for inter-domain composition? | — | SEED-0005 |
 | [SEED-O2](Survey.InterfaceModels.md#seed-o2--how-do-derived-interfaces-reach-hand-crafted-quality) | Open question | How do derived interfaces reach hand-crafted quality? | — | SEED-0005 |
 | [SEED-O3](Survey.InterfaceModels.md#seed-o3--which-media-should-be-targeted-after-the-web) | Open question | Which media should be targeted after the web? | — | SEED-0005 |
