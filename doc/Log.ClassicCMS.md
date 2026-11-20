@@ -22,6 +22,10 @@ decisions:
   - SEED-D43
   - SEED-D44
   - SEED-DRAFT-classiccmslog-D4
+  - SEED-DRAFT-classiccmslog-D5
+  - SEED-DRAFT-classiccmslog-D6
+  - SEED-DRAFT-classiccmslog-D7
+  - SEED-DRAFT-classiccmslog-D8
 open-questions:
   - SEED-O55
 ---
@@ -34,8 +38,8 @@ with one Update section per step, as the SpecOps Manifest Log does.
 
 The initial entry records step 0 (diagnosis of the Create failure) and
 step 1 (the modulate2 test suite and the `construct` fix). Later steps are
-recorded in Update sections as they land, beginning with step 2 (working
-controls) in the update of 2026-11-20.
+recorded in Update sections as they land: step 2 (working controls) and
+step 3 (collections) in the updates of 2026-11-20.
 
 
 ## Problem
@@ -256,6 +260,79 @@ no recorded context declares none.
 - Only explicitly marked roots declaring it — rejected: the code building
   a manifestation cannot always know where it will be rendered, as the
   bank controls show.
+
+### SEED-DRAFT-classiccmslog-D5 — A collection states its record with :record, beside :name
+
+**Status:** Proposed
+**Context:** SEED-D34 keys drafts by the record a collection edits — an
+article's index, later its URI — but the Plan did not say how a
+collection states it. Settled in discussion before step 3.
+**Decision:** A collection carries its record as `:record`, beside
+`:name`: `(:by :collecting :name :article :record 3)` in a `dx` form, or
+`(:record . 3)` in a stored `fx` form. Like `:name`, it identifies rather
+than describes, so it sits outside the three axes. A nested collection
+without one inherits its parent's; a collection with none, and none
+above it, gives its fields no record.
+**Alternatives:**
+- A relational AS role, `(:as (:edits 3))` — rejected: SEED-D36's
+  relational roles name other nodes, and a record is data, not a node.
+- A compound name, `:name (:article 3)` — rejected: it complicates every
+  place that matches by name.
+
+### SEED-DRAFT-classiccmslog-D6 — A self-submitting field names its action in the :submitting sub-form
+
+**Status:** Proposed
+**Context:** SEED-D35 says a field that submits itself "names its action
+as a control does", but a control's action is in its value, and a field's
+value is its datum. Settled in discussion before step 3.
+**Decision:** The action is written in the `:submitting` sub-form:
+`(:by :entering (:submitting :action :login))`, or
+`(:submitting :article :action :save)` when the sub-form also names a
+collection. A field that submits but names no action signals a
+membership error.
+**Alternatives:** The field's name as its action — rejected: it would tie
+the branch's actions to its field names.
+
+### SEED-DRAFT-classiccmslog-D7 — The envelope is read by a stage that takes the view's forms
+
+**Status:** Proposed
+**Context:** `adapt-from-json` keeps only the keys a branch declares,
+nested ones included, so a branch reading submissions through it would
+list every field name twice: in its forms and in its adapter. Drafts and
+focus must also be kept in the session for every branch that has forms
+(SEED-D34). Settled in discussion before step 3.
+**Decision:** `adapt-envelope` is a stage of a branch's pipeline that
+takes a function returning the branch's current view forms. It loads the
+branch's drafts and focus into `*reported-state*`, which each branch's
+function binds afresh for its call, so that rendering within the call
+uses them; accepts drafts and submitted fields only where those forms
+declare them (SEED-D28); stores what an envelope reports; answers a
+request that only sends drafts itself; and passes a submission to the
+branch as a plist. A rejected envelope ends the pipeline with a reply of
+`(:error MESSAGE)`. Input that is not an envelope passes through, so
+`adapt-from-json` still reads old-style payloads after it.
+**Alternatives:** Keeping `adapt-from-json`, with the field names listed
+as strong parameters and drafts stored by branch code — rejected: the
+field list would be written twice, and every branch would repeat the
+draft handling.
+
+### SEED-DRAFT-classiccmslog-D8 — The client's requests go out one at a time
+
+**Status:** Proposed
+**Context:** Leaving a field sends its draft on `change`, and the click
+that caused it sends a submission at once. Both read and write the
+branch's drafts in the session, and the server handles requests in
+parallel, so one could overwrite the other's change.
+**Decision:** The dispatcher's requests — drafts and activations — are
+queued on one promise chain, each sent when the one before it has
+completed. A failed request is logged and does not stop the queue.
+**Alternatives:**
+- Making the session's drafts safe for parallel requests on the server —
+  deferred: the session store has no locking, and a single user's
+  requests rarely need to run in parallel.
+- Folding a pending draft into the next submission instead of sending
+  it on `change` — rejected as the only means: a draft must also reach
+  the server when no submission follows.
 
 ## Open Questions
 
@@ -571,12 +648,227 @@ Table: Files added or changed in step 2, at `d4ae092`.
 | `test/seed.modulate2.test.asd` | Modified | Depends on `com.inuoe.jzon` |
 
 
+## Update 2026-11-20 — Step 3: collections
+
+Landed at `86ed9a0`. `modulate2` now has collections (SEED-D35,
+SEED-D36): the grammar, membership resolved on the server, the attributes
+the client gathers by, drafts and focus kept in the session (SEED-D34),
+and the client side of all of it. Nothing in the CMS uses them yet; the
+article form arrives at step 4.
+
+### Before the step
+
+Three choices the Plan had left open were settled first: how a collection
+states its record (SEED-DRAFT-classiccmslog-D5), where a self-submitting
+field names its action (SEED-DRAFT-classiccmslog-D6), and how a branch
+reads the envelope (SEED-DRAFT-classiccmslog-D7).
+
+The open item from step 2 was settled by reading the built client. The
+Alpine build in `ext.js` starts Alpine in a microtask queued as its script
+ends, which runs before `int.js` does, so `alpine:init` has already fired
+when `int.js` runs. `Alpine.data` only records a component, which Alpine
+looks up when it initialises an element, and every element that uses a
+component arrives in a later htmx swap. Components are therefore
+registered directly when `int.js` runs, not on `alpine:init`.
+
+### The grammar
+
+- `modulate2/modulate2.lisp:parse-as-spec@86ed9a0` returns a third value,
+  the collections a `(:member …)` sub-form names.
+- `modulate2/modulate2.lisp:parse-by-spec@86ed9a0` returns a fourth, what
+  a `:submitting` node submits, as a plist `(:collection NAME :action
+  ACTION)`; `modulate2/modulate2.lisp:parse-submitting@86ed9a0` reads the
+  sub-form, and a bare `:submitting` submits the nearest collection.
+- `:collecting` and `:submitting` join `+by-modalities+`, and
+  `:provision-form` and its stub leave it.
+- `:record` is read by `modulate2/modulate2.lisp:parse-dx-spec@86ed9a0`
+  and `modulate2/modulate2.lisp:parse-fx-metadata@86ed9a0`, and
+  `modulate2/modulate2.lisp:express-new@86ed9a0` and
+  `modulate2/modulate2.lisp:construct@86ed9a0` carry the new values into
+  new slots of `modulate2/modulate2.lisp:manifestation@86ed9a0`.
+- `modulate2/modulate2.lisp:make-control@86ed9a0` gains `:submitting`:
+  `t` for the nearest collection, or a collection's name.
+- `construct` now builds a sequence of one from a single manifestation
+  child, where it built an atom wrapping it, so `(dx (:as :controls)
+  (make-control …))` no longer needs a `list`.
+
+### Membership
+
+`modulate2/modulate2.lisp:resolve-membership@86ed9a0` walks a tree and
+sets, for each field, every collection it belongs to (innermost first),
+its own collection and its record; and, for each `:submitting` node, the
+collection it submits. A field is a named node of `:entering`, `:choosing`
+or `:choosing-multiple`, or of a provisioning modality, per
+`modulate2/modulate2.lisp:field-node-p@86ed9a0`; its members are its
+value, so the body editor, whose value `(system branch)` is expressed as a
+sequence, is one field. A field outside every collection is a collection
+of one. Ambiguous names, a membership naming no collection, a collection
+without a name, a control submitting its nearest collection with none
+around it, and a self-submitting field with no action each signal a
+`membership-error`. `modulate2/modulate2.lisp:view-fields@86ed9a0` returns
+the descriptors, for one tree or a list of them.
+
+The `:around` method of `modulate2/modulate2.lisp:generate@86ed9a0` on
+manifestations resolves the membership of each rendered tree once, at its
+root. Membership is not resolved through old-grammar components, so
+manifestations inside one resolve their own trees; and the uniqueness of
+names is checked within one rendered tree, so not across the separate
+renders of a pane's banks and content (SEED-D45).
+
+### Rendering
+
+- A collection renders with the role `form`, its name as accessible name
+  and as `data-seed-collection`, through
+  `modulate2/modulate2.lisp:collection-attributes@86ed9a0`; never as an
+  HTML `<form>`.
+- `modulate2/modulate2.lisp:field-attributes@86ed9a0` gives the element
+  whose value is read `data-seed-field` and `data-seed-in`, a submitting
+  node `data-seed-submits`, a self-submitting field `data-action`, and the
+  field the server holds the focus on `data-seed-focus`.
+- Fields render their drafts for their record.
+- The editor, in `modulate2/modulate2.lisp:generate-provisioned@86ed9a0`,
+  is the `seedEditor` component: server-fetched content names its branch
+  in `data-seed-params`, direct content stays in `data-content`, and the
+  script its markup carried is gone.
+
+### The envelope adapter
+
+`modulate2/modulate2.lisp:adapt-envelope@86ed9a0`
+(SEED-DRAFT-classiccmslog-D7) loads the branch's drafts and focus, kept
+in the session under `:seed-reported` by branch, into
+`generate/generate.lisp:*reported-state*@86ed9a0`, which
+`generate/generate.lisp:channel-fns@86ed9a0` now binds afresh for each
+call beside the branch context. On an envelope,
+`modulate2/modulate2.lisp:receive-envelope@86ed9a0`:
+
+- merges its drafts through `modulate2/modulate2.lisp:merge-drafts@86ed9a0`,
+  keyed by field and record, dropping one equal to the value its field
+  renders with, and rejecting one for an undeclared field;
+- accepts only the declared fields of the submitted collection, through
+  `modulate2/modulate2.lisp:submitted-fields@86ed9a0`;
+- keeps only argument names the image already has, through
+  `modulate2/modulate2.lisp:known-keyword@86ed9a0`, so nothing the client
+  sends is interned;
+- stores nothing if any part is rejected, and otherwise saves the drafts
+  and focus;
+- answers a request with no action `(:ok t)`, ending the pipeline, and
+  passes any other to the branch as `(:action :args :target :collection
+  :fields)`.
+
+A branch uses `modulate2/modulate2.lisp:field-draft@86ed9a0` where a
+widget loads its own value, `modulate2/modulate2.lisp:clear-drafts@86ed9a0`
+after a successful submit, and
+`modulate2/modulate2.lisp:discard-drafts@86ed9a0` on leaving a view.
+
+### The client
+
+The `:seed-dispatch-defs` element of `maple.lisp` was extended:
+
+- `platform/browser/pla.browser.maple/maple.lisp:seed-view-root@86ed9a0`
+  finds the outermost element declaring a control's branch — for the old
+  panes, the pane — and
+  `platform/browser/pla.browser.maple/maple.lisp:seed-gather@86ed9a0`
+  gathers a collection's fields there, an editor's through its component's
+  accessor (`platform/browser/pla.browser.maple/maple.lisp:seed-field-value@86ed9a0`).
+  A control whose collection has no fields here posts nothing.
+- Drafts are kept pending by branch and sent by
+  `platform/browser/pla.browser.maple/maple.lisp:seed-send-draft@86ed9a0`
+  on a field's `change`, or after a pause of 800 ms in an editor; a
+  request carries any still pending, except those it submits.
+- `platform/browser/pla.browser.maple/maple.lisp:seed-post@86ed9a0`
+  queues every request (SEED-DRAFT-classiccmslog-D8).
+- A click activates a control but not a field; Enter in a field with
+  `data-seed-submits` activates it; after an htmx swap, the field marked
+  `data-seed-focus` is focused; every request reports the field holding
+  the focus.
+- A reply of `(:error …)` is logged and refreshes nothing. How errors are
+  shown is still open (SEED-O47).
+
+The new `:seed-component-defs` element registers `seedEditor`: it loads
+its text through its branch's text protocol, or from `data-content`,
+keeps the CodeMirror view out of Alpine's reactive state, and exposes
+`editor.value()`.
+
+`platform/browser/pla.browser.maple/maple.lisp:build-script-misc@86ed9a0`
+passed the generated script to `format` as a control string, so any `~`
+broke the build — as the selector `[data-seed-in~="…"]` did. It now
+writes the script as it is. The previous client contained no `~`, so
+nothing else changed. `int.js` was regenerated.
+
+### Verification
+
+Table: Test results at `86ed9a0`.
+
+| Suite | Tests | Checks | Result |
+|---|---|---|---|
+| `seed.modulate2.test` | 114 (51 new) | 239 (116 new) | All pass |
+| `seed.generate.test` | 39 (1 new) | 69 (3 new) | All pass |
+
+The new tests, in `test/test-collections.lisp` (suites `m2-collections`
+and `m2-envelope`), cover the grammar; membership by nesting, by
+`:member` and by inclusion, a field outside every collection, the
+ambiguous and invalid cases, records, and what each submitting node
+submits; the rendered attributes, the editor component and the focus
+mark; and the adapter's handling of other input, draft-only requests,
+persistence, records, branches, unchanged and undeclared drafts,
+submissions, arguments, focus, clearing and discarding, and rendering
+from drafts. `test/test-branch.lisp` gains a test of `*reported-state*`'s
+binding. The two tests that described the editor's old markup and the
+`:provision-form` stub were rewritten. The build adds no compiler
+warnings.
+
+The client was tested in jsdom: the built `int.js`, with the portal's own
+htmx and Alpine and with `fetch` stubbed, loaded in the browser's order
+and driven against views rendered by `modulate2`. Twelve checks pass:
+
+- the editor registers after Alpine has started and loads its text;
+- a draft is sent on change, and an editor's after a pause, refreshing
+  nothing;
+- a nested collection, the outer one, and a bank control outside the
+  content each submit the right fields;
+- a plain control submits none;
+- pending drafts travel with the next request;
+- Enter submits a self-submitting field and a click does not;
+- a control with nothing to gather posts nothing;
+- focus is restored after a swap, and every request reports it.
+
+The harness was then outside the repository; it is to be added under
+`test/client`. Against a running server, the CMS's "new", Back and
+old-style edit flows still work. The step has no browser checklist of its
+own, since nothing in the CMS uses collections until step 4.
+
+### Limits
+
+- `:cycling` and `:choosing-multiple` fields are not gathered yet, and a
+  `:choosing` field's options are still not read from a sub-form, as
+  before this step.
+- Uniqueness is checked per rendered tree (see Membership).
+
+### Files
+
+Table: Files added or changed in step 3, at `86ed9a0`.
+
+| File | Status | Notes |
+|---|---|---|
+| `generate/generate.lisp` | Modified | `*reported-state*`, bound by `channel-fns` |
+| `generate/package.lisp` | Modified | Exports `*reported-state*` |
+| `modulate2/modulate2.lisp` | Modified | Collections grammar, membership, rendering, the editor component, the envelope adapter and draft functions |
+| `modulate2/package.lisp` | Modified | Exports the new accessors and functions |
+| `modulate2/seed.modulate2.asd` | Modified | Depends on `com.inuoe.jzon` |
+| `platform/browser/pla.browser.maple/maple.lisp` | Modified | Gathering, drafts, the request queue, Enter and focus; `seedEditor`; `build-script-misc` |
+| `portals/portal.demo1/ui-browser/build/int.js` | Modified | Regenerated |
+| `test/test-collections.lisp` | **New** | 51 tests |
+| `test/test-modulate2.lisp` | Modified | Two tests rewritten |
+| `test/test-branch.lisp` | Modified | One new test |
+| `test/helpers-m2.lisp` | Modified | Two suites; tree, session and envelope helpers |
+| `test/seed.modulate2.test.asd` | Modified | Adds `test-collections` |
+
+
 ## Outstanding Work
 
-- Steps 3–8 of SEED-0015, beginning with collections (step 3).
-- Before step 3: confirm that `Alpine.data` registrations in `int.js` run
-  before Alpine starts, since `ext.js`, which includes Alpine, loads first
-  (SEED-D32).
+- Steps 4–8 of SEED-0015, beginning with the create view (step 4), which
+  puts collections and the envelope adapter to use in the CMS.
+- Add the jsdom harness for the client under `test/client`.
 - Check the portal's template "create" button, now that `formInput`
   reaches the client.
 - Adopt cl-hamcrest's matchers in the modulate2 test suite, as the Square
