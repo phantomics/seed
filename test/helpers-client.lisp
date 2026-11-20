@@ -1,0 +1,169 @@
+;;;; test/helpers-client.lisp
+;;;;
+;;;; Shared infrastructure for the client tests: the suite hierarchy, the
+;;;; views the jsdom tests run against, building the client, running Node,
+;;;; and the test runners.
+
+(in-package #:seed.client.test)
+
+;;; -----------------------------------------------------------------------
+;;; Suite hierarchy
+;;; -----------------------------------------------------------------------
+
+(def-suite client :description "All tests of Seed's browser client")
+
+(def-suite client-build :in client
+  :description "The tracked client is the one the current source builds")
+
+(def-suite client-dom-slow :in client
+  :description "The client's jsdom tests, run in Node (a subprocess; slow)")
+
+;;; -----------------------------------------------------------------------
+;;; Locations
+;;; -----------------------------------------------------------------------
+
+(defun client-directory ()
+  "test/client/, where the jsdom tests live."
+  (asdf:system-relative-pathname :seed.client.test "client/"))
+
+(defun fixtures-directory ()
+  "test/client/fixtures/, where the views and the client are generated."
+  (merge-pathnames "fixtures/" (client-directory)))
+
+(defun tracked-client-path ()
+  "The portal's tracked build of the client."
+  (asdf:system-relative-pathname :seed.client.test
+                                 "../portals/portal.demo1/ui-browser/build/int.js"))
+
+;;; -----------------------------------------------------------------------
+;;; The views
+;;; -----------------------------------------------------------------------
+
+(defmacro dx (specs &rest form)
+  "The dx macro, as branch code writes it."
+  `(seed.modulate::dx ,specs ,@form))
+
+(defmacro in-cms (&body body)
+  "Run BODY as if within the demo.access system's :cms branch function."
+  `(let ((seed.generate:*branch-context* '(:system :demo.access :branch :cms))
+         (seed.generate:*reported-state* nil))
+     ,@body))
+
+(defun article-form (&key (record 3) (title "Old title"))
+  "The article form of SEED-0015's sketch: a title and a body editor in the
+   :article collection, and a status in the nested :meta collection with its
+   own update control."
+  (dx (:as :article-form :by :collecting :name :article :record record)
+      (dx (:as :editing)
+          (dx (:by :entering :name :title) title)
+          (dx (:as :markdown :by :provision-text :name :body) (list :demo.access :cms)))
+      (dx (:as :properties :by :collecting :name :meta)
+          (dx (:by :choosing :name :status) "draft")
+          (make-control :update-meta "Update" :submitting t))
+      (make-control :save "Save" :submitting t :args (list :index 3))
+      (make-control :back "Back")))
+
+(defun render-view (tree)
+  "TREE rendered for the web, as an HTML string."
+  (seed.modulate:render (make-instance 'seed.modulate::uim-web) tree))
+
+(defun focused-view ()
+  "The article form as rendered after its client reported a draft of the
+   title and the focus on it: through the envelope adapter, with a session
+   of its own."
+  (let ((store (make-hash-table :test #'equal))
+        (envelope "{\"action\":null,\"args\":{},\"target\":null,\"collection\":null,
+                    \"fields\":{},\"drafts\":{\"title\":\"Unsaved\"},\"focus\":\"title\",
+                    \"state\":{}}"))
+    (funcall (adapt-envelope (lambda (state) (declare (ignore state)) (article-form)))
+             (lambda (system key &rest value)
+               (if value
+                   (setf (gethash (list system key) store) (first value))
+                   (gethash (list system key) store)))
+             envelope)
+    (render-view (article-form))))
+
+(defun client-views ()
+  "The views the jsdom tests run against, rendered by modulate2 within the
+   CMS branch's context, as a hash table of name to HTML."
+  (in-cms
+    (let ((views (make-hash-table :test #'equal)))
+      (setf (gethash "form" views) (render-view (article-form))
+            (gethash "login" views)
+            (render-view (dx (:as :page)
+                             (dx (:by :entering (:submitting :action :login) :name :key) "")))
+            (gethash "bank" views)
+            (render-view (dx (:as :controls) (make-control :save "Save" :submitting :article)))
+            (gethash "emptyBank" views)
+            (render-view (dx (:as :controls) (make-control :save "Save" :submitting :nowhere)))
+            (gethash "focused" views) (focused-view))
+      views)))
+
+;;; -----------------------------------------------------------------------
+;;; The client
+;;; -----------------------------------------------------------------------
+
+(defun build-client ()
+  "The client, int.js, as the current source builds it."
+  (with-output-to-string (stream)
+    (pla.browser.maple::build-script-misc stream)))
+
+(defun normalize-client (text)
+  "TEXT with the names Parenscript generates for temporary variables, which
+   differ between builds, made uniform."
+  (cl-ppcre:regex-replace-all "_js[0-9]+" text "_js"))
+
+(defun write-fixtures ()
+  "Render the views and build the client into test/client/fixtures/, for the
+   jsdom tests."
+  (let ((directory (fixtures-directory)))
+    (ensure-directories-exist directory)
+    (with-open-file (out (merge-pathnames "views.json" directory)
+                         :direction :output :if-exists :supersede)
+      (com.inuoe.jzon:stringify (client-views) :stream out))
+    (with-open-file (out (merge-pathnames "int.js" directory)
+                         :direction :output :if-exists :supersede)
+      (write-string (build-client) out))
+    directory))
+
+(defun run-node-tests ()
+  "Run the jsdom tests in Node.  Return two values: true if they pass, and
+   Node's report, or an explanation when Node or jsdom is missing."
+  (cond ((not (probe-file (merge-pathnames "node_modules/jsdom/package.json"
+                                           (client-directory))))
+         (values nil (format nil "jsdom is not installed: run `npm install` in ~a"
+                             (uiop:native-namestring (client-directory)))))
+        (t
+         (handler-case
+             (multiple-value-bind (output error-output code)
+                 (uiop:run-program (list "node" "--test" "client.test.js")
+                                   :directory (client-directory)
+                                   :output :string :error-output :output
+                                   :ignore-error-status t)
+               (declare (ignore error-output))
+               (values (zerop code) output))
+           (error (condition)
+             (values nil (format nil "Node could not be run (is node on the PATH?): ~a"
+                                 condition)))))))
+
+;;; -----------------------------------------------------------------------
+;;; Test runners
+;;; -----------------------------------------------------------------------
+
+(defun run-all-tests (&key skip-slow)
+  "Run every client test, or, with SKIP-SLOW, those that do not run Node.
+   Returns T if all pass."
+  (let ((results (fiveam:run (if skip-slow 'client-build 'client))))
+    (fiveam:explain! results)
+    (fiveam:results-status results)))
+
+(defun %resolve-suite-name (name)
+  "Resolve a suite name (keyword, string, or symbol) to the interned symbol."
+  (etypecase name
+    (keyword (find-symbol (symbol-name name) :seed.client.test))
+    (string (find-symbol (string-upcase name) :seed.client.test))
+    (symbol name)))
+
+(defun run-suite (suite-name)
+  "Run a single named suite.  Accepts a keyword, string, or symbol."
+  (run! (%resolve-suite-name suite-name)))

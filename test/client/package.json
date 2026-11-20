@@ -1,0 +1,13 @@
+{
+  "name": "seed-client-test",
+  "version": "0.0.1",
+  "private": true,
+  "description": "Tests of Seed's browser client (int.js) in jsdom. Run through the seed.client.test ASDF system, which renders the views and builds the client into fixtures/ first.",
+  "license": "GPL-3.0",
+  "scripts": {
+    "test": "node --test client.test.js"
+  },
+  "devDependencies": {
+    "jsdom": "22.1.0"
+  }
+}

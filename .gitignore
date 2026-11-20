@@ -17,6 +17,9 @@ node_modules/
 # JS build artifacts
 iface.bundle.js
 
+# Views and client the client tests generate before running
+test/client/fixtures/
+
 # Emacs backup files
 *~
 

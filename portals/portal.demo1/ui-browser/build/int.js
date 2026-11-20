@@ -78,11 +78,10 @@ function seedPath(context) {
 function seedTakeDrafts(context, except) {
     var pending = seedPending[seedPath(context)] || {  };
     var drafts = {  };
-    var kept = {  };
     Object.keys(pending).forEach(function (name) {
-        return except && Object.prototype.hasOwnProperty.call(except, name) ? (kept[name] = pending[name]) : (drafts[name] = pending[name]);
+        return !(except && Object.prototype.hasOwnProperty.call(except, name)) ? (drafts[name] = pending[name]) : null;
     });
-    seedPending[seedPath(context)] = kept;
+    seedPending[seedPath(context)] = {  };
     __PS_MV_REG = [];
     return drafts;
 };

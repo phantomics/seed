@@ -734,17 +734,18 @@
     (defun seed-path (context)
       (+ (@ context system) "*" (@ context branch)))
 
-    ;; Take the pending drafts of CONTEXT, leaving those named in EXCEPT.
+    ;; Take the pending drafts of CONTEXT.  Those of the fields a request
+    ;; submits, named in EXCEPT, are dropped: the request carries the
+    ;; fields' values, and a draft left pending would outlive the submit.
     (defun seed-take-drafts (context except)
       (let ((pending (or (getprop seed-pending (seed-path context)) (create)))
-            (drafts (create))
-            (kept (create)))
+            (drafts (create)))
         (chain -object (keys pending)
                (for-each (lambda (name)
-                           (if (and except (chain -object prototype has-own-property (call except name)))
-                               (setf (getprop kept name) (getprop pending name))
-                               (setf (getprop drafts name) (getprop pending name))))))
-        (setf (getprop seed-pending (seed-path context)) kept)
+                           (unless (and except
+                                        (chain -object prototype has-own-property (call except name)))
+                             (setf (getprop drafts name) (getprop pending name))))))
+        (setf (getprop seed-pending (seed-path context)) (create))
         drafts))
 
     ;; The field the focus is in, by name, or null.
