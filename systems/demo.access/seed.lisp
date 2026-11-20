@@ -19,7 +19,8 @@
   (:shadowing-import-from #:classic.models.common
                           #:write-article #:get-articles #:edit-article)
   (:shadowing-import-from #:classic.schema.alpha
-                          #:headline #:body #:current-state #:date-created)
+                          #:headline #:body #:current-state #:date-created
+                          #:entity-visible-p)
   (:import-from #:demo.access #:*blog* #:*default-account*))
 
 (in-package :seed.branch.demo.access)
@@ -117,29 +118,48 @@
 ;;; :cms — Classic CMS integration
 ;;; ---------------------------------------------------------------------------
 
-;;; Helper: render the article list view.
+;;; Articles are addressed by their index as Classic's edit-article counts
+;;; it: 1-based, over every article, deleted and archived ones included.  A
+;;; position in the list of visible articles would name a different article
+;;; once one is deleted.
 
-(defun render-cms-list (state)
-  "Build the article list view with edit buttons and a 'no articles' fallback."
-  (let* ((medium (funcall state nil :medium))
-         (articles (get-articles *blog*))
-         (items
-           (loop :for article :in articles
-                 :for ix :from 0
-                 :collect (dx (uic-series :type (:series))
-                              (list (or (headline article) "(untitled)")
-                                    (or (current-state article) "draft")
-                                    (make-instance
-                                     'uicc-button :base "edit"
-                                     :role (list (make-instance
-                                                  'uir-contact-refreshing
-                                                  :a (list :action "edit"
-                                                           :index ix)))))))))
-    (render medium
-            (dx (uic-frame :type (:meta-code))
-                (if items
-                    (dx (uic-series :type (:ui :list)) items)
-                    "No articles yet. Click 'new' to create one.")))))
+(defun cms-articles ()
+  "Every article, deleted and archived ones included, in the order of
+   edit-article's index."
+  (get-articles *blog* :include-deleted t))
+
+(defun cms-article (index)
+  "The article at edit-article's 1-based INDEX, or NIL."
+  (and (integerp index) (plusp index) (nth (1- index) (cms-articles))))
+
+(defun cms-date (timestamp)
+  "TIMESTAMP, a local-time timestamp, as the list shows it, or an empty string."
+  (if timestamp
+      (local-time:format-timestring nil timestamp
+                                    :format '(:year #\- (:month 2) #\- (:day 2) #\Space
+                                              (:hour 2) #\: (:min 2)))
+      ""))
+
+(defun cms-article-row (article index)
+  "A row of the article list: ARTICLE's headline, state and date, and a
+   control to edit it, carrying its INDEX."
+  (dx (:as :article-row (:layout :horizontal :even))
+      (dx (:as :headline :by :observing) (or (headline article) "(untitled)"))
+      (dx (:as :state :by :observing) (or (current-state article) "draft"))
+      (dx (:as :date :by :observing) (cms-date (date-created article)))
+      (make-control :edit "edit" :args (list :index index))))
+
+(defun cms-list-view ()
+  "The article list (Survey A1): a row for each visible article, newest
+   first, or a note that there are none."
+  (let ((rows (loop :for article :in (cms-articles)
+                    :for index :from 1
+                    :when (entity-visible-p article)
+                      :collect (cms-article-row article index))))
+    (if rows
+        (dx (:as :article-list) rows)
+        (dx (:as :article-list :by :observing)
+            "No articles yet. Click 'new' to create one."))))
 
 ;;; The article form (SEED-D30): create and edit are one form, a collection
 ;;; of the article's fields, whose record is the article's index, or :new
@@ -170,13 +190,14 @@
     (:create :new)
     (:edit (of-state :- :cms-edit-index))))
 
-;;; Helper: render the create view.
-
-(defun render-cms-create (state)
-  "Build the create view: the article form, empty."
+(defun render-cms-view (state view)
+  "Render VIEW, a manifestation, in the CMS's frame."
   (render (funcall state nil :medium)
-          (dx (uic-frame :type (:meta-code))
-              (dx (:as :create-view) "New Article" (cms-article-form)))))
+          (dx (uic-frame :type (:meta-code)) view)))
+
+(defun cms-create-view ()
+  "The create view: the article form, empty."
+  (dx (:as :create-view) "New Article" (cms-article-form)))
 
 ;;; Helper: render the edit view with CodeMirror.
 
@@ -184,9 +205,7 @@
   "Build the edit view: article title as a heading, body in a CodeMirror editor,
    and save/back buttons."
   (let* ((medium   (funcall state nil :medium))
-         (idx      (of-state :- :cms-edit-index))
-         (articles (get-articles *blog*))
-         (article  (and idx (nth idx articles)))
+         (article  (cms-article (of-state :- :cms-edit-index)))
          (title    (if article (or (headline article) "(untitled)") "(no article)"))
          ;; Inline JS for the save button: read CodeMirror content from
          ;; window.seedData and send it via fetchContact.
@@ -245,15 +264,15 @@
             (report-errors :article (list (list :message (princ-to-string condition)))))))
     (list :ok t)))
 
-(defun cms-edit (state index)
-  "Show the edit view for the article at INDEX."
-  (let ((idx (etypecase index
-               (integer index)
-               (string  (parse-integer index :junk-allowed t))
-               (null    0))))
-    (of-state :- :cms-edit-index idx)
-    (of-state :- :cms-mode :edit))
-  (list :ok t))
+(defun cms-edit (state args)
+  "Show the edit view for the article whose index, as edit-article counts
+   it, the control's arguments carry."
+  (let ((index (getf args :index)))
+    (cond ((cms-article index)
+           (of-state :- :cms-edit-index index)
+           (of-state :- :cms-mode :edit)
+           (list :ok t))
+          (t (list :error (format nil "There is no article ~s." index))))))
 
 (defun cms-back (state)
   "Return to the list, discarding the view's drafts."
@@ -268,19 +287,18 @@
 ;;;   1. /contact/ with text protocol — CodeMirror load ({text:[0]}) and
 ;;;      save ({text:["content"]}).
 ;;;   2. /contact/ with an action — the envelope of a new-grammar control or
-;;;      form (SEED-D26), read by adapt-envelope, or an old-style payload from
-;;;      the list's edit buttons, read by adapt-from-json; the client then
-;;;      refreshes the page.  Drafts are kept by adapt-envelope, which answers
-;;;      requests that only send drafts itself.
+;;;      form (SEED-D26), read by adapt-envelope; the client then refreshes
+;;;      the page.  Drafts are kept by adapt-envelope, which answers requests
+;;;      that only send drafts itself.
 ;;;   3. /render/ with no action/text — renders the current view (list, create,
 ;;;      or edit) based on session state.
 
 (branch :cms
   (adapt-from-alist :system :branch :face)
   (adapt-envelope #'cms-view-forms)
-  (adapt-from-json :action :text :index :height :width)
+  (adapt-from-json :text :height :width)
   (lambda (state input)
-    (destructuring-bind (&key identity uimod action fields text index
+    (destructuring-bind (&key identity uimod action args fields text
                          &allow-other-keys)
         input
       (cond
@@ -302,8 +320,7 @@
              ;; Load: text = (0).  The body's draft, when there is one, so
              ;; that a refresh does not replace unsaved text (SEED-D34).
              ((and (listp text) (numberp (first text)) (zerop (first text)))
-              (let* ((articles (get-articles *blog*))
-                     (article  (and edit-idx (nth edit-idx articles))))
+              (let ((article (cms-article edit-idx)))
                 (list :text (or (field-draft :body (cms-record state))
                                 (and article (body article))
                                 ""))))
@@ -313,7 +330,7 @@
                 (let ((content (if (listp text)
                                    (apply #'concatenate 'string text)
                                    (princ-to-string text))))
-                  (edit-article *blog* (1+ edit-idx)
+                  (edit-article *blog* edit-idx
                                  :account *default-account*
                                  :text content)))
               (list :text "saved")))))
@@ -323,12 +340,12 @@
          (case (cms-action action)
            (:new    (cms-new state))
            (:create (cms-create state fields))
-           (:edit   (cms-edit state index))
+           (:edit   (cms-edit state args))
            (:back   (cms-back state))
            (t (list :error (format nil "The CMS has no action ~s." action)))))
 
         ;; ----- Default render (via /render/) -----
         (t (case (of-state :- :cms-mode)
-             (:create (render-cms-create state))
+             (:create (render-cms-view state (cms-create-view)))
              (:edit   (render-cms-edit state))
-             (t       (render-cms-list state))))))))
+             (t       (render-cms-view state (cms-list-view)))))))))
