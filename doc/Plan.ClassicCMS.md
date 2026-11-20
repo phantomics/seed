@@ -1015,7 +1015,9 @@ The client code is tested by `seed.client.test`
 built from the current source, runs in jsdom with the portal's own htmx
 and Alpine, against views rendered by `modulate2`, and a second suite
 checks that the tracked build is current. The navigation walker of step 8
-is to be tested there too. The manual checklist remains for what jsdom
+is to be tested there too. The CMS branch itself is tested by
+`seed.cms.test` (`test/seed.cms.test.asd@695fa97`), added at step 5, which
+calls the branch in the image against a fresh in-memory blog per test. The manual checklist remains for what jsdom
 cannot show: the real CodeMirror editor, layout, and use with a screen
 reader.
 
@@ -1284,7 +1286,8 @@ Each step is recorded in a Log (SEED-0016) as it lands.
    (SEED-D29); `:back` discarding the view's drafts;
    `render-cms-create` and its inline script deleted. Create works in the
    new grammar.
-6. **Step 5 — The article list** (Survey A1). Headline, state and date as
+6. **Step 5 — The article list** (Survey A1). Done at `695fa97`, with
+   articles addressed throughout by `edit-article`'s index. Headline, state and date as
    `:observing` atoms, with an edit control per article carrying its index;
    `render-cms-list` deleted.
 7. **Step 6 — The edit view** (Survey A2). The article form in save mode,

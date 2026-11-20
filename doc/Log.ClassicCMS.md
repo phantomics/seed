@@ -44,8 +44,8 @@ with one Update section per step, as the SpecOps Manifest Log does.
 The initial entry records step 0 (diagnosis of the Create failure) and
 step 1 (the modulate2 test suite and the `construct` fix). Later steps are
 recorded in Update sections as they land: step 2 (working controls),
-step 3 (collections), the client test harness and step 4 (the create
-view) in the updates of 2026-11-20.
+step 3 (collections), the client test harness, step 4 (the create view)
+and step 5 (the article list) in the updates of 2026-11-20.
 
 
 ## Problem
@@ -1014,7 +1014,9 @@ expected error and reports any other.
 Landed at `0c00316`. The CMS's create view is the article form in the new
 grammar: Create works through a collection, its body edited in Markdown,
 its submission validated, and its errors and unsaved values kept across
-the refresh. `render-cms-create` and its inline script are gone.
+the refresh. `render-cms-create`'s inline script is gone. (This entry
+first said the function was gone too; at `0c00316` it remained, with a
+new-grammar body, and was removed at step 5.)
 
 ### Before the step
 
@@ -1184,12 +1186,124 @@ Table: Files added or changed in step 4, at `0c00316`.
 | `test/client/client.test.js` | Modified | The editor's language |
 
 
+## Update 2026-11-20 — Step 5: the article list
+
+Landed at `695fa97`. The CMS's list view is in the new grammar (Survey
+A1), and the CMS addresses articles throughout by the index Classic's
+operations take. `render-cms-list` is gone. The CMS also has a test system
+of its own.
+
+### The list
+
+`systems/demo.access/seed.lisp:cms-list-view@695fa97` builds a row for
+each visible article, newest first, through
+`systems/demo.access/seed.lisp:cms-article-row@695fa97`: the article's
+headline, its workflow state and its date, as `:observing` atoms in a
+horizontal layout, and an edit control whose arguments carry the article's
+index. The date is formatted by
+`systems/demo.access/seed.lisp:cms-date@695fa97`. With no articles, the
+view is a note saying so.
+
+### Addressing articles by edit-article's index
+
+Classic's `edit-article`, like its other article operations, takes a
+1-based index over every article, deleted and archived ones included. The
+list's rows had carried their 0-based position among the visible
+articles, and the edit view and text protocol converted it with `(1+ …)`;
+the two agree only while no article has been deleted, the risk the Plan
+recorded under "Two different indices". The CMS now uses Classic's index
+everywhere:
+
+- `systems/demo.access/seed.lisp:cms-articles@695fa97` lists every
+  article in that order, and
+  `systems/demo.access/seed.lisp:cms-article@695fa97` finds the article at
+  an index, or none.
+- The list counts every article, showing only the visible ones, so a row's
+  index still names its article after another is deleted.
+- `systems/demo.access/seed.lisp:cms-edit@695fa97` takes the index from
+  the envelope's `args` and answers an index that names no article with an
+  error, leaving the view unchanged.
+- The old edit view, `systems/demo.access/seed.lisp:render-cms-edit@695fa97`,
+  and the text protocol's load and save find the article by the same
+  index; the conversion is gone. The article form's record in the edit
+  view is the same index.
+
+The list's old-grammar edit buttons were the last senders of old-style
+payloads, so the branch's `adapt-from-json` no longer reads `:index`; it
+still reads the text protocol's `:text` and the frame's `:height` and
+`:width`.
+
+`systems/demo.access/seed.lisp:render-cms-view@695fa97` renders a
+new-grammar view in the CMS's frame, for the list and the create view,
+which is now `systems/demo.access/seed.lisp:cms-create-view@695fa97`.
+
+### The CMS test system
+
+`test/seed.cms.test.asd` follows the Square standard's layout, with
+`test/package-cms.lisp`, `test/helpers-cms.lisp` and `test/test-cms.lisp`.
+It loads `portal.demo1`, which loads the CMS branch, and calls the branch
+in the image as the portal does. Each test runs inside
+`test/helpers-cms.lisp:with-clean-blog@695fa97`, which binds a fresh
+in-memory blog with a writer as the CMS's default account and an editor
+who may delete, so nothing a test writes reaches another; a stand-in
+session holds the medium the CMS renders with. Classic's reports to
+standard output are discarded.
+
+Its suites cover:
+
+- `cms-list` — the note for an empty blog; rows newest first; a row's
+  headline, state and date; and each row's edit index after an article
+  before it is deleted.
+- `cms-actions` — an unknown action rejected and not interned; `new`;
+  `edit` opening the article its index names, after a deletion too, and
+  rejecting an index that names none; Back returning to the list and
+  discarding the drafts.
+- `cms-create` — step 4's flows: a valid submission writing the article
+  and clearing the drafts; a blank title refused, with the error on the
+  title and the body kept for the editor; and a condition from Classic
+  reported as an error of the whole form, nothing written.
+
+### Verification
+
+Table: Test results at `695fa97`.
+
+| Suite | Tests | Checks | Result |
+|---|---|---|---|
+| `seed.cms.test` | 13 (new) | 37 (new) | All pass |
+| `seed.modulate2.test` | 129 | 268 | All pass |
+| `seed.generate.test` | 39 | 69 | All pass |
+| `seed.client.test` | 3, running 16 jsdom tests | 3 | All pass |
+
+To confirm that the index tests test what they claim, the suite was run
+against a mutant list that numbered only the visible rows: exactly the
+two tests involving a deleted article failed.
+
+Against a running server, an empty blog showed its note; the list showed
+each article's headline, state and edit index, newest first; editing an
+article opened it and the editor loaded its body; saving through the text
+protocol updated that article; and an index naming no article was
+rejected. The step's browser checklist has not yet been run.
+
+### Files
+
+Table: Files added or changed in step 5, at `695fa97`.
+
+| File | Status | Notes |
+|---|---|---|
+| `systems/demo.access/seed.lisp` | Modified | The list view; articles addressed by edit-article's index; `render-cms-list` removed; `render-cms-view` and `cms-create-view` |
+| `test/seed.cms.test.asd` | **New** | The CMS test system |
+| `test/package-cms.lisp` | **New** | Its package |
+| `test/helpers-cms.lisp` | **New** | Suites, the clean-blog fixture, session, envelopes, trees, runners |
+| `test/test-cms.lisp` | **New** | 13 tests |
+
+
 ## Outstanding Work
 
-- Run step 4's browser checklist: create with a blank title and with a
-  valid one, the editor in Markdown mode, a draft surviving a refresh,
-  and Back.
-- Steps 5–8 of SEED-0015, beginning with the article list (step 5).
+- Run the browser checklists of step 4 — create with a blank title and
+  with a valid one, the editor in Markdown mode, a draft surviving a
+  refresh, and Back — and of step 5 — the list's rows and their layout,
+  and editing an article from the list.
+- Steps 6–8 of SEED-0015, beginning with the edit view (step 6).
 - Declare `@codemirror/lang-lisp` in the CodeMirror npm interface, so that
   `npm install` there does not prune it, and correct the trailing comma
   in `ui-browser/package.json`.
