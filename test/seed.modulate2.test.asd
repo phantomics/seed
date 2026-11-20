@@ -11,6 +11,7 @@
   :depends-on ("seed.modulate2" "fiveam" "com.inuoe.jzon")
   :components ((:file "package-m2")
                (:file "helpers-m2")
-               (:file "test-modulate2"))
+               (:file "test-modulate2")
+               (:file "test-collections"))
   :perform (test-op (o s)
              (uiop:symbol-call :seed.modulate2.test :run-all-tests)))

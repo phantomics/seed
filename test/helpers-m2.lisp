@@ -18,6 +18,8 @@
 (def-suite m2-rendering  :in modulate2 :description "generate for uim-web")
 (def-suite m2-bridge     :in modulate2 :description "modulate ↔ modulate2 bridge hooks")
 (def-suite m2-context    :in modulate2 :description "Branch context: captured at construction, rendered on roots")
+(def-suite m2-collections :in modulate2 :description "Collections: grammar, membership, rendering")
+(def-suite m2-envelope   :in modulate2 :description "The envelope adapter: submissions, drafts and focus")
 
 ;;; -----------------------------------------------------------------------
 ;;; Helpers
@@ -63,6 +65,58 @@
         ((consp tree)
          (loop :for item :in tree :thereis (find-tree item predicate)))
         (t nil)))
+
+(defun find-trees (tree predicate)
+  "Return every node of a Spinneret TREE, depth-first and including TREE
+   itself, that satisfies PREDICATE."
+  (let ((found))
+    (labels ((walk (node)
+               (cond ((and (consp node) (keywordp (first node)))
+                      (when (funcall predicate node) (push node found))
+                      (mapc #'walk (tree-children node)))
+                     ((consp node) (mapc #'walk node)))))
+      (walk tree))
+    (nreverse found)))
+
+(defun tagged (tag)
+  "A predicate for Spinneret nodes whose tag is TAG."
+  (lambda (node) (eq tag (tree-tag node))))
+
+(defmacro in-cms ((&optional (branch :cms)) &body body)
+  "Run BODY as if within the demo.access system's BRANCH function: with its
+   branch context bound and no reported state yet."
+  `(let ((seed.generate:*branch-context* '(:system :demo.access :branch ,branch))
+         (seed.generate:*reported-state* nil))
+     ,@body))
+
+(defun make-session ()
+  "A stand-in for a session's state function, of (system key &rest value),
+   backed by a hash table."
+  (let ((store (make-hash-table :test #'equal)))
+    (lambda (system key &rest value)
+      (if value
+          (setf (gethash (list system key) store) (first value))
+          (gethash (list system key) store)))))
+
+(defun envelope (&rest keys &key action args target collection fields drafts focus)
+  "The JSON text of an envelope, as the client's dispatcher posts it.  ARGS,
+   FIELDS and DRAFTS are alists of (name . value)."
+  (declare (ignore keys))
+  (flet ((object (alist)
+           (let ((table (make-hash-table :test #'equal)))
+             (loop :for (k . v) :in alist :do (setf (gethash k table) v))
+             table))
+         (nullable (value) (or value 'null)))
+    (let ((table (make-hash-table :test #'equal)))
+      (setf (gethash "action" table)     (nullable action)
+            (gethash "args" table)       (object args)
+            (gethash "target" table)     (nullable target)
+            (gethash "collection" table) (nullable collection)
+            (gethash "fields" table)     (object fields)
+            (gethash "drafts" table)     (object drafts)
+            (gethash "focus" table)      (nullable focus)
+            (gethash "state" table)      (object nil))
+      (com.inuoe.jzon:stringify table))))
 
 ;;; -----------------------------------------------------------------------
 ;;; Test runners

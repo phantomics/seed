@@ -138,6 +138,11 @@
     :choosing-multiple    ; user selects multiple from options
     :cycling              ; user cycles through ordered states (subordinates :options, :display)
     :activating           ; user triggers an action (injected controls use this)
+    :submitting           ; activating submits a collection; implies :activating
+                          ; (structured form: (:submitting [collection] [:action a]))
+
+    ;; Collections
+    :collecting           ; the node is a named collection of fields, entered as a group
 
     ;; Manipulation modes (for sequences/containers)
     :sorting              ; items can be reordered
@@ -150,13 +155,13 @@
     :provision-sheet      ; engage with tabular data
     :provision-chart      ; engage with time-series / plotted data
     :provision-graph      ; engage with a node-link network
-    :provision-form       ; engage with structured fields as a submittable unit
 
     ;; Suppression
     :bare                 ; suppress Tier-1 default affordances for this node
     )
   "The vocabulary of interaction modalities for the :by axis.  Structured
-   sub-forms (:valence ...) and (:adapting ...) are parsed out separately.")
+   sub-forms (:valence ...), (:adapting ...) and (:submitting ...) are parsed
+   out separately.")
 
 ;;; ===================================================================
 ;;; SECTION: Manifestation class hierarchy
@@ -211,7 +216,34 @@
                             (:system SYSTEM :branch BRANCH), recorded when it is built.
                             Some manifestations, such as the controls in a control bank,
                             are rendered after their branch's call has returned, so the
-                            context cannot be read when rendering."))
+                            context cannot be read when rendering.")
+   (%member :accessor mfn-member
+            :initform nil
+            :initarg  :member
+            :documentation "Collections this node is also a member of, from an
+                           (:as (:member ...)) sub-form; added to those nesting gives.")
+   (%submits :accessor mfn-submits
+             :initform nil
+             :initarg  :submits
+             :documentation "For a :submitting node, a plist (:collection NAME :action ACTION),
+                            NAME being :nearest for the nearest enclosing collection.")
+   (%record :accessor mfn-record
+            :initform nil
+            :initarg  :record
+            :documentation "For a collection, the record it edits — an article's index,
+                           later its URI.  Nested collections without one inherit it.")
+   (%collections :accessor mfn-collections
+                 :initform nil
+                 :documentation "For a field, every collection it belongs to, innermost
+                                first; set by RESOLVE-MEMBERSHIP.")
+   (%field-record :accessor mfn-field-record
+                  :initform nil
+                  :documentation "For a field, the record of its collection; set by
+                                 RESOLVE-MEMBERSHIP.")
+   (%submits-to :accessor mfn-submits-to
+                :initform nil
+                :documentation "For a :submitting node, the collection it submits; set by
+                               RESOLVE-MEMBERSHIP."))
   (:documentation
    "Base class for all manifestations — objects produced by expressing fx-annotated forms
     through the IS/AS/BY taxonomy. A manifestation carries its datum along with the three
@@ -274,37 +306,57 @@
   (let ((is-val  (extract-axis raw-metadata :is))
         (as-val  (extract-axis raw-metadata :as))
         (by-val  (extract-axis raw-metadata :by))
-        (name    (extract-axis raw-metadata :name)))
-    (list :is is-val :as as-val :by by-val :name name)))
+        (name    (extract-axis raw-metadata :name))
+        (record  (extract-axis raw-metadata :record)))
+    (list :is is-val :as as-val :by by-val :name name :record record)))
 
 (defun parse-as-spec (as-spec)
   "Separate an :as spec into its components. An :as spec mixes flat role
    keywords with structured sub-forms, e.g.
-     (:workspace (:layout :horizontal :even))
-   Returns two values: the flat role keyword list and the layout directive
-   (or nil).  The layout vocabulary is open-ended and not enumerated."
-  (let ((roles) (layout))
+     (:workspace (:layout :horizontal :even) (:member :article))
+   Returns three values: the flat role keyword list, the layout directive (or
+   nil), and the collections named by a (:member ...) sub-form (or nil).  The
+   layout vocabulary is open-ended and not enumerated."
+  (let ((roles) (layout) (member))
     (dolist (item as-spec)
       (cond ((keywordp item) (push item roles))
             ((and (consp item) (eq :layout (first item)))
-             (setf layout (rest item)))))
-    (values (nreverse roles) layout)))
+             (setf layout (rest item)))
+            ((and (consp item) (eq :member (first item)))
+             (setf member (append member (rest item))))))
+    (values (nreverse roles) layout member)))
+
+(defun parse-submitting (rest)
+  "Parse the rest of a (:submitting [collection] [:action action]) sub-form
+   into a plist (:collection NAME :action ACTION)."
+  (let ((collection (if (and rest (not (eq :action (first rest))))
+                        (pop rest)
+                        :nearest)))
+    (list :collection collection :action (getf rest :action))))
 
 (defun parse-by-spec (by-spec)
   "Separate a :by spec into its components. A :by spec mixes flat modality
    keywords with structured sub-forms, e.g.
      (:sorting :reducing (:valence (-2 4)) (:adapting :upload-spec :info-spec))
-   Returns three values: the modality keyword list, the valence spec (or nil),
-   and the list of :adapting hook keywords (or nil)."
-  (let ((modalities) (valence) (adapting))
+   Returns four values: the modality keyword list, the valence spec (or nil),
+   the list of :adapting hook keywords (or nil), and, for a :submitting node,
+   what it submits as a plist (:collection NAME :action ACTION), NAME being
+   :nearest unless a (:submitting NAME ...) sub-form gives one."
+  (let ((modalities) (valence) (adapting) (submits))
     (dolist (item by-spec)
-      (cond ((keywordp item) (push item modalities))
+      (cond ((keywordp item)
+             (push item modalities)
+             (when (eq :submitting item)
+               (setf submits (or submits (parse-submitting nil)))))
             ((consp item)
              (case (first item)
-               (:valence  (setf valence (second item)))
-               (:adapting (setf adapting (rest item)))
+               (:valence    (setf valence (second item)))
+               (:adapting   (setf adapting (rest item)))
+               (:submitting (push :submitting modalities)
+                            (setf submits (parse-submitting (rest item))))
                (t nil)))))
-    (values (nreverse modalities) valence adapting)))
+    (values (remove-duplicates (nreverse modalities) :from-end t)
+            valence adapting submits)))
 
 ;;; ===================================================================
 ;;; SECTION: Expression — transforming fx-annotated data into manifestations
@@ -361,9 +413,10 @@
               (as-raw   (getf parsed :as))
               (by-raw   (getf parsed :by))
               (name     (getf parsed :name))
+              (record   (getf parsed :record))
               (resolved-is (resolve-is value is-spec)))
-         (multiple-value-bind (as-roles layout) (parse-as-spec as-raw)
-           (multiple-value-bind (modalities valence adapting) (parse-by-spec by-raw)
+         (multiple-value-bind (as-roles layout member) (parse-as-spec as-raw)
+           (multiple-value-bind (modalities valence adapting submits) (parse-by-spec by-raw)
              (let* ((resolved-by (resolve-by modalities context-interactive-p))
                     ;; A context becomes interactive for children when an explicit
                     ;; interactive modality (anything other than :observing) is present.
@@ -386,6 +439,9 @@
                                     :as as-roles
                                     :by resolved-by
                                     :name name
+                                    :record record
+                                    :member member
+                                    :submits submits
                                     :path (reverse path)
                                     :adapting adapting
                                     :members members
@@ -397,6 +453,9 @@
                                   :as as-roles
                                   :by resolved-by
                                   :name name
+                                  :record record
+                                  :member member
+                                  :submits submits
                                   :adapting adapting
                                   :path (reverse path))))))))
 
@@ -467,16 +526,21 @@
 ;;; known) and dispatch on (medium node-class), so a uim-web sorting default
 ;;; can differ from a future uim-terminal one. A node tagged :bare opts out.
 
-(defun make-control (action label &key target args)
+(defun make-control (action label &key target args submitting)
   "Build a control manifestation: a leaf with interface role :controls and
    modality :activating. ACTION is a keyword naming the action and LABEL the
    display text. TARGET is the navigation key of the node the control acts
    upon — a name, or a position for an anonymous member — never a path.
-   ARGS is a plist of arguments posted with the action."
+   ARGS is a plist of arguments posted with the action. SUBMITTING makes the
+   control submit a collection: T for its nearest enclosing collection, or
+   a collection's name."
   (make-instance 'mfn-atom
                  :value (list :action action :label label :target target :args args)
                  :as (list :controls)
-                 :by (list :activating)))
+                 :by (if submitting (list :submitting :activating) (list :activating))
+                 :submits (and submitting
+                               (list :collection (if (eq t submitting) :nearest submitting)
+                                     :action action))))
 
 (defun navigation-key (node position)
   "The navigation key of NODE, a member at POSITION in its sequence: its name,
@@ -533,6 +597,145 @@
       (when (member :extending by) (apply-extending-default medium node)))))
 
 ;;; ===================================================================
+;;; SECTION: Collections — membership, resolved on the server
+;;; ===================================================================
+
+;;; A collection is a named node with the modality :collecting (SEED-D35).
+;;; A named field belongs to every collection enclosing it, to those its
+;;; (:as (:member ...)) names (SEED-D36), and to every collection those are
+;;; members of in turn; a field outside every collection is a collection of
+;;; one, named by its field name.  Membership is resolved once per rendered
+;;; tree, on the server, and the medium renders what the client needs to
+;;; gather a collection by name.
+
+(define-condition membership-error (error)
+  ((message :initarg :message :reader membership-error-message))
+  (:report (lambda (condition stream)
+             (format stream "Ambiguous or invalid collections: ~a"
+                     (membership-error-message condition))))
+  (:documentation "Signalled when a view's collections and fields cannot be
+                   resolved unambiguously, rather than render an ambiguous form."))
+
+(defvar *membership-resolved* nil
+  "True while rendering a tree whose membership has been resolved, so that it
+   is resolved once, at the tree's root.")
+
+(defun membership-error (control &rest arguments)
+  (error 'membership-error :message (apply #'format nil control arguments)))
+
+(defparameter +field-modalities+ '(:entering :choosing :choosing-multiple)
+  "Modalities whose node, when named, is a field with a value to submit.
+   Named nodes of the provisioning modalities are fields too.")
+
+(defun collection-node-p (node)
+  (and (typep node 'manifestation) (member :collecting (mfn-by node))))
+
+(defun field-node-p (node)
+  "A named node whose modality enters a value: a field."
+  (and (typep node 'manifestation)
+       (mfn-name node)
+       (not (collection-node-p node))
+       (or (intersection +field-modalities+ (mfn-by node))
+           (provisioning-modality (mfn-by node)))))
+
+(defun resolve-membership (root)
+  "Resolve the collections of the view rooted at ROOT: set each field's
+   collections and record, and what each :submitting node submits.  Signal a
+   MEMBERSHIP-ERROR where names are ambiguous or a membership names no
+   collection.  Return the view's field descriptors, each a plist
+   (:name :collections :collection :record :node), in the order of the tree."
+  (let ((collections (make-hash-table)) ; name -> (:parent :member :record)
+        (fields) (submitters))
+    (labels ((walk (node enclosing record)
+               (when (typep node 'manifestation)
+                 (cond ((collection-node-p node)
+                        (let ((name (mfn-name node))
+                              (record (or (mfn-record node) record)))
+                          (unless name
+                            (membership-error "a collection has no name"))
+                          (when (gethash name collections)
+                            (membership-error "two collections are named ~s" name))
+                          (setf (gethash name collections)
+                                (list :parent enclosing :member (mfn-member node)
+                                      :record record))
+                          (walk-members node name record)))
+                       (t
+                        (when (field-node-p node)
+                          (push (list node enclosing record) fields))
+                        (when (mfn-submits node)
+                          (push (list node enclosing) submitters))
+                        ;; A field's members are its value, not further fields.
+                        (unless (field-node-p node)
+                          (walk-members node enclosing record))))))
+             (walk-members (node enclosing record)
+               (when (typep node '(or mfn-sequence mfn-container))
+                 (dolist (member (mfn-members node))
+                   (walk member enclosing record))))
+             (closure (name &optional seen)
+               (cond ((member name seen) nil)
+                     (t (let ((entry (or (gethash name collections)
+                                         (membership-error "no collection is named ~s" name))))
+                          (remove-duplicates
+                           (cons name (loop :for next :in (append (and (getf entry :parent)
+                                                                         (list (getf entry :parent)))
+                                                                    (getf entry :member))
+                                            :append (closure next (cons name seen))))
+                           :from-end t))))))
+      (walk root nil nil)
+      (setf fields (nreverse fields))
+      ;; Collections included in one another through (:member ...).
+      (maphash (lambda (name entry)
+                 (declare (ignore name))
+                 (mapc #'closure (getf entry :member)))
+               collections)
+      (let ((seen-names))
+        (prog1
+            (loop :for (node enclosing record) :in fields
+                  :collect
+                  (let* ((name (mfn-name node))
+                         (named (append (and enclosing (closure enclosing))
+                                        (loop :for target :in (mfn-member node)
+                                              :append (closure target))))
+                         (own (or enclosing (first (mfn-member node))))
+                         (loose (null named))
+                         (record (if enclosing
+                                     record
+                                     (and own (getf (gethash own collections) :record)))))
+                    (when (member name seen-names)
+                      (membership-error "two fields are named ~s" name))
+                    (push name seen-names)
+                    (when (and loose (gethash name collections))
+                      (membership-error "a field outside every collection shares the name ~s with a collection"
+                                        name))
+                    (let ((collections (if loose
+                                           (list name)
+                                           (remove-duplicates named :from-end t))))
+                      (setf (mfn-collections node) collections
+                            (mfn-field-record node) record)
+                      (list :name name :collections collections
+                            :collection (if loose name own) :record record
+                            :node node))))
+          ;; What each :submitting node submits.
+          (loop :for (node enclosing) :in submitters
+                :do (when (and (field-node-p node) (null (getf (mfn-submits node) :action)))
+                      (membership-error "the field ~s submits, but names no action"
+                                        (mfn-name node)))
+                    (let ((target (getf (mfn-submits node) :collection)))
+                      (setf (mfn-submits-to node)
+                            (cond ((not (eq :nearest target)) target)
+                                  (enclosing enclosing)
+                                  ((field-node-p node) (first (mfn-collections node)))
+                                  (t (membership-error
+                                      "a control submits its nearest collection, but none encloses it")))))))))))
+
+(defun view-fields (root)
+  "The field descriptors of the view rooted at ROOT, or of each tree when
+   ROOT is a list of trees: see RESOLVE-MEMBERSHIP."
+  (if (listp root)
+      (mapcan #'resolve-membership (remove nil root))
+      (resolve-membership root)))
+
+;;; ===================================================================
 ;;; SECTION: Rendering — generate methods for uim-web
 ;;; ===================================================================
 
@@ -548,8 +751,10 @@
 (defmethod generate ((medium seed.modulate::uim-web) (m t))
   "Catch-all: a non-manifestation component (e.g. an old-grammar uic object,
    produced by an :adapting processor) embedded in a manifestation tree.
-   Delegate to seed.modulate's generate."
-  (seed.modulate::generate medium m))
+   Delegate to seed.modulate's generate.  Membership is not resolved through
+   old-grammar components, so manifestations inside one resolve their own."
+  (let ((*membership-resolved* nil))
+    (seed.modulate::generate medium m)))
 
 ;;; Tier-1 defaults run once per node, just before its body is generated, so
 ;;; the medium is known and the node's members exist. Injected controls are
@@ -567,6 +772,12 @@
       tree))
 
 (defmethod generate :around ((medium seed.modulate::uim-web) (m manifestation))
+  ;; The root of a rendered tree resolves the tree's membership first.
+  (unless *membership-resolved*
+    (return-from generate
+      (let ((*membership-resolved* t))
+        (resolve-membership m)
+        (generate medium m))))
   (unless (mfn-defaults-applied m)
     (apply-modality-defaults medium m)
     (setf (mfn-defaults-applied m) t))
@@ -620,28 +831,21 @@
                                   (string-downcase (string branch)))
                           (format nil "cm-~a" (or (and name (string-downcase (string name)))
                                                   "editor")))))
-         (if sys-branch
-             ;; Server-fetched: emit x-init that calls fetch-contact then creates CodeMirror.
-             ;; The JavaScript is built at runtime via ps* to avoid compile-time
-             ;; package issues with Parenscript pseudo-variables.
-             (let ((branch-str (string-downcase (string branch))))
-               `(:div :id ,token
-                      :class "mfn-provision provision-text"
-                      :x-init ,(ps* `(progn (setf (@ window codemirror) nil)
-                                            (setf (getprop (@ window seed-elements) ,branch-str)
-                                                  $el)
-                                            (fetch-contact
-                                             $el mode (create text (list 0))
-                                             (lambda (data)
-                                               (setf (getprop (@ window seed-data) ,token)
-                                                     (create-codemirror
-                                                      (chain document (get-element-by-id ,token))
-                                                      (@ data text)))))))))
-             ;; Direct content: emit a div that CodeMirror attaches to, with the
-             ;; text as initial content.
-             `(:div :id ,token
-                    :class "mfn-provision provision-text"
-                    :data-content ,(if (stringp value) value "")))))
+         ;; The registered seedEditor component (SEED-D32): server-fetched
+         ;; content is loaded from the branch its parameters name, through
+         ;; that branch's text protocol, which supplies any draft; direct
+         ;; content is the text, or its draft.  A named editor is a field.
+         `(:div :id ,token
+                :class "mfn-provision provision-text"
+                :x-data "seedEditor"
+                ,@(if sys-branch
+                      (list :data-seed-params
+                            (seed.generate::json-convert-to
+                             (list :system (string-downcase (string system))
+                                   :branch (string-downcase (string branch)))))
+                      (list :data-content (or (field-draft-value m)
+                                              (if (stringp value) value ""))))
+                ,@(field-attributes m))))
 
       (:provision-sheet
        ;; Stub: canvas-datagrid.
@@ -657,11 +861,6 @@
        ;; Stub: SVG graph editor.
        `(:div :class "mfn-provision provision-graph"
               ,@(when name (list :id (string-downcase (string name))))))
-
-      (:provision-form
-       ;; Stub: submittable form.
-       `(:form :class "mfn-provision provision-form"
-               ,@(when name (list :id (string-downcase (string name))))))
 
       (otherwise nil))))
 
@@ -720,6 +919,37 @@
                      item-html))))))))))
 
 
+(defun field-draft-value (m)
+  "The draft of the field M for its record, if the reported state holds one."
+  (and (mfn-collections m)
+       (field-draft (mfn-name m) (mfn-field-record m))))
+
+(defun field-attributes (m)
+  "The attributes by which the client gathers and submits collections, for a
+   field or a :submitting node M: the field's name and every collection it
+   belongs to; the collection a node submits; a self-submitting field's
+   action; and the mark of the field the server holds the focus on."
+  (let ((field-p (mfn-collections m)))
+    (append
+     (when field-p
+       (list :data-seed-field (lisp->camel-case (mfn-name m))
+             :data-seed-in (format nil "~{~a~^ ~}"
+                                   (mapcar #'lisp->camel-case (mfn-collections m)))))
+     (when (mfn-submits-to m)
+       (list :data-seed-submits (lisp->camel-case (mfn-submits-to m))))
+     (when (and field-p (mfn-submits m))
+       (list :data-action (string-downcase (string (getf (mfn-submits m) :action)))))
+     (when (and field-p (equal (reported-focus) (lisp->camel-case (mfn-name m))))
+       (list :data-seed-focus "true")))))
+
+(defun collection-attributes (m)
+  "The attributes of a collection M: the ARIA role form, with its name as the
+   accessible name and as data-seed-collection.  A collection is never an
+   HTML form, which could not nest (SEED-D26)."
+  (when (collection-node-p m)
+    (let ((name (lisp->camel-case (mfn-name m))))
+      (list :role "form" :aria-label name :data-seed-collection name))))
+
 (defun navigation-key-string (key)
   "Render a navigation KEY for the client: a name camel-cased as field names
    are, or a position as a decimal string.  A positional path is not a key,
@@ -752,9 +982,10 @@
          (body
            (or provisioned
             (case modality
-             (:activating
+             ((:activating :submitting)
               ;; A control: a button the client's delegated listener handles
-              ;; by its data-action, posting data-args and data-target.
+              ;; by its data-action, posting data-args and data-target, and
+              ;; gathering the collection named by data-seed-submits.
               (destructuring-bind (&key action label target args) value
                 `(:button :class ,(format nil "button mfn-control~@[ ~a~]"
                                           (when action (string-downcase (string action))))
@@ -764,27 +995,32 @@
                               (list :data-args (seed.generate::json-convert-to args)))
                           ,@(when target
                               (list :data-target (navigation-key-string target)))
+                          ,@(field-attributes m)
                           ,(or label ""))))
 
              (:entering
-              (let ((display-value (if value (princ-to-string value) ""))
+              (let ((display-value (or (field-draft-value m)
+                                       (if value (princ-to-string value) "")))
                     (field-name (or (and (mfn-name m) (lisp->camel-case (mfn-name m))) "")))
                 `(:div :class "mfn-atom entering"
                        (:label (:span ,field-name))
                        (:input :class "input" :type "text"
                                :value ,display-value
-                               :name ,field-name))))
+                               :name ,field-name
+                               ,@(field-attributes m)))))
 
              (:choosing
               (let ((options (rest (member :options by)))
                     (field-name (or (and (mfn-name m) (lisp->camel-case (mfn-name m))) ""))
-                    (current-value (if value (princ-to-string value) "")))
+                    (current-value (or (field-draft-value m)
+                                       (if value (princ-to-string value) ""))))
                 (when (and options (listp (first options)))
                   (setf options (first options)))
                 `(:div :class "mfn-atom choosing"
                        (:label (:span ,field-name))
                        (:span :class "select"
                               (:select :name ,field-name
+                                       ,@(field-attributes m)
                                        ,@(loop :for opt :in options
                                                :collect (let ((opt-str (princ-to-string opt))
                                                               (selected (and (equalp (princ-to-string opt)
@@ -856,8 +1092,10 @@
 
     (or provisioned
         (let ((class-string (format nil "~{~a~^ ~}" (reverse class-parts)))
-              ;; A sequence of controls, as a control bank is, is a toolbar.
-              (role (and (member :controls (mfn-as m)) (list :role "toolbar"))))
+              ;; A collection is a form; a sequence of controls, as a control
+              ;; bank is, is a toolbar.
+              (role (or (collection-attributes m)
+                        (and (member :controls (mfn-as m)) (list :role "toolbar")))))
           (if valence
               (multiple-value-bind (header-members body-groups) (split-by-valence members valence)
                 `(:div :class ,class-string ,@role
@@ -875,6 +1113,7 @@
         (name (mfn-name m)))
     `(:div :class "mfn-container"
            ,@(when name (list :id (lisp->camel-case name)))
+           ,@(collection-attributes m)
            ,@(let ((h (emit-header medium m))) (when h (list h)))
            ,@(loop :for member :in members
                    :collect (generate medium member)))))
@@ -937,28 +1176,23 @@
      (:as :workspace (:layout :horizontal :even) :by :provision-text :name :main)
    Returns a plist of (:is ... :as-raw ... :by-raw ... :name ...) where the
    -raw values are lists ready for parse-as-spec / parse-by-spec."
-  (let ((is) (as-parts) (by-parts) (name) (current-axis nil))
+  (let ((is) (as-parts) (by-parts) (name) (record) (current-axis nil))
     (dolist (item spec-list)
       (cond
-        ;; An axis keyword: switch the current axis.
-        ((member item '(:is :as :by :name))
+        ;; An axis keyword, or an identity keyword: switch the current axis.
+        ((member item '(:is :as :by :name :record))
          (setf current-axis item))
-        ;; A structured sub-form (list): append to the current axis.
-        ((and (consp item) current-axis)
-         (case current-axis
-           (:as (push item as-parts))
-           (:by (push item by-parts))
-           (:is (push item is))
-           (:name (setf name item))))
-        ;; An atom value: assign/append to the current axis.
+        ;; A value — an atom or a structured sub-form: assign or append it to
+        ;; the current axis.
         (current-axis
          (case current-axis
-           (:as   (push item as-parts))
-           (:by   (push item by-parts))
-           (:is   (push item is))
-           (:name (setf name item))))))
+           (:as     (push item as-parts))
+           (:by     (push item by-parts))
+           (:is     (push item is))
+           (:name   (setf name item))
+           (:record (setf record item))))))
     (list :is (nreverse is) :as-raw (nreverse as-parts)
-          :by-raw (nreverse by-parts) :name name)))
+          :by-raw (nreverse by-parts) :name name :record record)))
 
 (defun construct (spec-plist children)
   "Build a manifestation from a dx-style spec list and child values.
@@ -976,9 +1210,12 @@
          (is-spec (getf parsed :is))
          (as-raw  (getf parsed :as-raw))
          (by-raw  (getf parsed :by-raw))
-         (name    (getf parsed :name)))
-    (multiple-value-bind (as-roles layout) (parse-as-spec as-raw)
-      (multiple-value-bind (modalities valence adapting) (parse-by-spec by-raw)
+         (name    (getf parsed :name))
+         (record  (getf parsed :record))
+         ;; A single manifestation child is a sequence of one, not a value.
+         (children (if (typep children 'manifestation) (list children) children)))
+    (multiple-value-bind (as-roles layout member) (parse-as-spec as-raw)
+      (multiple-value-bind (modalities valence adapting submits) (parse-by-spec by-raw)
         (let ((resolved-by (or modalities (list :observing))))
           (if (and children (listp children))
               ;; Sequence: each child is a member.
@@ -988,6 +1225,9 @@
                              :as as-roles
                              :by resolved-by
                              :name name
+                             :record record
+                             :member member
+                             :submits submits
                              :adapting adapting
                              :members (loop :for child :in children
                                             :collect (ensure-manifestation child))
@@ -1000,6 +1240,9 @@
                              :as as-roles
                              :by resolved-by
                              :name name
+                             :record record
+                             :member member
+                             :submits submits
                              :adapting adapting)))))))
 
 (defun ensure-manifestation (value)
@@ -1011,6 +1254,197 @@
       (make-instance 'mfn-atom
                      :value value
                      :is (list (infer-data-character value)))))
+
+;;; ===================================================================
+;;; SECTION: The envelope — submissions, drafts and focus
+;;; ===================================================================
+
+;;; Every request the client's dispatcher makes posts one envelope
+;;; (SEED-D26).  ADAPT-ENVELOPE is the stage of a branch's pipeline that
+;;; reads it: it loads the branch's reported state — its drafts and focus
+;;; (SEED-D34) — from the session into *REPORTED-STATE*, for the rest of the
+;;; branch's call; stores the drafts and focus an envelope reports, accepting
+;;; drafts only for fields the view declares; answers a request that only
+;;; sends drafts itself; and passes a submission to the branch as a plist,
+;;; with only the declared fields of the submitted collection.  The fields
+;;; the view declares are those of the forms the branch's VIEW-FN returns,
+;;; the same forms it renders (SEED-D28).
+
+(define-condition envelope-rejected (error)
+  ((message :initarg :message :reader envelope-rejected-message))
+  (:report (lambda (condition stream)
+             (format stream "Envelope rejected: ~a" (envelope-rejected-message condition)))))
+
+(defun reject-envelope (control &rest arguments)
+  (error 'envelope-rejected :message (apply #'format nil control arguments)))
+
+(defun json-value (value)
+  "VALUE as parsed from JSON, with null as NIL."
+  (if (eq value 'null) nil value))
+
+(defun json-alist (table)
+  "The entries of a parsed JSON object TABLE as an alist of (name . value)."
+  (when (hash-table-p table)
+    (loop :for key :being :the :hash-keys :of table :using (hash-value value)
+          :collect (cons key (json-value value)))))
+
+(defun parse-envelope (input)
+  "The envelope INPUT holds, as a hash table, or NIL when INPUT is not the
+   JSON text of an envelope.  Every envelope has a drafts object."
+  (when (stringp input)
+    (let ((parsed (ignore-errors (com.inuoe.jzon:parse input))))
+      (and (hash-table-p parsed)
+           (nth-value 1 (gethash "drafts" parsed))
+           parsed))))
+
+(defun known-keyword (name)
+  "The keyword for the camel-cased NAME if the image already has it.  Names
+   from the client are never interned."
+  (find-symbol (string-upcase (camel-case->lisp-name name)) :keyword))
+
+(defun declared-field (fields name)
+  "The descriptor among FIELDS of the field whose camel-cased name is NAME."
+  (find name fields :key (lambda (f) (lisp->camel-case (getf f :name))) :test #'string=))
+
+(defun rendered-value (field)
+  "The value FIELD's descriptor renders with, as a string, or NIL when it is
+   loaded separately, as server-fetched editor content is."
+  (let ((node (getf field :node)))
+    (and (typep node 'mfn-atom)
+         (let ((value (mfn-value node)))
+           (if value (princ-to-string value) "")))))
+
+(defun merge-drafts (drafts fields reported)
+  "DRAFTS with the REPORTED drafts, an alist of (camel-name . value), merged
+   in: each replaces the draft of its field for its record, and a value equal
+   to the one the field renders with removes it.  Reject a draft for a field
+   FIELDS does not declare."
+  (dolist (entry reported drafts)
+    (destructuring-bind (name . value) entry
+      (let ((field (or (declared-field fields name)
+                       (reject-envelope "a draft for ~s, which the view does not declare" name))))
+        (setf drafts (remove-if (lambda (d) (and (eq (getf field :name) (getf d :field))
+                                                 (equal (getf field :record) (getf d :record))))
+                                drafts))
+        (unless (equal value (rendered-value field))
+          (push (list :field (getf field :name) :collection (getf field :collection)
+                      :record (getf field :record) :value value)
+                drafts))))))
+
+(defun submitted-collection (fields name)
+  "The collection named by the camel-cased NAME, among those FIELDS belong
+   to; reject a name the view does not declare."
+  (or (loop :for field :in fields
+            :thereis (find name (getf field :collections)
+                           :key #'lisp->camel-case :test #'string=))
+      (reject-envelope "a submission of ~s, which the view does not declare" name)))
+
+(defun submitted-fields (fields collection submitted)
+  "The SUBMITTED fields, an alist of (camel-name . value), as a plist keyed
+   by their declared names; reject any not in COLLECTION."
+  (loop :for (name . value) :in submitted
+        :for field := (declared-field fields name)
+        :unless (and field collection (member collection (getf field :collections)))
+          :do (reject-envelope "the field ~s, which is not in the submitted collection" name)
+        :append (list (getf field :name) value)))
+
+(defun envelope-args (table)
+  "The arguments of an envelope as a plist, keeping only names the image
+   already knows."
+  (loop :for (name . value) :in (json-alist table)
+        :for key := (known-keyword name)
+        :when key :append (list key value)))
+
+(defun save-reported-state ()
+  "Write the running branch's drafts and focus back to its session."
+  (destructuring-bind (&key session system branch drafts focus &allow-other-keys)
+      seed.generate:*reported-state*
+    (when session
+      (let ((all (funcall session system :seed-reported)))
+        (setf (getf all branch) (list :drafts drafts :focus focus))
+        (funcall session system :seed-reported all)))))
+
+(defun receive-envelope (envelope state view-fn)
+  "Store the drafts and focus ENVELOPE reports, then return what the branch
+   receives: for a request that only sends drafts, a reply that ends the
+   pipeline; for any other, a plist of its action, arguments, target,
+   collection and fields.  Nothing is stored if any part is rejected."
+  (let* ((fields (view-fields (funcall view-fn state)))
+         (action (json-value (gethash "action" envelope)))
+         (collection-name (json-value (gethash "collection" envelope)))
+         (drafts (merge-drafts (getf seed.generate:*reported-state* :drafts)
+                               fields (json-alist (gethash "drafts" envelope))))
+         (collection (and collection-name (submitted-collection fields collection-name)))
+         (submitted (submitted-fields fields collection (json-alist (gethash "fields" envelope)))))
+    (setf (getf seed.generate:*reported-state* :drafts) drafts
+          (getf seed.generate:*reported-state* :focus) (json-value (gethash "focus" envelope)))
+    (save-reported-state)
+    (if (null action)
+        (values (list :ok t) t)
+        (list :action action
+              :args (envelope-args (gethash "args" envelope))
+              :target (json-value (gethash "target" envelope))
+              :collection collection
+              :fields submitted))))
+
+(defun adapt-envelope (view-fn)
+  "A stage for a branch's pipeline that reads the client's envelope
+   (SEED-D26) and keeps its reported state (SEED-D34).  VIEW-FN, a function
+   of the branch's session state, returns the forms of the branch's current
+   view — a manifestation tree, or a list of them.  Input that is not an
+   envelope passes through, after the reported state is loaded.  A rejected
+   envelope ends the pipeline with a reply of (:error MESSAGE)."
+  (lambda (state input)
+    (destructuring-bind (&key system branch) seed.generate:*branch-context*
+      (let ((stored (and state (getf (funcall state system :seed-reported) branch))))
+        (setf seed.generate:*reported-state*
+              (list :session state :system system :branch branch :view-fn view-fn
+                    :drafts (getf stored :drafts) :focus (getf stored :focus)))))
+    (let ((envelope (parse-envelope input)))
+      (if (null envelope)
+          input
+          (handler-case (receive-envelope envelope state view-fn)
+            (envelope-rejected (condition)
+              (values (list :error (envelope-rejected-message condition)) t))
+            (membership-error (condition)
+              (values (list :error (membership-error-message condition)) t)))))))
+
+(defun field-draft (field record)
+  "The draft of FIELD for RECORD that the running branch's client reports,
+   or NIL.  A widget that loads its own value, such as the editor through a
+   branch's text protocol, uses it (SEED-D34)."
+  (let ((draft (find-if (lambda (d) (and (eq field (getf d :field))
+                                         (equal record (getf d :record))))
+                        (getf seed.generate:*reported-state* :drafts))))
+    (and draft (getf draft :value))))
+
+(defun reported-focus ()
+  "The navigation key of the element the running branch's client reports as
+   focused, or NIL."
+  (getf seed.generate:*reported-state* :focus))
+
+(defun clear-drafts (collection &optional (record nil record-p))
+  "Clear the drafts of COLLECTION's fields, nested collections included, for
+   its RECORD — by default, the record it edits in the current view — as a
+   successful submit of it does."
+  (destructuring-bind (&key session view-fn drafts &allow-other-keys)
+      seed.generate:*reported-state*
+    (when view-fn
+      (let* ((members (remove-if-not (lambda (f) (member collection (getf f :collections)))
+                                     (view-fields (funcall view-fn session))))
+             (record (if record-p record (getf (first members) :record))))
+        (setf (getf seed.generate:*reported-state* :drafts)
+              (remove-if (lambda (d) (and (find (getf d :field) members
+                                                :key (lambda (f) (getf f :name)))
+                                          (equal record (getf d :record))))
+                         drafts))
+        (save-reported-state)))))
+
+(defun discard-drafts ()
+  "Discard every draft of the running branch's view, as leaving it does."
+  (when seed.generate:*reported-state*
+    (setf (getf seed.generate:*reported-state* :drafts) nil)
+    (save-reported-state)))
 
 ;;; ===================================================================
 ;;; SECTION: Render method — produces HTML string from manifestation tree

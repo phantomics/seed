@@ -31,17 +31,83 @@ function seedContext(element) {
     var root = element.closest('[data-seed-branch]');
     return root ? { system : root.dataset.seedSystem, branch : root.dataset.seedBranch } : null;
 };
-function seedEnvelope(control) {
-    var args1 = control.dataset.args;
-    return { action : control.dataset.action,
-             args : args1 ? JSON.parse(args1) : {  },
-             target : control.dataset.target || null,
-             collection : null,
-             fields : {  },
-             drafts : {  },
-             focus : null,
+function seedViewRoot(element) {
+    var root = element.closest('[data-seed-branch]');
+    if (root) {
+        var selector = '[data-seed-system=\"' + root.dataset.seedSystem + '\"]' + '[data-seed-branch=\"' + root.dataset.seedBranch + '\"]';
+        var outer = null;
+        while (root.parentElement && (outer = root.parentElement.closest(selector))) {
+            root = outer;
+        };
+    };
+    return root;
+};
+if ('undefined' === typeof seedQueue) {
+    var seedQueue = Promise.resolve();
+};
+function seedPost(element, context, envelope, handler) {
+    return seedQueue = seedQueue.then(function () {
+        __PS_MV_REG = [];
+        return fetchContact(element, context, envelope, handler);
+    })['catch'](function (error) {
+        return console.error('Seed:', error);
+    });
+};
+function seedFieldValue(element) {
+    var data = element['_x_dataStack'] && Alpine.$data(element);
+    return data && data.editor ? data.editor.value() : element.value;
+};
+function seedGather(control, collection) {
+    var root = seedViewRoot(control) || document;
+    var fields = {  };
+    var count = 0;
+    root.querySelectorAll('[data-seed-in~=\"' + collection + '\"]').forEach(function (element) {
+        fields[element.dataset.seedField] = seedFieldValue(element);
+        __PS_MV_REG = [];
+        return ++count;
+    });
+    __PS_MV_REG = [];
+    return count > 0 ? fields : null;
+};
+if ('undefined' === typeof seedPending) {
+    var seedPending = {  };
+};
+function seedPath(context) {
+    return context.system + '*' + context.branch;
+};
+function seedTakeDrafts(context, except) {
+    var pending = seedPending[seedPath(context)] || {  };
+    var drafts = {  };
+    var kept = {  };
+    Object.keys(pending).forEach(function (name) {
+        return except && Object.prototype.hasOwnProperty.call(except, name) ? (kept[name] = pending[name]) : (drafts[name] = pending[name]);
+    });
+    seedPending[seedPath(context)] = kept;
+    __PS_MV_REG = [];
+    return drafts;
+};
+function seedFocus() {
+    var field = document.activeElement && document.activeElement.closest('[data-seed-field]');
+    return field ? field.dataset.seedField : null;
+};
+function seedMakeEnvelope(context, action, args, target, collection, fields) {
+    __PS_MV_REG = [];
+    return { action : action || null,
+             args : args || {  },
+             target : target || null,
+             collection : collection || null,
+             fields : fields || {  },
+             drafts : seedTakeDrafts(context, fields),
+             focus : seedFocus(),
              state : {  }
            };
+};
+function seedEnvelope(control, context) {
+    var args1 = control.dataset.args;
+    var collection = control.dataset.seedSubmits;
+    var fields = collection && seedGather(control, collection);
+    __PS_MV_REG = [];
+    return collection && !fields ? null : seedMakeEnvelope(context, control.dataset.action, args1 && JSON.parse(args1), control.dataset.target, collection, fields);
 };
 function seedRefreshRegions(regions) {
     return regions.length > 0 ? htmx.trigger(document.getElementById('main'), 'refresh') : null;
@@ -64,19 +130,91 @@ function seedRefresh(control, data) {
 };
 function seedActivate(control) {
     var context = seedContext(control);
-    __PS_MV_REG = [];
-    return context ? fetchContact(control, context, seedEnvelope(control), function (data) {
+    var envelope = context && seedEnvelope(control, context);
+    if (!context) {
         __PS_MV_REG = [];
-        return seedRefresh(control, data);
-    }) : console.error('Seed: no branch context for control', control);
+        return console.error('Seed: no branch context for control', control);
+    } else if (!envelope) {
+        __PS_MV_REG = [];
+        return console.error('Seed: no fields to submit for', control.dataset.seedSubmits);
+    } else {
+        __PS_MV_REG = [];
+        return seedPost(control, context, envelope, function (data) {
+            __PS_MV_REG = [];
+            return data && data.error ? console.error('Seed:', data.error) : seedRefresh(control, data);
+        });
+    };
+};
+function seedSendDraft(field) {
+    var context = seedContext(field);
+    if (context) {
+        var pending = seedPending[seedPath(context)] || {  };
+        pending[field.dataset.seedField] = seedFieldValue(field);
+        seedPending[seedPath(context)] = pending;
+        __PS_MV_REG = [];
+        return seedPost(field, context, seedMakeEnvelope(context, null, null, null, null, null), function (data) {
+            return data && data.error ? console.error('Seed:', data.error) : null;
+        });
+    };
 };
 document.addEventListener('click', function (event) {
     var control = event.target.closest && event.target.closest('[data-action]');
-    if (control) {
+    if (control && !control.dataset.seedField) {
         event.preventDefault();
         __PS_MV_REG = [];
         return seedActivate(control);
     };
+});
+document.addEventListener('keydown', function (event) {
+    if ('Enter' === event.key && event.target.matches && event.target.matches('input[data-seed-submits]')) {
+        event.preventDefault();
+        __PS_MV_REG = [];
+        return seedActivate(event.target);
+    };
+});
+document.addEventListener('change', function (event) {
+    __PS_MV_REG = [];
+    return event.target.dataset && event.target.dataset.seedField ? seedSendDraft(event.target) : null;
+});
+document.addEventListener('htmx:afterSettle', function (event) {
+    var field = document.querySelector('[data-seed-focus]');
+    return field && field !== document.activeElement ? field.focus() : null;
+});
+function seedParams(element) {
+    var text = element.dataset.seedParams;
+    return text ? JSON.parse(text) : {  };
+};
+if ('undefined' === typeof seedDraftDelay) {
+    var seedDraftDelay = 800;
+};
+Alpine.data('seedEditor', function () {
+    var view = null;
+    var initial = '';
+    var timer = null;
+    return { editor : { value : function () {
+        return view ? view.state.doc.toString() : initial;
+    } }, init : function () {
+        var element = this.$el;
+        var params = seedParams(element);
+        var start = function (text) {
+            initial = text || '';
+            view = createCodemirror(element, initial);
+            __PS_MV_REG = [];
+            return element.dataset.seedField ? element.addEventListener('keyup', function () {
+                clearTimeout(timer);
+                __PS_MV_REG = [];
+                return timer = setTimeout(function () {
+                    __PS_MV_REG = [];
+                    return seedSendDraft(element);
+                }, seedDraftDelay);
+            }) : null;
+        };
+        __PS_MV_REG = [];
+        return params.branch ? fetchContact(element, params, { text : [0] }, function (data) {
+            __PS_MV_REG = [];
+            return start(data.text);
+        }) : start(element.dataset.content);
+    } };
 });
 function realize(system, branch, element) {
     return function (input) {

@@ -322,7 +322,9 @@
     (is (search "mfn-sequence" (tree-class tree)))))
 
 (def-test render-provision-text-server ()
-  "A :provision-text atom with a (system branch) value renders a div with x-init."
+  "A :provision-text atom with a (system branch) value renders the registered
+   seedEditor component, which loads its text from that branch; its markup
+   carries no script."
   (let* ((m (make-instance 'mfn-atom
                            :value '(:demo.access :cms)
                            :by '(:provision-text)
@@ -330,7 +332,9 @@
          (tree (generate (make-web-medium) m)))
     (is (eq :div (tree-tag tree)))
     (is (search "provision-text" (tree-class tree)))
-    (is (tree-attr tree :x-init))))
+    (is (equal "seedEditor" (tree-attr tree :x-data)))
+    (is (search "\"branch\":\"cms\"" (tree-attr tree :data-seed-params)))
+    (is (null (tree-attr tree :x-init)))))
 
 (def-test render-provision-text-direct ()
   "A :provision-text atom with a string value renders a div with data-content."
@@ -343,15 +347,11 @@
     (is (search "provision-text" (tree-class tree)))
     (is (equal "some text" (tree-attr tree :data-content)))))
 
-(def-test render-provision-form-stub ()
-  "A :provision-form atom renders a form element (currently a stub)."
-  (let* ((m (make-instance 'mfn-atom
-                           :value nil
-                           :by '(:provision-form)
-                           :name :article))
-         (tree (generate (make-web-medium) m)))
-    (is (eq :form (tree-tag tree)))
-    (is (search "provision-form" (tree-class tree)))))
+(def-test provision-form-retired ()
+  ":provision-form is no longer a modality; :collecting replaces it."
+  (is (null (member :provision-form +by-modalities+)))
+  (is (member :collecting +by-modalities+))
+  (is (member :submitting +by-modalities+)))
 
 (def-test render-with-controls ()
   "An atom with injected controls gets wrapped with a header."

@@ -6,7 +6,7 @@
   :license "Specify license here"
   :version "0.0.1"
   :serial t
-  :depends-on ("symbol-munger" "spinneret" "parenscript"
+  :depends-on ("symbol-munger" "spinneret" "parenscript" "com.inuoe.jzon"
                "seed.generate" "seed.modulate")
   :components ((:file "package")
                (:file "modulate2")))

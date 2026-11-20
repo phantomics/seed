@@ -35,6 +35,23 @@
            #:mfn-adapting
            #:mfn-controls
            #:mfn-context
+           #:mfn-member
+           #:mfn-submits
+           #:mfn-record
+           #:mfn-collections
+           #:mfn-field-record
+           #:mfn-submits-to
+           ;; collections
+           #:resolve-membership
+           #:view-fields
+           #:membership-error
+           ;; the envelope: submissions, drafts and focus
+           #:adapt-envelope
+           #:envelope-rejected
+           #:field-draft
+           #:reported-focus
+           #:clear-drafts
+           #:discard-drafts
            ;; IS vocabulary
            #:infer-data-character
            #:resolve-is

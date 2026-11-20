@@ -580,8 +580,11 @@
 (create-js-collection *misc-js*)
 
 (defun build-script-misc (stream)
-  (format stream (paren6::ps* (cons 'progn (reverse (loop :for (key val) :on *misc-js*
-                                                          :by #'cddr :collect val))))))
+  ;; Written as it is, not as a format control: the script may contain ~,
+  ;; as CSS attribute selectors such as [data-seed-in~="..."] do.
+  (write-string (paren6::ps* (cons 'progn (reverse (loop :for (key val) :on *misc-js*
+                                                         :by #'cddr :collect val))))
+                stream))
 
 (enter-js-element *misc-js* :initial-defs
   (setf (@ window seed-data) (create)
@@ -660,15 +663,16 @@
                                  (lambda (data)
                                    (chain htmx (trigger element (@ event next)))))))))))
 
-;; The client side of the control protocol (SEED-D27, SEED-D31, SEED-D33).
-;; Markup declares controls, the branch context and regions as attributes,
-;; and these functions interpret them; generated markup carries no handler
-;; code.  One listener on the document handles every control.
+;; The client side of the control protocol (SEED-D26, SEED-D27, SEED-D31,
+;; SEED-D33, SEED-D34, SEED-D35).  Markup declares controls, collections,
+;; fields, the branch context and regions as attributes, and these functions
+;; interpret them; generated markup carries no handler code.  Listeners on
+;; the document handle every control and field.
 
 (enter-js-element *misc-js* :seed-dispatch-defs
   (progn
-    ;; The branch a control belongs to, from the nearest enclosing element
-    ;; that declares one: a branch view's root.
+    ;; The branch an element belongs to, from the nearest enclosing element
+    ;; that declares one.
     (defun seed-context (element)
       (let ((root (chain element (closest "[data-seed-branch]"))))
         (if root
@@ -676,18 +680,101 @@
                     branch (@ root dataset seed-branch))
             nil)))
 
-    ;; The envelope every request posts (SEED-D26).  Until forms arrive,
-    ;; no collection is submitted and there are no drafts or focus to report.
-    (defun seed-envelope (control)
-      (let ((args (@ control dataset args)))
-        (create action     (@ control dataset action)
-                args       (if args (chain -j-s-o-n (parse args)) (create))
-                target     (or (@ control dataset target) nil)
-                collection nil
-                fields     (create)
-                drafts     (create)
-                focus      nil
-                state      (create))))
+    ;; The root of the view an element belongs to: the outermost enclosing
+    ;; element declaring the same branch.  For the old panes, that is the
+    ;; pane, which encloses the control banks and the content.
+    (defun seed-view-root (element)
+      (let ((root (chain element (closest "[data-seed-branch]"))))
+        (when root
+          (let ((selector (+ "[data-seed-system=\"" (@ root dataset seed-system) "\"]"
+                             "[data-seed-branch=\"" (@ root dataset seed-branch) "\"]"))
+                (outer nil))
+            (loop :while (and (@ root parent-element)
+                              (setf outer (chain root parent-element (closest selector))))
+                  :do (setf root outer))))
+        root))
+
+    ;; Requests go out one at a time, so that a draft sent as a field
+    ;; changes reaches the session before the submission that follows it.
+    (defvar seed-queue (chain -promise (resolve)))
+
+    (defun seed-post (element context envelope handler)
+      (setf seed-queue
+            (chain seed-queue
+                   (then (lambda () (fetch-contact element context envelope handler)))
+                   (catch (lambda (error) (chain console (error "Seed:" error)))))))
+
+    ;; The value of a field: an editor's through its component's accessor
+    ;; (SEED-D32), any other's from the element.
+    (defun seed-field-value (element)
+      (let ((data (and (getprop element "_x_dataStack")
+                       (chain -alpine ($data element)))))
+        (if (and data (@ data editor))
+            (chain data editor (value))
+            (@ element value))))
+
+    ;; The fields of a collection, gathered from the view the control
+    ;; belongs to, or null when there are none.
+    (defun seed-gather (control collection)
+      (let ((root (or (seed-view-root control) document))
+            (fields (create))
+            (count 0))
+        (chain root
+               (query-selector-all (+ "[data-seed-in~=\"" collection "\"]"))
+               (for-each (lambda (element)
+                           (setf (getprop fields (@ element dataset seed-field))
+                                 (seed-field-value element))
+                           (incf count))))
+        (if (> count 0) fields nil)))
+
+    ;; Drafts not yet sent, by branch path, each an object of field names to
+    ;; values (SEED-D34).
+    (defvar seed-pending (create))
+
+    (defun seed-path (context)
+      (+ (@ context system) "*" (@ context branch)))
+
+    ;; Take the pending drafts of CONTEXT, leaving those named in EXCEPT.
+    (defun seed-take-drafts (context except)
+      (let ((pending (or (getprop seed-pending (seed-path context)) (create)))
+            (drafts (create))
+            (kept (create)))
+        (chain -object (keys pending)
+               (for-each (lambda (name)
+                           (if (and except (chain -object prototype has-own-property (call except name)))
+                               (setf (getprop kept name) (getprop pending name))
+                               (setf (getprop drafts name) (getprop pending name))))))
+        (setf (getprop seed-pending (seed-path context)) kept)
+        drafts))
+
+    ;; The field the focus is in, by name, or null.
+    (defun seed-focus ()
+      (let ((field (and (@ document active-element)
+                        (chain document active-element (closest "[data-seed-field]")))))
+        (if field (@ field dataset seed-field) nil)))
+
+    ;; The envelope every request posts (SEED-D26).
+    (defun seed-make-envelope (context action args target collection fields)
+      (create action     (or action nil)
+              args       (or args (create))
+              target     (or target nil)
+              collection (or collection nil)
+              fields     (or fields (create))
+              drafts     (seed-take-drafts context fields)
+              focus      (seed-focus)
+              state      (create)))
+
+    ;; The envelope for activating a control or a self-submitting field, or
+    ;; null when the collection it submits has no fields here.
+    (defun seed-envelope (control context)
+      (let* ((args (@ control dataset args))
+             (collection (@ control dataset seed-submits))
+             (fields (and collection (seed-gather control collection))))
+        (if (and collection (not fields))
+            nil
+            (seed-make-envelope context (@ control dataset action)
+                                (and args (chain -j-s-o-n (parse args)))
+                                (@ control dataset target) collection fields))))
 
     ;; Refresh the given regions.  For now every region falls back to a
     ;; refresh of the whole page, which also redraws the control banks
@@ -712,23 +799,121 @@
                                    (chain document (get-element-by-id "main"))))))
         (seed-refresh-regions regions)))
 
-    ;; Post a control's action to its branch, then refresh.
+    ;; Post a control's action, with the collection it submits, to its
+    ;; branch, then refresh — unless the branch rejects it.
     (defun seed-activate (control)
-      (let ((context (seed-context control)))
-        (if context
-            (fetch-contact control context (seed-envelope control)
-                           (lambda (data) (seed-refresh control data)))
-            (chain console (error "Seed: no branch context for control" control)))))
+      (let* ((context (seed-context control))
+             (envelope (and context (seed-envelope control context))))
+        (cond ((not context)
+               (chain console (error "Seed: no branch context for control" control)))
+              ((not envelope)
+               (chain console (error "Seed: no fields to submit for"
+                                     (@ control dataset seed-submits))))
+              (t (seed-post control context envelope
+                            (lambda (data)
+                              (if (and data (@ data error))
+                                  (chain console (error "Seed:" (@ data error)))
+                                  (seed-refresh control data))))))))
 
+    ;; Send a field's draft, with any others pending for its branch, in a
+    ;; request that names no action and refreshes nothing.
+    (defun seed-send-draft (field)
+      (let ((context (seed-context field)))
+        (when context
+          (let ((pending (or (getprop seed-pending (seed-path context)) (create))))
+            (setf (getprop pending (@ field dataset seed-field)) (seed-field-value field)
+                  (getprop seed-pending (seed-path context)) pending)
+            (seed-post field context (seed-make-envelope context nil nil nil nil nil)
+                       (lambda (data)
+                         (when (and data (@ data error))
+                           (chain console (error "Seed:" (@ data error))))))))))
+
+    ;; A control is activated by a click; a field is not, since clicking a
+    ;; field enters it.
     (chain document
            (add-event-listener
             "click"
             (lambda (event)
               (let ((control (and (@ event target closest)
                                   (chain event target (closest "[data-action]")))))
-                (when control
+                (when (and control (not (@ control dataset seed-field)))
                   (chain event (prevent-default))
-                  (seed-activate control))))))))
+                  (seed-activate control))))))
+
+    ;; Enter in a field that submits itself activates it.
+    (chain document
+           (add-event-listener
+            "keydown"
+            (lambda (event)
+              (when (and (= "Enter" (@ event key))
+                         (@ event target matches)
+                         (chain event target (matches "input[data-seed-submits]")))
+                (chain event (prevent-default))
+                (seed-activate (@ event target))))))
+
+    ;; A native field's draft is sent when it changes.
+    (chain document
+           (add-event-listener
+            "change"
+            (lambda (event)
+              (when (and (@ event target dataset) (@ event target dataset seed-field))
+                (seed-send-draft (@ event target))))))
+
+    ;; After a swap, focus the field the server holds the focus on.
+    (chain document
+           (add-event-listener
+            "htmx:afterSettle"
+            (lambda (event)
+              (let ((field (chain document (query-selector "[data-seed-focus]"))))
+                (when (and field (not (= field (@ document active-element))))
+                  (chain field (focus)))))))))
+
+;; Widget behaviour, written once and registered as Alpine components
+;; (SEED-D32).  Alpine has started by the time this script runs, so the
+;; components are registered directly rather than on alpine:init; every
+;; element that uses them arrives in a later swap, and Alpine looks the
+;; component up when it initialises the element.
+
+(enter-js-element *misc-js* :seed-component-defs
+  (progn
+    (defun seed-params (element)
+      (let ((text (@ element dataset seed-params)))
+        (if text (chain -j-s-o-n (parse text)) (create))))
+
+    ;; How long typing in an editor pauses before its draft is sent.
+    (defvar seed-draft-delay 800)
+
+    ;; The text editor: loads its text from the branch its parameters name,
+    ;; through that branch's text protocol, or from its own data-content;
+    ;; reports its value to form gathering; and sends its draft after a
+    ;; pause in typing.  The CodeMirror view is kept out of Alpine's
+    ;; reactive state.
+    (chain -alpine
+           (data "seedEditor"
+                 (lambda ()
+                   (let ((view nil) (initial "") (timer nil))
+                     (create
+                      editor (create value (lambda ()
+                                             (if view (chain view state doc (to-string)) initial)))
+                      init (lambda ()
+                             (let* ((element (@ this $el))
+                                    (params (seed-params element))
+                                    (start (lambda (text)
+                                             (setf initial (or text "")
+                                                   view (create-codemirror element initial))
+                                             (when (@ element dataset seed-field)
+                                               (chain element
+                                                      (add-event-listener
+                                                       "keyup"
+                                                       (lambda ()
+                                                         (clear-timeout timer)
+                                                         (setf timer (set-timeout
+                                                                      (lambda () (seed-send-draft element))
+                                                                      seed-draft-delay)))))))))
+                               (if (@ params branch)
+                                   (fetch-contact element params (create text (list 0))
+                                                  (lambda (data) (start (@ data text))))
+                                   (start (@ element dataset content))))))))))))
 
 (enter-js-element *misc-js* :realize-def
   (defun realize (system branch element)

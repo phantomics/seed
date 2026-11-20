@@ -31,10 +31,17 @@
    they are built, because some are rendered after their branch's call has
    returned.")
 
+(defvar *reported-state* nil
+  "The state the client reports for the branch whose function is running —
+   its drafts and focus — once a stage of its pipeline has loaded it from the
+   session (seed.modulate2's ADAPT-ENVELOPE), or NIL.  Each branch's
+   function binds it afresh for the duration of its call, so that a stage may
+   set it for the stages and rendering that follow.")
+
 (defun channel-fns (syname brname fns)
   "Build the form of a branch's function from FNS, the branch's pipeline of
    functions of (state input).  The function binds *BRANCH-CONTEXT* to
-   SYNAME and BRNAME while it runs."
+   SYNAME and BRNAME, and *REPORTED-STATE* to NIL, while it runs."
   (let ((state (gensym (string-upcase syname))) (data (gensym (string-upcase brname)))
         (final (gensym)) (output (gensym)) (final-out (gensym))
         (inner (gensym "BRANCH-FN")))
@@ -53,7 +60,8 @@
                        ,data))
                   (first fns))))
        (lambda (,state ,data)
-         (let ((*branch-context* (list :system ',syname :branch ',brname)))
+         (let ((*branch-context* (list :system ',syname :branch ',brname))
+               (*reported-state* nil))
            (funcall ,inner ,state ,data))))))
 
 (defmacro seed (name &body props)

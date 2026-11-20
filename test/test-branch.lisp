@@ -58,6 +58,29 @@
       (is (equal '(:system :demo.access :branch :catalog) inner-context))
       (is (equal '(:system :demo.access :branch :cms) outer-context)))))
 
+(def-test branch-context-reported-state-fresh ()
+  "Each call starts with no reported state, which its pipeline may set for
+   the rest of the call; it is gone when the call returns."
+  (let ((seed.generate:*reported-state* '(:left :over)))
+    (is (null (funcall (build-branch-function
+                        :demo.access :cms
+                        (list '(lambda (state input)
+                                 (declare (ignore state input))
+                                 seed.generate:*reported-state*)))
+                       nil nil)))
+    (is (equal '(:set)
+               (funcall (build-branch-function
+                         :demo.access :cms
+                         (list '(lambda (state input)
+                                  (declare (ignore state input))
+                                  (setf seed.generate:*reported-state* '(:set))
+                                  input)
+                               '(lambda (state input)
+                                  (declare (ignore state input))
+                                  seed.generate:*reported-state*)))
+                        nil nil)))
+    (is (equal '(:left :over) seed.generate:*reported-state*))))
+
 (def-test branch-context-keeps-values ()
   "Binding the context does not change what the branch returns, including
    multiple values."
