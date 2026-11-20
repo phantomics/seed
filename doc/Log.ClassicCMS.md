@@ -26,6 +26,11 @@ decisions:
   - SEED-DRAFT-classiccmslog-D6
   - SEED-DRAFT-classiccmslog-D7
   - SEED-DRAFT-classiccmslog-D8
+  - SEED-DRAFT-classiccmslog-D9
+  - SEED-DRAFT-classiccmslog-D10
+  - SEED-DRAFT-classiccmslog-D11
+  - SEED-DRAFT-classiccmslog-D12
+  - SEED-DRAFT-classiccmslog-D13
 open-questions:
   - SEED-O55
 ---
@@ -38,8 +43,9 @@ with one Update section per step, as the SpecOps Manifest Log does.
 
 The initial entry records step 0 (diagnosis of the Create failure) and
 step 1 (the modulate2 test suite and the `construct` fix). Later steps are
-recorded in Update sections as they land: step 2 (working controls) and
-step 3 (collections) in the updates of 2026-11-20.
+recorded in Update sections as they land: step 2 (working controls),
+step 3 (collections), the client test harness and step 4 (the create
+view) in the updates of 2026-11-20.
 
 
 ## Problem
@@ -333,6 +339,91 @@ completed. A failed request is logged and does not stop the queue.
 - Folding a pending draft into the next submission instead of sending
   it on `change` — rejected as the only means: a draft must also reach
   the server when no submission follows.
+
+### SEED-DRAFT-classiccmslog-D9 — Constraints on entry are written on the BY axis
+
+**Status:** Proposed
+**Context:** SEED-O46 asks how a constraint such as "required" is written.
+The Plan's sketch wrote `(:is :- :required)`, but SEED-D19 confines IS's
+second stratum to properties Common Lisp itself has vocabulary for —
+plists, alists, pathnames — and "required" is not one. Settled in
+discussion before step 4.
+**Decision:** A constraint is a property of entry, written on the BY axis:
+a required title is `(:by :entering :required)`. Later constraints —
+lengths, ranges, formats — follow as BY sub-forms, such as
+`(:length 1 200)`. A field's IS still gives the character its value must
+have, so a field whose IS is `:integer` must hold a whole number. The web
+medium marks a required field `aria-required`. This answers SEED-O46.
+**Alternatives:**
+- `(:is :- :required)`, as the sketch wrote it — rejected: it would
+  stretch SEED-D19, since "required" is not a structural property of the
+  data.
+- A `(:constraints …)` sub-form grouping every constraint — not chosen:
+  it adds a level the common case does not need.
+
+### SEED-DRAFT-classiccmslog-D10 — Errors are annotations the medium renders
+
+**Status:** Proposed
+**Context:** SEED-O47 asks how errors are represented, and where errors of
+a whole form, such as a refused write, are shown. Settled in discussion
+before step 4.
+**Decision:** Errors are kept in the reported state beside the drafts,
+per collection and record, and are not part of the manifestation tree.
+The web medium marks an invalid field `aria-invalid`, with its message in
+an element `aria-describedby` names, and shows an error of the whole
+collection as an element with the role `alert` at the top of the
+collection. A successful submit of a collection, clearing its drafts,
+clears its errors; discarding a view's drafts discards its errors. This
+answers SEED-O47.
+**Alternatives:** Error manifestations, with an AS role such as `:error`,
+injected beside the fields — rejected: they would change the tree, which
+membership and, later, navigation read; as annotations, a terminal can
+render the same errors its own way.
+
+### SEED-DRAFT-classiccmslog-D11 — A submission's fields are kept as drafts
+
+**Status:** Proposed
+**Context:** SEED-D28 keeps a failed submission's values, so that the form
+re-renders with them, and SEED-D34 says drafts provide this. Someone has
+to store them. Settled in discussion before step 4.
+**Decision:** `adapt-envelope` stores a submission's fields as drafts,
+like any other value the client reports. A branch whose submission
+succeeds calls `clear-drafts`, as it already must; when the submission
+fails, the values are already there.
+**Alternatives:** The branch storing the submitted values itself, through
+a helper, when its validation fails — rejected: every branch would repeat
+it, and a branch that forgot would lose the user's input.
+
+### SEED-DRAFT-classiccmslog-D12 — The values after :name and :record in a dx form are evaluated
+
+**Status:** Proposed
+**Context:** The `dx` macro quotes every list in a new-grammar spec, so
+that structured sub-forms such as `(:layout …)` are not evaluated as
+calls. The CMS's article form writes its record as `:record (or index
+:new)`, so the record stored was the form itself, unevaluated. Drafts
+appeared to work, because rendering compared the same unevaluated form;
+the text protocol, which asks for the record `:new`, found none.
+**Decision:** The value after `:name` or `:record` identifies the node and
+may be computed, so `dx` evaluates it whatever its form. Lists elsewhere
+in the spec are AS, BY and IS sub-forms, and are still quoted.
+**Alternatives:** Requiring computed values to be bound to a variable
+first — rejected: the macro would silently store a form whenever the
+binding was forgotten, as it did here.
+
+### SEED-DRAFT-classiccmslog-D13 — The client builds the same in any image
+
+**Status:** Proposed
+**Context:** Parenscript numbers the variables it renames, such as `args1`,
+from a global counter, so the same source built different text depending
+on what the image had compiled before. The check that the tracked
+`int.js` is current then failed in some runs and passed in others.
+**Decision:** `build-script-misc` builds the client with Parenscript's
+counter starting at zero, so that the same source builds the same script
+in any image, and the check compares the tracked client with a fresh
+build exactly. A test confirms that compiling other Parenscript first
+does not change the build.
+**Alternatives:** Making the comparison ignore numbered names — rejected:
+it would also hide real changes to names that end in digits.
 
 ## Open Questions
 
@@ -832,8 +923,8 @@ and driven against views rendered by `modulate2`. Twelve checks pass:
 - a control with nothing to gather posts nothing;
 - focus is restored after a swap, and every request reports it.
 
-The harness was then outside the repository; it is to be added under
-`test/client`. Against a running server, the CMS's "new", Back and
+The harness was then outside the repository; it was added under
+`test/client` at `2233850` (see the update on the client test harness). Against a running server, the CMS's "new", Back and
 old-style edit flows still work. The step has no browser checklist of its
 own, since nothing in the CMS uses collections until step 4.
 
@@ -864,12 +955,245 @@ Table: Files added or changed in step 3, at `86ed9a0`.
 | `test/seed.modulate2.test.asd` | Modified | Adds `test-collections` |
 
 
+## Update 2026-11-20 — The client test harness
+
+Landed at `2233850`. The jsdom harness used to test step 3's client
+became a test system, `seed.client.test`, so that the client code the
+Plan had left to a manual checklist is now tested automatically.
+
+### The test system
+
+`test/seed.client.test.asd` follows the Square standard's layout, with
+`test/package-client.lisp`, `test/helpers-client.lisp` and
+`test/test-client.lisp`, under a root suite `client`:
+
+- `client-build` checks, in the image, that the portal's tracked `int.js`
+  is the client the current source builds, so that a change to the
+  client's source cannot be committed without a rebuild.
+- `client-dom-slow` renders the views the tests need with `modulate2`, in
+  the CMS branch's context, and builds the client, both into
+  `test/client/fixtures/` (ignored by git), through
+  `test/helpers-client.lisp:write-fixtures@2233850`; then runs
+  `node --test` in `test/client` and fails with Node's report. It fails
+  with an explanation when Node or jsdom is missing. Spawning Node makes
+  it slow, so `(seed.client.test:run-all-tests :skip-slow t)` runs only
+  the first suite.
+
+`test/client/client.test.js` holds the tests themselves, on Node's
+built-in runner. Each loads a fresh jsdom page with the portal's own
+htmx and Alpine, lets Alpine start, then loads the client, as the browser
+does, and swaps in the rendered views; `fetch` is stubbed, so the tests
+read the envelopes the client posts. The editor's pause in typing is
+shortened through `seedDraftDelay`, and what the tests wait for they poll
+for, with a timeout. jsdom 22.1.0 is pinned by `test/client/package.json`
+and its lock file; `npm install` in `test/client` is needed once, and a
+new image needs `(ql:register-local-projects)` to find the system.
+
+The fifteen tests cover the twelve checks of step 3's run, split so that
+each is independent, and add two: a reply rejecting a request is
+reported and refreshes nothing, and requests go out one at a time, a
+submission waiting while the draft before it is unanswered.
+
+### A fault the harness found
+
+On its first run the harness found that
+`platform/browser/pla.browser.maple/maple.lisp:seed-take-drafts@86ed9a0`
+left a pending draft in place when the same field was being submitted.
+The submission carries the field's value, so the draft was stale; once
+the submit succeeded and the server cleared the drafts, the next request
+would have sent the stale draft back. At `2233850`,
+`platform/browser/pla.browser.maple/maple.lisp:seed-take-drafts@2233850`
+drops the pending drafts of the fields a request submits.
+
+htmx's start-up uses XPath, which jsdom lacks; the harness drops that one
+expected error and reports any other.
+
+
+## Update 2026-11-20 — Step 4: the create view
+
+Landed at `0c00316`. The CMS's create view is the article form in the new
+grammar: Create works through a collection, its body edited in Markdown,
+its submission validated, and its errors and unsaved values kept across
+the refresh. `render-cms-create` and its inline script are gone.
+
+### Before the step
+
+Three choices were settled first: constraints are written on the BY axis
+(SEED-DRAFT-classiccmslog-D9, answering SEED-O46); errors are annotations
+the medium renders (SEED-DRAFT-classiccmslog-D10, answering SEED-O47);
+and the adapter keeps a submission's fields as drafts
+(SEED-DRAFT-classiccmslog-D11).
+
+### Validation and errors
+
+- `:required` joins `+by-modalities+`, and
+  `modulate2/modulate2.lisp:field-attributes@0c00316` marks a required
+  field `aria-required`.
+- `modulate2/modulate2.lisp:validate-submission@0c00316` checks a
+  submission's fields against the fields its form declares in the
+  submitted collection: a `:required` field may not be blank or missing,
+  and a field whose IS is `:integer` must hold a whole number. It returns
+  the errors as plists `(:field NAME :message MESSAGE)`.
+- `modulate2/modulate2.lisp:report-errors@0c00316` stores a collection's
+  errors for its record, replacing those before; an error without a
+  field is an error of the whole collection. They are kept in the
+  session beside the drafts and focus.
+- `modulate2/modulate2.lisp:clear-drafts@0c00316` now clears a
+  collection's errors with its drafts, and
+  `modulate2/modulate2.lisp:discard-drafts@0c00316` discards both.
+- Rendering marks an invalid field through
+  `modulate2/modulate2.lisp:error-attributes@0c00316` and follows it with
+  its message, from `modulate2/modulate2.lisp:error-message@0c00316`; a
+  collection's own errors appear at its top through
+  `modulate2/modulate2.lisp:collection-alert@0c00316`.
+  `modulate2/modulate2.lisp:resolve-membership@0c00316` now also gives a
+  collection its resolved record, for its errors.
+- `modulate2/modulate2.lisp:receive-envelope@0c00316` merges a
+  submission's fields into the drafts (SEED-DRAFT-classiccmslog-D11).
+
+### The editor in Markdown
+
+The editor's language follows its field's AS format role (SEED-D30):
+`modulate2/modulate2.lisp:editor-language@0c00316` maps `(:as :markdown)`
+to `"markdown"` in the editor's parameters, and a field with no format
+role names none. `seedEditor` passes the language to `createCodemirror`,
+which, in
+`platform/browser/pla.browser.maple/maple.lisp:build-script-cmirror@0c00316`,
+now takes it as a third argument and uses Markdown for `"markdown"` and
+Lisp otherwise.
+
+`@codemirror/lang-markdown` is now declared in the CodeMirror npm
+interface's `package.json`, at the version already installed as an
+indirect dependency, 6.0.0. Declaring it as `^6.0.0` let npm resolve it
+to 6.5.2, which would also have raised `@lezer/common`, shared by every
+language, from 1.1.0 to 1.5.6; pinning the installed version kept the
+change to the declaration. The CodeMirror bundle was rebuilt with
+webpack, adding only the modules of Markdown and of the languages it
+embeds (HTML, CSS and JavaScript), and `ext.js`, which was first
+confirmed to reproduce from its inputs unchanged, was rebuilt from it.
+
+Two faults in the interface's surroundings were found while rebuilding:
+
+- `@codemirror/lang-lisp` is a copy of `npm-interfaces/llezer`, placed in
+  the interface's `node_modules` by hand and not declared, so `npm
+  install` prunes it. It was restored from `llezer`, whose
+  `dist/index.js` was confirmed identical to the source embedded in the
+  previous bundle. Until it is declared, any `npm install` in the
+  interface removes it again.
+- `ui-browser/package.json` has a trailing comma after `"d3"`, which makes
+  it invalid JSON; webpack fails on it whenever it searches upward for a
+  module it cannot find. It was not changed.
+
+### The CMS
+
+In `systems/demo.access/seed.lisp`:
+
+- `systems/demo.access/seed.lisp:cms-article-form@0c00316` is the article
+  form (SEED-D30): an `:article` collection with a required title, a
+  Markdown body and the control that submits it, whose record is the
+  article's index, or `:new` when creating.
+- `systems/demo.access/seed.lisp:cms-view-forms@0c00316` returns the
+  current view's forms, and `(adapt-envelope #'cms-view-forms)` joins the
+  branch's pipeline, between `adapt-from-alist` and `adapt-from-json`,
+  which still reads the old-style payloads of the list's edit buttons.
+  `adapt-from-json` no longer declares `:title` and `:body`, which nothing
+  sends flat any longer.
+- Actions are keywords from a closed set (SEED-D29):
+  `systems/demo.access/seed.lisp:cms-action@0c00316` matches an incoming
+  name against `+cms-actions+` — `:new`, `:create`, `:edit` and `:back`
+  — and each is handled by one function; an unknown action is answered
+  with an error. `:save` joins at step 6.
+- `systems/demo.access/seed.lisp:cms-create@0c00316` validates the
+  submission against the form (SEED-D28); if it passes, writes the
+  article and clears the form's drafts and errors, and otherwise reports
+  the errors. A condition from Classic, such as a refused write, is
+  reported as an error of the whole form.
+- `systems/demo.access/seed.lisp:cms-back@0c00316` discards the view's
+  drafts before returning to the list.
+- The text protocol's load returns the body's draft for the current
+  record, through `systems/demo.access/seed.lisp:cms-record@0c00316`,
+  before the stored body (SEED-D34).
+- `systems/demo.access/seed.lisp:render-cms-create@0c00316` renders the
+  form inside the old frame.
+
+### Two faults fixed on the way
+
+- The `dx` macro quoted the CMS form's computed record, `(or index :new)`,
+  so drafts were stored under the unevaluated form, and the text
+  protocol's lookup for `:new` found none. `modulate/modulate.lisp:dx@0c00316`
+  now evaluates the values after `:name` and `:record`
+  (SEED-DRAFT-classiccmslog-D12).
+- The check that the tracked client is current failed in some runs,
+  because Parenscript numbered renamed variables from a counter that
+  depended on what the image had compiled first.
+  `platform/browser/pla.browser.maple/maple.lisp:build-script-misc@0c00316`
+  now builds with the counter starting at zero, and the check compares
+  exactly (SEED-DRAFT-classiccmslog-D13).
+
+### Verification
+
+Table: Test results at `0c00316`.
+
+| Suite | Tests | Checks | Result |
+|---|---|---|---|
+| `seed.modulate2.test` | 129 (15 new) | 268 (29 new) | All pass |
+| `seed.generate.test` | 39 | 69 | All pass |
+| `seed.client.test` | 3 (1 new), running 16 jsdom tests (1 new) | 3 | All pass |
+
+The new modulate2 tests, in a new `m2-validation` suite and in
+`m2-envelope` and `m2-collections`, cover `:required` and its
+announcement; blank, whitespace-only and missing required fields, a valid
+submission, whole numbers, and validation confined to the submitted
+collection; errors on fields, their records, errors of the whole form as
+an alert, their clearing and discarding, and their persistence; the
+editor's language; a submission's fields kept as drafts; and `dx`
+evaluating `:name` and `:record`. The new client tests check that the
+editor is created in the language its parameters name, and that the
+build does not depend on what Parenscript compiled before. The suites
+were also run twice from freshly recompiled sources, the case in which
+the staleness check had failed.
+
+Against a running server, the create view rendered as a collection with
+a required title, a body editor in Markdown and its Create control;
+drafts were rendered from, with the focus marked, and the body's draft
+returned by the text protocol; a blank title was refused, marking the
+field invalid with its message and keeping the submitted body; a valid
+submission created the article, which the list then showed, and cleared
+the drafts; Back discarded them; an unknown action and an undeclared
+draft were rejected; and the old edit flow still worked. The step's
+browser checklist has not yet been run.
+
+### Files
+
+Table: Files added or changed in step 4, at `0c00316`.
+
+| File | Status | Notes |
+|---|---|---|
+| `modulate2/modulate2.lisp` | Modified | `:required`, validation, errors and their rendering, the editor's language, submitted fields kept as drafts |
+| `modulate2/package.lisp` | Modified | Exports the validation and error functions |
+| `modulate/modulate.lisp` | Modified | `dx` evaluates the values after `:name` and `:record` |
+| `platform/browser/pla.browser.maple/maple.lisp` | Modified | `createCodemirror` takes a language; `seedEditor` passes it; the build starts Parenscript's counter at zero |
+| `portals/portal.demo1/ui-browser/npm-interfaces/codemirror/package.json`, `package-lock.json` | Modified | Declare `@codemirror/lang-markdown` 6.0.0 |
+| `portals/portal.demo1/ui-browser/npm-interfaces/codemirror/cm-app.js` | Modified | Regenerated |
+| `portals/portal.demo1/ui-browser/npm-interfaces/codemirror/build/iface.bundle.js` | Modified | Rebuilt with Markdown |
+| `portals/portal.demo1/ui-browser/build/ext.js`, `int.js` | Modified | Rebuilt |
+| `systems/demo.access/seed.lisp` | Modified | The article form, closed actions, the adapter, the create view; `render-cms-create`'s script removed |
+| `test/test-collections.lisp` | Modified | 15 new tests |
+| `test/helpers-m2.lisp` | Modified | The `m2-validation` suite; `tree-text` |
+| `test/test-client.lisp`, `test/helpers-client.lisp`, `test/seed.client.test.asd` | Modified | The exact staleness check and the determinism test |
+| `test/client/client.test.js` | Modified | The editor's language |
+
+
 ## Outstanding Work
 
-- Steps 4–8 of SEED-0015, beginning with the create view (step 4), which
-  puts collections and the envelope adapter to use in the CMS.
-- Add the jsdom harness for the client under `test/client`.
+- Run step 4's browser checklist: create with a blank title and with a
+  valid one, the editor in Markdown mode, a draft surviving a refresh,
+  and Back.
+- Steps 5–8 of SEED-0015, beginning with the article list (step 5).
+- Declare `@codemirror/lang-lisp` in the CodeMirror npm interface, so that
+  `npm install` there does not prune it, and correct the trailing comma
+  in `ui-browser/package.json`.
 - Check the portal's template "create" button, now that `formInput`
   reaches the client.
-- Adopt cl-hamcrest's matchers in the modulate2 test suite, as the Square
-  standard requires.
+- Adopt cl-hamcrest's matchers in the test suites, as the Square standard
+  requires.

@@ -84,6 +84,11 @@ view's controls that are not tied to a part of it
 (SEED-D45), and adds their preparation to step 2. Its
 records are Proposed.
 
+The revision of 2026-11-20, made after steps 2–4 and the client test
+harness had landed, brings the plan up to date with them: the sketch of
+the article form follows the answers to SEED-O46 and SEED-O47 recorded in
+the Log (SEED-0016), and the client code is now tested automatically.
+
 Code references are pinned to revision `7a82b07`, except those added by the
 revision of 2026-11-18, which are pinned to `f55f092`, and those added by
 the revision of 2026-11-19, which are pinned to `0478c2e`.
@@ -926,10 +931,11 @@ constructor of SEED-D27, with `:submitting t` producing
 `(:by (:submitting :article))`.
 
 ```lisp
-(defun cms-article-form (&key article index errors)
-  (dx (:as :article-form (:layout :horizontal) :by :collecting :name :article)
+(defun cms-article-form (&key article index)
+  (dx (:as :article-form (:layout :horizontal) :by :collecting :name :article
+       :record (or index :new))
       (dx (:as :editing)
-          (dx (:is :- :required :by :entering :name :title)
+          (dx (:by :entering :required :name :title)
               (if article (headline article) ""))
           (dx (:as :markdown :by :provision-text :name :body) (list *system* :cms)))
       (dx (:as :properties :by :collecting :name :meta)   ; nested, like a WordPress meta box
@@ -939,9 +945,13 @@ constructor of SEED-D27, with `:submitting t` producing
       (if article
           (control :save "Save" :submitting t :args (list :index index)) ; sends all four
           (control :create "Create" :submitting t))
-      (control :back "Back")                              ; sends no fields
-      (when errors (dx (:as :errors) errors))))
+      (control :back "Back")))                            ; sends no fields
 ```
+
+The form carries no errors of its own: errors are annotations kept beside
+the drafts and rendered by the medium (SEED-0016, answering SEED-O47). The
+form as built at step 4, without the metadata panel, is
+`systems/demo.access/seed.lisp:cms-article-form@0c00316`.
 
 A field placed outside the form's subtree joins it with
 `(:as (:member :article))`, and a Save control in a toolbar outside it is
@@ -978,6 +988,9 @@ For forms (step 3):
   client build.
 - A representation of field errors for rendering (SEED-O47).
 
+Steps 2–4 built all of these, with validation and the representation of
+errors arriving at step 4; the Log (SEED-0016) records each.
+
 For navigation and sorting (step 8): the navigation projection, its
 attributes, the key declaration and the client walker
 (SEED-D37 to SEED-D40), and the
@@ -995,9 +1008,16 @@ cl-hamcrest's matchers is outstanding. The tests check manifestation trees
 and the generated HTML trees, not rendered strings, so that they survive
 changes of markup. Membership resolution and the navigation projection are
 server-side functions over the manifestation tree, so they are tested like
-the rest. The client code — the dispatcher, form gathering and the
-navigation walker — is checked by the manual checklist until there is a way
-to test client code.
+the rest.
+
+The client code is tested by `seed.client.test`
+(`test/seed.client.test.asd@0c00316`), added after step 3: the client,
+built from the current source, runs in jsdom with the portal's own htmx
+and Alpine, against views rendered by `modulate2`, and a second suite
+checks that the tracked build is current. The navigation walker of step 8
+is to be tested there too. The manual checklist remains for what jsdom
+cannot show: the real CodeMirror editor, layout, and use with a screen
+reader.
 
 
 ## Scope and Non-Goals
@@ -1045,8 +1065,9 @@ system and branch, so one branch can hold only one server-fetched editor at
 a time. The CMS shows one at a time; a form with two text fields could not
 (SEED-O49).
 
-**Client code is untested.** The dispatcher, form gathering and the
-navigation walker are checked by hand until there is a client test harness.
+**Client code beyond jsdom.** The dispatcher and form gathering are tested
+in jsdom (see Tests), but the real CodeMirror editor, layout, and use with
+a screen reader are checked only by hand.
 
 **Where the root learns its context.** `modulate2` must render each branch
 view's address (SEED-D31) while old-grammar panes still
@@ -1060,8 +1081,9 @@ panes are gone, something must make the same binding.
 
 **Ambiguous names.** Gathering matches collections and fields by name, so a
 duplicate name would gather the wrong fields. The server's check while
-resolving membership (SEED-D35) must be tested, not
-assumed.
+resolving membership (SEED-D35) is tested, but covers one rendered tree
+only, so not the separate renders of a pane's banks and content
+(SEED-D45).
 
 **Draft size.** A draft is sent when its field changes, so a changed
 article body is sent again after each pause in typing (SEED-D34). This is
@@ -1088,12 +1110,23 @@ constraint that belongs elsewhere — a BY property of entry, or a separate
 `:constraints` sub-form? The same question will arise for lengths, formats
 and ranges.
 
+SEED-DRAFT-classiccmslog-D9, in the Log (SEED-0016), proposes an answer,
+built at step 4: constraints are properties of entry, on the BY axis, as
+`(:by :entering :required)`. The resolution is recorded when it is
+accepted.
+
 ### SEED-O47 — How are errors represented?
 
 Are field errors manifestations with an AS role such as `:error`, attached
 to the field they concern, or annotations on the field itself that the
 medium renders? Where are form-level errors, such as a permission error,
 shown?
+
+SEED-DRAFT-classiccmslog-D10, in the Log (SEED-0016), proposes an answer,
+built at step 4: errors are annotations kept beside the drafts, marked on
+the fields they concern, with errors of a whole form shown as an alert at
+the top of its collection. The resolution is recorded when it is
+accepted.
 
 ### SEED-O48 — Effect classes on controls now?
 
@@ -1204,7 +1237,7 @@ Each step is recorded in a Log (SEED-0016) as it lands.
    expression of atoms and sequences, IS resolution including `:-`, `dx`
    construction, valence and layout, `:reducing` controls, `:provision-text`
    output, and the bridges; `construct` resolves IS.
-3. **Step 2 — Controls that work.** The exported control constructor with
+3. **Step 2 — Controls that work.** Done at `d4ae092`. The exported control constructor with
    arguments; the branch context bound by each branch's function and
    recorded by a manifestation when it is built; context and region
    attributes on the branch view's root (SEED-D31,
@@ -1225,7 +1258,8 @@ Each step is recorded in a Log (SEED-0016) as it lands.
    and `data-target`; for the context recorded at construction and kept
    when rendered under another branch's binding; and for the attributes of
    a `:join` root.
-4. **Step 3 — Forms.** Collections (SEED-D35,
+4. **Step 3 — Forms.** Done at `86ed9a0`, with the client test harness
+   following at `2233850`. Collections (SEED-D35,
    SEED-D36): `:collecting`, `:submitting` and
    `(:member …)` parsed; membership resolved, with the uniqueness checks;
    the field attributes rendered. The `:provision-text` editor as a
@@ -1240,7 +1274,7 @@ Each step is recorded in a Log (SEED-0016) as it lands.
    outside every collection, drafts for two records of one form, a
    `:provision-text` field whose value is a list (expressed as a sequence)
    and a collection with a `nil` member.
-5. **Step 4 — The create view.** The article form
+5. **Step 4 — The create view.** Done at `0c00316`. The article form
    (SEED-D30) in create mode, its body editor in Markdown
    mode selected through `(:as :markdown)`, with `@codemirror/lang-markdown`
    declared explicitly in the `package.json` of the npm interface the client
