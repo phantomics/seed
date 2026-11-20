@@ -174,3 +174,134 @@
         (is (null (getf (first errors) :field)))
         (is (stringp (getf (first errors) :message))))
       (is (null (classic.models.common:get-articles demo.access:*blog*))))))
+
+;;; =======================================================================
+;;; Editing an article
+;;; =======================================================================
+
+(in-suite cms-edit)
+
+(defun open-edit (session index)
+  "Open the edit view for the article at INDEX."
+  (call-cms session (envelope :action "edit" :args `(("index" . ,index)))))
+
+(defun save (session index title body)
+  "Submit the edit view's article form for the article at INDEX."
+  (call-cms session (envelope :action "save" :collection "article"
+                              :args `(("index" . ,index))
+                              :fields `(("title" . ,title) ("body" . ,body)))))
+
+(def-test edit-view-is-the-article-form-filled ()
+  "The edit view is the article form, filled from the article, whose Save
+   control submits it with the article's index; no script is in its markup."
+  (with-clean-blog
+    (write-test-article "Older" "Older body")      ; index 2
+    (write-test-article "Newer" "Newer body")      ; index 1
+    (let ((session (make-session)))
+      (open-edit session 2)
+      (let* ((tree (edit-view-tree session))
+             (title (first (find-trees tree (lambda (n) (equal "title" (tree-attr n :data-seed-field))))))
+             (save (first (find-trees tree (lambda (n) (equal "save" (tree-attr n :data-action)))))))
+        (is (search "Editing: Older" (tree-text tree)))
+        (is (equal "Older" (tree-attr title :value)))
+        (is (equal "article" (tree-attr save :data-seed-submits)))
+        (is (eql 2 (gethash "index" (com.inuoe.jzon:parse (tree-attr save :data-args)))))
+        (is (null (find-trees tree (lambda (n) (or (tree-attr n :|x-on:click|) (tree-attr n :x-init))))))))))
+
+(def-test edit-view-of-a-missing-article ()
+  "An edit view whose index no longer names an article says so, and offers
+   Back."
+  (with-clean-blog
+    (let ((session (make-session)))
+      (funcall session :demo.access :cms-mode :edit)
+      (funcall session :demo.access :cms-edit-index 4)
+      (let ((tree (edit-view-tree session)))
+        (is (search "no longer exists" (tree-text tree)))
+        (is (find-trees tree (lambda (n) (equal "back" (tree-attr n :data-action)))))))))
+
+(def-test edit-body-loads-its-draft ()
+  "The editor loads the body's draft for the article being edited, and the
+   stored body for any other."
+  (with-clean-blog
+    (write-test-article "Older" "Older body")      ; index 2
+    (write-test-article "Newer" "Newer body")      ; index 1
+    (let ((session (make-session)))
+      (open-edit session 2)
+      (call-cms session (envelope :drafts '(("body" . "Unsaved body"))))
+      (is (equal "Unsaved body" (load-body session)))
+      (open-edit session 1)
+      (is (equal "Newer body" (load-body session))))))
+
+(def-test save-updates-the-article ()
+  "A valid submission of the edit view's form saves the title and body to
+   the article, stays in the edit view, and clears the form's drafts."
+  (with-clean-blog
+    (write-test-article "Older" "Older body")      ; index 2
+    (write-test-article "Newer" "Newer body")      ; index 1
+    (let ((session (make-session)))
+      (open-edit session 2)
+      (call-cms session (envelope :drafts '(("body" . "Unsaved body"))))
+      (save session 2 "Revised" "Revised body")
+      (is (equal "Revised" (classic.schema.alpha:headline (test-article 2))))
+      (is (equal "Revised body" (classic.schema.alpha:body (test-article 2))))
+      (is (equal "Newer" (classic.schema.alpha:headline (test-article 1))))
+      (is (eq :edit (session-value session :cms-mode)))
+      (is (null (session-drafts session))))))
+
+(def-test save-after-a-deletion-saves-the-right-article ()
+  "After an article before it is deleted, a save addresses the article the
+   form was opened for."
+  (with-clean-blog
+    (write-test-article "First" "First body")      ; index 3
+    (write-test-article "Second" "Second body")    ; index 2, deleted
+    (write-test-article "Third" "Third body")      ; index 1
+    (delete-test-article 2)
+    (let ((session (make-session)))
+      (open-edit session 3)
+      (save session 3 "First, revised" "First body, revised")
+      (is (equal "First, revised" (classic.schema.alpha:headline (test-article 3))))
+      (is (equal "Third" (classic.schema.alpha:headline (test-article 1)))))))
+
+(def-test save-blank-title-refused ()
+  "A save with a blank title changes nothing, reports the error on the
+   title, and keeps the submitted body for the editor."
+  (with-clean-blog
+    (write-test-article "Kept" "Kept body")
+    (let ((session (make-session)))
+      (open-edit session 1)
+      (save session 1 "" "Changed body")
+      (is (equal "Kept" (classic.schema.alpha:headline (test-article 1))))
+      (is (equal "Kept body" (classic.schema.alpha:body (test-article 1))))
+      (is (equal '(:title) (mapcar (lambda (e) (getf e :field)) (session-errors session))))
+      (is (equal "Changed body" (load-body session))))))
+
+(def-test save-of-a-missing-article-rejected ()
+  "A save whose index names no article is answered with an error."
+  (with-clean-blog
+    (write-test-article "Only")
+    (let ((session (make-session)))
+      (open-edit session 1)
+      (is (getf (save session 9 "Title" "Body") :error)))))
+
+(def-test save-condition-reported-on-the-form ()
+  "A condition Classic signals while saving is reported as an error of the
+   whole form, and the article is unchanged."
+  (with-clean-blog
+    (write-test-article "Kept" "Kept body")
+    (let ((session (make-session)))
+      (open-edit session 1)
+      (let ((demo.access:*default-account* nil))
+        (save session 1 "Refused" "Refused body"))
+      (is (equal "Kept" (classic.schema.alpha:headline (test-article 1))))
+      (is (= 1 (length (session-errors session))))
+      (is (null (getf (first (session-errors session)) :field))))))
+
+(def-test text-protocol-only-loads ()
+  "The text protocol's save path is gone: a request to save through it is
+   answered with an error, and the article is unchanged."
+  (with-clean-blog
+    (write-test-article "Kept" "Kept body")
+    (let ((session (make-session)))
+      (open-edit session 1)
+      (is (getf (call-cms session "{\"text\":[\"Replaced\"]}") :error))
+      (is (equal "Kept body" (classic.schema.alpha:body (test-article 1)))))))

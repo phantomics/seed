@@ -6,11 +6,9 @@
                           #:philo)
   (:shadowing-import-from #:seed.modulate #:dx #:express #:render
                           #:uic-series #:uic-frame
-                          #:uicc-button #:uicc-field
                           #:aspect #:amake
                           #:uia-based-pane-series #:uia-primal-dual-bank-pane
-                          #:uir-patching #:uir-pro-form
-                          #:uir-call-refreshing #:uir-contact-refreshing)
+                          #:uir-patching #:uir-pro-form)
   (:shadowing-import-from #:seed.modulate2 #:make-control
                           #:adapt-envelope #:field-draft #:clear-drafts #:discard-drafts
                           #:validate-submission #:report-errors)
@@ -31,10 +29,6 @@
 ;; rather than passing an ASDF system designator.
 (defvar *catalog-path*
   (asdf:system-relative-pathname :demo.access "catalog.lisp"))
-
-;; CodeMirror token for the CMS text editor.  Must match the token that
-;; uicc-field :type (:code) generates from (list *system* :cms).
-(defvar *cms-cm-token* "cm-texteditor-demo.access-cms")
 
 (seed :seed.branch.demo.access
   (:linking . :demo.access)
@@ -182,7 +176,10 @@
   "The forms of the CMS's current view, against which the envelope adapter
    accepts drafts and submissions."
   (case (of-state :- :cms-mode)
-    (:create (cms-article-form))))
+    (:create (cms-article-form))
+    (:edit (let* ((index (of-state :- :cms-edit-index))
+                  (article (cms-article index)))
+             (and article (cms-article-form :article article :index index))))))
 
 (defun cms-record (state)
   "The record the current view's article form edits."
@@ -201,38 +198,24 @@
 
 ;;; Helper: render the edit view with CodeMirror.
 
-(defun render-cms-edit (state)
-  "Build the edit view: article title as a heading, body in a CodeMirror editor,
-   and save/back buttons."
-  (let* ((medium   (funcall state nil :medium))
-         (article  (cms-article (of-state :- :cms-edit-index)))
-         (title    (if article (or (headline article) "(untitled)") "(no article)"))
-         ;; Inline JS for the save button: read CodeMirror content from
-         ;; window.seedData and send it via fetchContact.
-         (save-js
-           (format nil "~@{~a~}"
-                   "let t='" *cms-cm-token* "';"
-                   "if(seedData[t]){"
-                   "fetchContact($event.target,mode,"
-                   "{text:[seedData[t].state.doc.toString()]},"
-                   "{next:'refresh'})}")))
-    (render medium
-            (dx (uic-frame :type (:meta-code))
-                (dx (uic-series :type (:series))
-                    (list (format nil "Editing: ~a" title)
-                          ;; CodeMirror editor — fetches body text via the text
-                          ;; protocol: sends {text:[0]} to this branch on init.
-                          (dx (uicc-field :name :text :type (:code))
-                              (list *system* :cms))
-                          `(:button :class "button" :|x-on:click| ,save-js "Save")
-                          ;; A new-grammar control, handled by the client's
-                          ;; delegated listener (SEED-0015, step 2).
-                          (make-control :back "back")))))))
+(defun cms-edit-view (state)
+  "The edit view (Survey A2): the article form, filled from the article
+   being edited, in save mode; or, if its index no longer names an article,
+   a note and Back."
+  (let* ((index (of-state :- :cms-edit-index))
+         (article (cms-article index)))
+    (if article
+        (dx (:as :edit-view)
+            (format nil "Editing: ~a" (or (headline article) "(untitled)"))
+            (cms-article-form :article article :index index))
+        (dx (:as :edit-view)
+            "This article no longer exists."
+            (dx (:as :controls) (make-control :back "Back"))))))
 
 ;;; Actions are keywords from a closed set (SEED-D29), each handled by one
 ;;; function.
 
-(defparameter +cms-actions+ '(:new :create :edit :back)
+(defparameter +cms-actions+ '(:new :create :edit :save :back)
   "The actions the CMS branch declares.")
 
 (defun cms-action (name)
@@ -274,6 +257,34 @@
            (list :ok t))
           (t (list :error (format nil "There is no article ~s." index))))))
 
+(defun cms-save (state args fields)
+  "Save the submitted edit form to the article whose index the Save
+   control's arguments carry (SEED-D28, SEED-D30): check the fields against
+   the form; if they pass, save the title and body with edit-article and
+   clear the form's drafts, staying in the edit view, and otherwise report
+   why, keeping the submitted values."
+  (let* ((index (getf args :index))
+         (article (cms-article index)))
+    (unless article
+      (return-from cms-save (list :error (format nil "There is no article ~s." index))))
+    (let ((errors (validate-submission (cms-article-form :article article :index index)
+                                       :article fields)))
+      (if errors
+          (report-errors :article errors index)
+          (handler-case
+              (if (edit-article *blog* index :account *default-account*
+                                             :title (getf fields :title)
+                                             :text (or (getf fields :body) ""))
+                  (clear-drafts :article index)
+                  (report-errors :article (list (list :message "The article could not be saved."))
+                                 index))
+            ;; A condition from Classic, such as a refused write, is an error
+            ;; of the whole form.
+            (error (condition)
+              (report-errors :article (list (list :message (princ-to-string condition)))
+                             index)))))
+    (list :ok t)))
+
 (defun cms-back (state)
   "Return to the list, discarding the view's drafts."
   (discard-drafts)
@@ -284,8 +295,7 @@
 ;;; The :cms branch.
 ;;;
 ;;; Handles three kinds of requests:
-;;;   1. /contact/ with text protocol — CodeMirror load ({text:[0]}) and
-;;;      save ({text:["content"]}).
+;;;   1. /contact/ with the text protocol — the editor's load ({text:[0]}).
 ;;;   2. /contact/ with an action — the envelope of a new-grammar control or
 ;;;      form (SEED-D26), read by adapt-envelope; the client then refreshes
 ;;;      the page.  Drafts are kept by adapt-envelope, which answers requests
@@ -313,27 +323,18 @@
         ((eq uimod :cbank-secondary)
          (dx (uic-series :type (:ui :controls)) (list :one)))
 
-        ;; ----- CodeMirror text protocol (via /contact/) -----
+        ;; ----- The editor's text protocol (via /contact/) -----
+        ;; Load: text = (0).  The body's draft, when there is one, so that a
+        ;; refresh does not replace unsaved text (SEED-D34); else the stored
+        ;; body.  The body is saved with the article form, not through here.
         (text
-         (let ((edit-idx (of-state :- :cms-edit-index)))
-           (cond
-             ;; Load: text = (0).  The body's draft, when there is one, so
-             ;; that a refresh does not replace unsaved text (SEED-D34).
-             ((and (listp text) (numberp (first text)) (zerop (first text)))
-              (let ((article (cms-article edit-idx)))
-                (list :text (or (field-draft :body (cms-record state))
-                                (and article (body article))
-                                ""))))
-             ;; Save: text = ("content-line" ...)
-             (t
-              (when edit-idx
-                (let ((content (if (listp text)
-                                   (apply #'concatenate 'string text)
-                                   (princ-to-string text))))
-                  (edit-article *blog* edit-idx
-                                 :account *default-account*
-                                 :text content)))
-              (list :text "saved")))))
+         (if (and (listp text) (eql 0 (first text)))
+             (let ((article (and (eq :edit (of-state :- :cms-mode))
+                                 (cms-article (of-state :- :cms-edit-index)))))
+               (list :text (or (field-draft :body (cms-record state))
+                               (and article (body article))
+                               "")))
+             (list :error "The text protocol only loads; the body is saved with the form.")))
 
         ;; ----- Actions (via /contact/, followed by refresh) -----
         (action
@@ -341,11 +342,12 @@
            (:new    (cms-new state))
            (:create (cms-create state fields))
            (:edit   (cms-edit state args))
+           (:save   (cms-save state args fields))
            (:back   (cms-back state))
            (t (list :error (format nil "The CMS has no action ~s." action)))))
 
         ;; ----- Default render (via /render/) -----
         (t (case (of-state :- :cms-mode)
              (:create (render-cms-view state (cms-create-view)))
-             (:edit   (render-cms-edit state))
+             (:edit   (render-cms-view state (cms-edit-view state)))
              (t       (render-cms-view state (cms-list-view)))))))))

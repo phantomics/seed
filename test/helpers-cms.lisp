@@ -15,6 +15,7 @@
 (def-suite cms-list    :in cms :description "The article list")
 (def-suite cms-actions :in cms :description "The branch's actions and the edit index")
 (def-suite cms-create  :in cms :description "Creating an article through the article form")
+(def-suite cms-edit    :in cms :description "Editing an article through the article form")
 
 ;;; -----------------------------------------------------------------------
 ;;; Fixtures
@@ -92,6 +93,18 @@
             (gethash "focus" table)      'null
             (gethash "state" table)      (object nil))
       (com.inuoe.jzon:stringify table))))
+
+(defun test-article (index)
+  "The test blog's article at edit-article's INDEX."
+  (nth (1- index) (classic.models.common:get-articles demo.access:*blog* :include-deleted t)))
+
+(defun session-errors (session)
+  "The CMS branch's reported errors in SESSION."
+  (getf (getf (session-value session :seed-reported) :cms) :errors))
+
+(defun edit-view-tree (session)
+  "The CMS's edit view for SESSION, generated for the web."
+  (view-tree (seed.branch.demo.access::cms-edit-view session)))
 
 (defun load-body (session)
   "The body the editor loads through the CMS's text protocol."
