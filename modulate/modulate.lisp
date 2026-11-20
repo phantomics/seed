@@ -441,11 +441,17 @@
       ;; New grammar: delegate to *dx-foreign* at runtime.
       ;; Specs is a keyword plist like (:as :workspace :by :provision-text :name :main).
       ;; Structured sub-forms like (:layout ...) must be quoted so they don't
-      ;; get evaluated as function calls.
+      ;; get evaluated as function calls.  The value after :name or :record
+      ;; identifies the node and may be computed, so it is evaluated.
       (let ((children-form (if (not (second form))
                                (first form) (cons 'list form)))
-            (quoted-specs (loop :for item :in specs
-                                :collect (if (consp item) `(quote ,item) item))))
+            (quoted-specs (loop :for spec :in specs
+                                :for previous := nil :then current
+                                :for current := spec
+                                :collect (if (and (consp spec)
+                                                  (not (member previous '(:name :record))))
+                                             `(quote ,spec)
+                                             spec))))
         `(if *dx-foreign*
              (funcall *dx-foreign* (list ,@quoted-specs) ,children-form)
              (error "New-grammar dx form requires seed.modulate2 to be loaded.")))

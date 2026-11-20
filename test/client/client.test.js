@@ -88,8 +88,9 @@ async function openPage({ views = {}, reply, hold = false } = {}) {
   run(sources.htmx);
   run(sources.alpine);
   await tick();                            // Alpine starts here, before the client loads
-  run(`window.createCodemirror = function (target, text) {
-         var view = { text: text, state: { doc: { toString: function () { return view.text; } } } };
+  run(`window.createCodemirror = function (target, text, mode) {
+         var view = { text: text, mode: mode,
+                      state: { doc: { toString: function () { return view.text; } } } };
          target._view = view; return view; };`);
   run(sources.client);
   w.seedDraftDelay = 20;                   // the editor's pause in typing, shortened
@@ -131,6 +132,12 @@ test('the editor is registered after Alpine has started, and loads its text from
   assert.deepStrictEqual(page.requests[0].body, { text: [0] });
   assert.strictEqual(page.requests[0].path, 'DEMO.ACCESS*CMS');
   assert.strictEqual(page.w.Alpine.$data(editor).editor.value(), 'Stored body');
+});
+
+test('the editor is created in the language its parameters name', async (t) => {
+  const page = await openPage({ views: { frame: 'form' } });
+  t.after(page.close);
+  assert.strictEqual(page.$('[x-data="seedEditor"]')._view.mode, 'markdown');
 });
 
 test('a field\'s draft is sent when it changes, in a request that names no action and refreshes nothing', async (t) => {

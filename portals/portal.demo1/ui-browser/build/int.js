@@ -197,7 +197,7 @@ Alpine.data('seedEditor', function () {
         var params = seedParams(element);
         var start = function (text) {
             initial = text || '';
-            view = createCodemirror(element, initial);
+            view = createCodemirror(element, initial, params.language);
             __PS_MV_REG = [];
             return element.dataset.seedField ? element.addEventListener('keyup', function () {
                 clearTimeout(timer);

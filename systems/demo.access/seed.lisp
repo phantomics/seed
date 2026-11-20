@@ -11,7 +11,9 @@
                           #:uia-based-pane-series #:uia-primal-dual-bank-pane
                           #:uir-patching #:uir-pro-form
                           #:uir-call-refreshing #:uir-contact-refreshing)
-  (:shadowing-import-from #:seed.modulate2 #:make-control)
+  (:shadowing-import-from #:seed.modulate2 #:make-control
+                          #:adapt-envelope #:field-draft #:clear-drafts #:discard-drafts
+                          #:validate-submission #:report-errors)
   ;; Classic CMS API — the portal depends on classic.models.common so these
   ;; packages exist by the time load-system-directory processes this file.
   (:shadowing-import-from #:classic.models.common
@@ -139,33 +141,42 @@
                     (dx (uic-series :type (:ui :list)) items)
                     "No articles yet. Click 'new' to create one.")))))
 
-;;; Helper: render the create-article form.
+;;; The article form (SEED-D30): create and edit are one form, a collection
+;;; of the article's fields, whose record is the article's index, or :new
+;;; for an article not yet created.
+
+(defun cms-article-form (&key article index)
+  "The article form, for ARTICLE at INDEX, or for a new article when ARTICLE
+   is nil: a required title and a Markdown body, in the :article collection,
+   with the control that submits it and Back."
+  (dx (:as :article-form :by :collecting :name :article :record (or index :new))
+      (dx (:by :entering :required :name :title) (or (and article (headline article)) ""))
+      (dx (:as :markdown :by :provision-text :name :body) (list *system* :cms))
+      (dx (:as :controls)
+          (if article
+              (make-control :save "Save" :submitting t :args (list :index index))
+              (make-control :create "Create" :submitting t))
+          (make-control :back "Back"))))
+
+(defun cms-view-forms (state)
+  "The forms of the CMS's current view, against which the envelope adapter
+   accepts drafts and submissions."
+  (case (of-state :- :cms-mode)
+    (:create (cms-article-form))))
+
+(defun cms-record (state)
+  "The record the current view's article form edits."
+  (case (of-state :- :cms-mode)
+    (:create :new)
+    (:edit (of-state :- :cms-edit-index))))
+
+;;; Helper: render the create view.
 
 (defun render-cms-create (state)
-  "Build a form with title field, body textarea, and create/cancel buttons."
-  (let ((medium (funcall state nil :medium))
-        ;; Inline JS for the create button: query field values by name and
-        ;; send them to the branch via fetchContact, then trigger a refresh.
-        (create-js
-          (format nil "~@{~a~}"
-                  "let f=$event.target.closest('.series');"
-                  "if(f){"
-                  "var ti=f.querySelector('[name=title]');"
-                  "var bo=f.querySelector('[name=body]');"
-                  "fetchContact($event.target,mode,"
-                  "{action:'create',title:ti?ti.value:'',body:bo?bo.value:''},"
-                  "{next:'refresh'})}")))
-    (render medium
-            (dx (uic-frame :type (:meta-code))
-                (dx (uic-series :type (:series))
-                    (list "New Article"
-                          (dx (uicc-field :name :title) "")
-                          (dx (uicc-field :name :body :type (:area)) "")
-                          `(:button :class "button" :|x-on:click| ,create-js "Create")
-                          (make-instance
-                           'uicc-button :base "back"
-                           :role (list (make-instance
-                                        'uir-call-refreshing :n :action)))))))))
+  "Build the create view: the article form, empty."
+  (render (funcall state nil :medium)
+          (dx (uic-frame :type (:meta-code))
+              (dx (:as :create-view) "New Article" (cms-article-form)))))
 
 ;;; Helper: render the edit view with CodeMirror.
 
@@ -199,22 +210,77 @@
                           ;; delegated listener (SEED-0015, step 2).
                           (make-control :back "back")))))))
 
+;;; Actions are keywords from a closed set (SEED-D29), each handled by one
+;;; function.
+
+(defparameter +cms-actions+ '(:new :create :edit :back)
+  "The actions the CMS branch declares.")
+
+(defun cms-action (name)
+  "The declared action NAME names, or NIL.  Names from the client are
+   matched against the declared set, never interned."
+  (and (stringp name) (find name +cms-actions+ :test #'string-equal)))
+
+(defun cms-new (state)
+  "Show the create view."
+  (of-state :- :cms-mode :create)
+  (of-state :- :cms-edit-index nil)
+  (list :ok t))
+
+(defun cms-create (state fields)
+  "Create an article from the submitted article form (SEED-D28): check the
+   fields against the form; if they pass, write the article and clear the
+   form's drafts, and otherwise report why, keeping the submitted values."
+  (let ((errors (validate-submission (cms-article-form) :article fields)))
+    (if errors
+        (report-errors :article errors)
+        (handler-case
+            (progn (write-article *blog* :account *default-account*
+                                  :title (getf fields :title) :text (or (getf fields :body) ""))
+                   (clear-drafts :article)
+                   (of-state :- :cms-mode nil))
+          ;; A condition from Classic, such as a refused write, is an error
+          ;; of the whole form.
+          (error (condition)
+            (report-errors :article (list (list :message (princ-to-string condition)))))))
+    (list :ok t)))
+
+(defun cms-edit (state index)
+  "Show the edit view for the article at INDEX."
+  (let ((idx (etypecase index
+               (integer index)
+               (string  (parse-integer index :junk-allowed t))
+               (null    0))))
+    (of-state :- :cms-edit-index idx)
+    (of-state :- :cms-mode :edit))
+  (list :ok t))
+
+(defun cms-back (state)
+  "Return to the list, discarding the view's drafts."
+  (discard-drafts)
+  (of-state :- :cms-mode nil)
+  (of-state :- :cms-edit-index nil)
+  (list :ok t))
+
 ;;; The :cms branch.
 ;;;
 ;;; Handles three kinds of requests:
 ;;;   1. /contact/ with text protocol — CodeMirror load ({text:[0]}) and
 ;;;      save ({text:["content"]}).
-;;;   2. /contact/ with action params — state updates (new, create, edit, back)
-;;;      that return JSON; the subsequent "refresh" event triggers a full
-;;;      page re-render via /render/.
+;;;   2. /contact/ with an action — the envelope of a new-grammar control or
+;;;      form (SEED-D26), read by adapt-envelope, or an old-style payload from
+;;;      the list's edit buttons, read by adapt-from-json; the client then
+;;;      refreshes the page.  Drafts are kept by adapt-envelope, which answers
+;;;      requests that only send drafts itself.
 ;;;   3. /render/ with no action/text — renders the current view (list, create,
 ;;;      or edit) based on session state.
 
 (branch :cms
   (adapt-from-alist :system :branch :face)
-  (adapt-from-json :action :title :body :text :index :height :width)
+  (adapt-envelope #'cms-view-forms)
+  (adapt-from-json :action :text :index :height :width)
   (lambda (state input)
-    (destructuring-bind (&key identity uimod action title body text index
+    (destructuring-bind (&key identity uimod action fields text index
                          &allow-other-keys)
         input
       (cond
@@ -233,11 +299,14 @@
         (text
          (let ((edit-idx (of-state :- :cms-edit-index)))
            (cond
-             ;; Load: text = (0)
+             ;; Load: text = (0).  The body's draft, when there is one, so
+             ;; that a refresh does not replace unsaved text (SEED-D34).
              ((and (listp text) (numberp (first text)) (zerop (first text)))
               (let* ((articles (get-articles *blog*))
                      (article  (and edit-idx (nth edit-idx articles))))
-                (list :text (or (and article (body article)) ""))))
+                (list :text (or (field-draft :body (cms-record state))
+                                (and article (body article))
+                                ""))))
              ;; Save: text = ("content-line" ...)
              (t
               (when edit-idx
@@ -250,36 +319,13 @@
               (list :text "saved")))))
 
         ;; ----- Actions (via /contact/, followed by refresh) -----
-
-        ;; Show the create form
-        ((and action (string-equal action "new"))
-         (of-state :- :cms-mode :create)
-         (of-state :- :cms-edit-index nil)
-         (list :ok t))
-
-        ;; Create an article from the form data
-        ((and action (string-equal action "create"))
-         (when (and title (plusp (length title)))
-           (write-article *blog* :account *default-account*
-                          :title title :text (or body "")))
-         (of-state :- :cms-mode nil)
-         (list :ok t))
-
-        ;; Switch to the edit view for a specific article
-        ((and action (string-equal action "edit"))
-         (let ((idx (etypecase index
-                      (integer index)
-                      (string  (parse-integer index :junk-allowed t))
-                      (null    0))))
-           (of-state :- :cms-edit-index idx)
-           (of-state :- :cms-mode :edit))
-         (list :ok t))
-
-        ;; Return to the list from create or edit
-        ((and action (string-equal action "back"))
-         (of-state :- :cms-mode nil)
-         (of-state :- :cms-edit-index nil)
-         (list :ok t))
+        (action
+         (case (cms-action action)
+           (:new    (cms-new state))
+           (:create (cms-create state fields))
+           (:edit   (cms-edit state index))
+           (:back   (cms-back state))
+           (t (list :error (format nil "The CMS has no action ~s." action)))))
 
         ;; ----- Default render (via /render/) -----
         (t (case (of-state :- :cms-mode)

@@ -10,14 +10,19 @@
 (in-suite client-build)
 
 (def-test tracked-client-is-current ()
-  "The portal's tracked int.js is the client the current source builds,
-   apart from the names Parenscript generates for temporary variables: a
+  "The portal's tracked int.js is the client the current source builds: a
    change to the client's source has been followed by a rebuild."
-  (is (string= (normalize-client (build-client))
-               (normalize-client (uiop:read-file-string (tracked-client-path))))
+  (is (string= (build-client) (uiop:read-file-string (tracked-client-path)))
       "~a differs from a fresh build of the client: rebuild it with the portal's
 build expression, (portal.demo1::portal-browser-faculties :int-js)"
       (uiop:native-namestring (tracked-client-path))))
+
+(def-test client-build-is-deterministic ()
+  "The client builds the same in any image: Parenscript's numbering of the
+   variables it renames does not depend on what it compiled before."
+  (let ((first (build-client)))
+    (parenscript:ps* '(let ((a 1)) (let ((a 2)) a)))
+    (is (string= first (build-client)))))
 
 (in-suite client-dom-slow)
 

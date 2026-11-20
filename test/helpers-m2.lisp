@@ -20,6 +20,7 @@
 (def-suite m2-context    :in modulate2 :description "Branch context: captured at construction, rendered on roots")
 (def-suite m2-collections :in modulate2 :description "Collections: grammar, membership, rendering")
 (def-suite m2-envelope   :in modulate2 :description "The envelope adapter: submissions, drafts and focus")
+(def-suite m2-validation :in modulate2 :description "Validating submissions; reporting and rendering errors")
 
 ;;; -----------------------------------------------------------------------
 ;;; Helpers
@@ -77,6 +78,16 @@
                      ((consp node) (mapc #'walk node)))))
       (walk tree))
     (nreverse found)))
+
+(defun tree-text (tree)
+  "The text of a Spinneret TREE: its strings, in order, concatenated."
+  (with-output-to-string (out)
+    (labels ((walk (node)
+               (cond ((stringp node) (write-string node out))
+                     ((and (consp node) (keywordp (first node)))
+                      (mapc #'walk (tree-children node)))
+                     ((consp node) (mapc #'walk node)))))
+      (walk tree))))
 
 (defun tagged (tag)
   "A predicate for Spinneret nodes whose tag is TAG."

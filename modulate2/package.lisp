@@ -52,6 +52,11 @@
            #:reported-focus
            #:clear-drafts
            #:discard-drafts
+           ;; validation and errors
+           #:validate-submission
+           #:report-errors
+           #:field-errors
+           #:collection-errors
            ;; IS vocabulary
            #:infer-data-character
            #:resolve-is

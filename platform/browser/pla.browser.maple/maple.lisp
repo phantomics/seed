@@ -517,7 +517,8 @@
               ((close-brackets close-brackets-keymap) "@codemirror/autocomplete")
               ((bracket-matching fold-gutter) "@codemirror/language")
               ((python) "@codemirror/lang-python")
-              ((-lisp) "@codemirror/lang-lisp"))
+              ((-lisp) "@codemirror/lang-lisp")
+              ((markdown) "@codemirror/lang-markdown"))
    :constructors
    (list (lambda (stream)
            (format
@@ -530,7 +531,9 @@
                                                          (fold-gutter)))))
                      (setf (@ global python) python
                            (@ global create-codemirror)
-                           (lambda (target data)
+                           ;; MODE names the editor's language: "markdown", or
+                           ;; Lisp by default (SEED-D30).
+                           (lambda (target data mode)
                              (let* ((language (new -compartment))
                                     (tab-size (new -compartment))
                                     (state
@@ -540,7 +543,10 @@
                                                              (list minimal-setup
                                                                    lisp-setup
                                                                    ;; basic-setup
-                                                                   (chain language (of (-lisp)))
+                                                                   (chain language
+                                                                          (of (if (= mode "markdown")
+                                                                                  (markdown)
+                                                                                  (-lisp))))
                                                                    (chain tab-size
                                                                           (of (chain -editor-state
                                                                                      tab-size (of 4)))))
@@ -581,9 +587,12 @@
 
 (defun build-script-misc (stream)
   ;; Written as it is, not as a format control: the script may contain ~,
-  ;; as CSS attribute selectors such as [data-seed-in~="..."] do.
-  (write-string (paren6::ps* (cons 'progn (reverse (loop :for (key val) :on *misc-js*
-                                                         :by #'cddr :collect val))))
+  ;; as CSS attribute selectors such as [data-seed-in~="..."] do.  The
+  ;; counter Parenscript numbers renamed variables from starts at zero, so
+  ;; that the same source builds the same script in any image.
+  (write-string (let ((parenscript:*ps-gensym-counter* 0))
+                  (paren6::ps* (cons 'progn (reverse (loop :for (key val) :on *misc-js*
+                                                           :by #'cddr :collect val)))))
                 stream))
 
 (enter-js-element *misc-js* :initial-defs
@@ -885,7 +894,8 @@
     (defvar seed-draft-delay 800)
 
     ;; The text editor: loads its text from the branch its parameters name,
-    ;; through that branch's text protocol, or from its own data-content;
+    ;; through that branch's text protocol, or from its own data-content, in
+    ;; the language its parameters name;
     ;; reports its value to form gathering; and sends its draft after a
     ;; pause in typing.  The CodeMirror view is kept out of Alpine's
     ;; reactive state.
@@ -901,7 +911,8 @@
                                     (params (seed-params element))
                                     (start (lambda (text)
                                              (setf initial (or text "")
-                                                   view (create-codemirror element initial))
+                                                   view (create-codemirror element initial
+                                                                           (@ params language)))
                                              (when (@ element dataset seed-field)
                                                (chain element
                                                       (add-event-listener

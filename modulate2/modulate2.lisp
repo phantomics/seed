@@ -144,6 +144,9 @@
     ;; Collections
     :collecting           ; the node is a named collection of fields, entered as a group
 
+    ;; Constraints on entry
+    :required             ; a field must be given a value when its collection is submitted
+
     ;; Manipulation modes (for sequences/containers)
     :sorting              ; items can be reordered
     :reducing             ; items can be removed
@@ -238,7 +241,8 @@
                                 first; set by RESOLVE-MEMBERSHIP.")
    (%field-record :accessor mfn-field-record
                   :initform nil
-                  :documentation "For a field, the record of its collection; set by
+                  :documentation "For a field, the record of its collection; for a
+                                 collection, its own record, given or inherited; set by
                                  RESOLVE-MEMBERSHIP.")
    (%submits-to :accessor mfn-submits-to
                 :initform nil
@@ -657,7 +661,8 @@
                             (membership-error "two collections are named ~s" name))
                           (setf (gethash name collections)
                                 (list :parent enclosing :member (mfn-member node)
-                                      :record record))
+                                      :record record)
+                                (mfn-field-record node) record)
                           (walk-members node name record)))
                        (t
                         (when (field-node-p node)
@@ -734,6 +739,40 @@
   (if (listp root)
       (mapcan #'resolve-membership (remove nil root))
       (resolve-membership root)))
+
+;;; Validation: a submission is checked against what its form declares
+;;; (SEED-D28) — the form the branch renders, rebuilt for the request.  A
+;;; field's constraints are written on its BY axis, as properties of entry
+;;; (:required); its IS gives the character its value must have.
+
+(defun blank-value-p (value)
+  (or (null value)
+      (and (stringp value)
+           (zerop (length (string-trim '(#\Space #\Tab #\Newline #\Return) value))))))
+
+(defun whole-number-p (value)
+  (or (integerp value)
+      (and (stringp value)
+           (handler-case (progn (parse-integer (string-trim '(#\Space #\Tab) value)) t)
+             (error () nil)))))
+
+(defun validate-submission (tree collection fields)
+  "Check FIELDS, a submission's plist of declared field names to values,
+   against the fields TREE declares in COLLECTION.  Return the errors, each a
+   plist (:field NAME :message MESSAGE), or NIL when there are none.  A
+   :required field must not be blank or missing; a field whose IS is
+   :integer must hold a whole number."
+  (loop :for field :in (view-fields tree)
+        :for node := (getf field :node)
+        :for name := (getf field :name)
+        :for value := (getf fields name)
+        :when (member collection (getf field :collections))
+          :append (cond ((blank-value-p value)
+                         (when (member :required (mfn-by node))
+                           (list (list :field name :message "A value is required."))))
+                        ((and (eq :integer (first (mfn-is node)))
+                              (not (whole-number-p value)))
+                         (list (list :field name :message "A whole number is required."))))))
 
 ;;; ===================================================================
 ;;; SECTION: Rendering — generate methods for uim-web
@@ -812,6 +851,15 @@
           (if system (string-downcase (string system)) "local")
           (when branch (string-downcase (string branch)))))
 
+(defparameter +editor-languages+ '((:markdown . "markdown"))
+  "The editor language for each AS format role that names one.  A body with
+   none gets the editor's default.")
+
+(defun editor-language (m)
+  "The editor language M's AS format role names, or NIL."
+  (loop :for role :in (mfn-as m)
+        :thereis (rest (assoc role +editor-languages+))))
+
 (defun generate-provisioned (medium m)
   "Generate HTML for a provisioned manifestation.  Called from the mfn-atom
    and mfn-sequence primary methods when a :provision-* modality is present."
@@ -834,18 +882,26 @@
          ;; The registered seedEditor component (SEED-D32): server-fetched
          ;; content is loaded from the branch its parameters name, through
          ;; that branch's text protocol, which supplies any draft; direct
-         ;; content is the text, or its draft.  A named editor is a field.
-         `(:div :id ,token
-                :class "mfn-provision provision-text"
-                :x-data "seedEditor"
-                ,@(if sys-branch
-                      (list :data-seed-params
-                            (seed.generate::json-convert-to
-                             (list :system (string-downcase (string system))
-                                   :branch (string-downcase (string branch)))))
-                      (list :data-content (or (field-draft-value m)
-                                              (if (stringp value) value ""))))
-                ,@(field-attributes m))))
+         ;; content is the text, or its draft.  Its language follows the
+         ;; field's AS format role (SEED-D30).  A named editor is a field.
+         (let* ((language (editor-language m))
+                (params (append (and sys-branch
+                                     (list :system (string-downcase (string system))
+                                           :branch (string-downcase (string branch))))
+                                (and language (list :language language))))
+                (editor `(:div :id ,token
+                               :class "mfn-provision provision-text"
+                               :x-data "seedEditor"
+                               ,@(and params
+                                      (list :data-seed-params (seed.generate::json-convert-to params)))
+                               ,@(unless sys-branch
+                                   (list :data-content (or (field-draft-value m)
+                                                           (if (stringp value) value ""))))
+                               ,@(field-attributes m)
+                               ,@(error-attributes m))))
+           (if (error-message m)
+               `(:div :class "mfn-field" ,editor ,@(error-message m))
+               editor))))
 
       (:provision-sheet
        ;; Stub: canvas-datagrid.
@@ -928,7 +984,8 @@
   "The attributes by which the client gathers and submits collections, for a
    field or a :submitting node M: the field's name and every collection it
    belongs to; the collection a node submits; a self-submitting field's
-   action; and the mark of the field the server holds the focus on."
+   action; aria-required for a :required field; and the mark of the field
+   the server holds the focus on."
   (let ((field-p (mfn-collections m)))
     (append
      (when field-p
@@ -939,8 +996,39 @@
        (list :data-seed-submits (lisp->camel-case (mfn-submits-to m))))
      (when (and field-p (mfn-submits m))
        (list :data-action (string-downcase (string (getf (mfn-submits m) :action)))))
+     (when (and field-p (member :required (mfn-by m)))
+       (list :aria-required "true"))
      (when (and field-p (equal (reported-focus) (lisp->camel-case (mfn-name m))))
        (list :data-seed-focus "true")))))
+
+(defun field-error-id (m)
+  (format nil "seed-error-~a" (lisp->camel-case (mfn-name m))))
+
+(defun field-error-messages (m)
+  (and (mfn-collections m) (field-errors (mfn-name m) (mfn-field-record m))))
+
+(defun error-attributes (m)
+  "For a field M with errors, the attributes marking it invalid and linking
+   it to their message."
+  (when (field-error-messages m)
+    (list :aria-invalid "true" :aria-describedby (field-error-id m))))
+
+(defun error-message (m)
+  "For a field M with errors, the element holding their message, as a list
+   of one, to follow the field."
+  (let ((messages (field-error-messages m)))
+    (when messages
+      (list `(:p :class "help is-danger mfn-error" :id ,(field-error-id m)
+                 ,(format nil "~{~a~^ ~}" messages))))))
+
+(defun collection-alert (m)
+  "For a collection M with errors of the whole collection, an alert holding
+   their messages, as a list of one."
+  (let ((messages (and (collection-node-p m)
+                       (collection-errors (mfn-name m) (mfn-field-record m)))))
+    (when messages
+      (list `(:div :role "alert" :class "notification is-danger mfn-errors"
+                   ,@(loop :for message :in messages :collect `(:p ,message)))))))
 
 (defun collection-attributes (m)
   "The attributes of a collection M: the ARIA role form, with its name as the
@@ -1007,7 +1095,9 @@
                        (:input :class "input" :type "text"
                                :value ,display-value
                                :name ,field-name
-                               ,@(field-attributes m)))))
+                               ,@(field-attributes m)
+                               ,@(error-attributes m))
+                       ,@(error-message m))))
 
              (:choosing
               (let ((options (rest (member :options by)))
@@ -1021,12 +1111,14 @@
                        (:span :class "select"
                               (:select :name ,field-name
                                        ,@(field-attributes m)
+                                       ,@(error-attributes m)
                                        ,@(loop :for opt :in options
                                                :collect (let ((opt-str (princ-to-string opt))
                                                               (selected (and (equalp (princ-to-string opt)
                                                                                      current-value)
                                                                              '(:selected "selected"))))
-                                                          `(:option ,@selected ,opt-str))))))))
+                                                          `(:option ,@selected ,opt-str)))))
+                       ,@(error-message m))))
 
              (:cycling
               (let ((display (rest (member :display by)))
@@ -1099,11 +1191,13 @@
           (if valence
               (multiple-value-bind (header-members body-groups) (split-by-valence members valence)
                 `(:div :class ,class-string ,@role
+                       ,@(collection-alert m)
                        ,@(let ((h (emit-header medium m header-members))) (when h (list h)))
                        ,@(loop :for group :in body-groups
                                :collect `(:div :class "mfn-body-group"
                                                ,@(generate-item-list medium group layout)))))
               `(:div :class ,class-string ,@role
+                     ,@(collection-alert m)
                      ,@(let ((h (emit-header medium m))) (when h (list h)))
                      ,@(generate-item-list medium members layout)))))))
 
@@ -1114,6 +1208,7 @@
     `(:div :class "mfn-container"
            ,@(when name (list :id (lisp->camel-case name)))
            ,@(collection-attributes m)
+           ,@(collection-alert m)
            ,@(let ((h (emit-header medium m))) (when h (list h)))
            ,@(loop :for member :in members
                    :collect (generate medium member)))))
@@ -1356,12 +1451,12 @@
         :when key :append (list key value)))
 
 (defun save-reported-state ()
-  "Write the running branch's drafts and focus back to its session."
-  (destructuring-bind (&key session system branch drafts focus &allow-other-keys)
+  "Write the running branch's drafts, focus and errors back to its session."
+  (destructuring-bind (&key session system branch drafts focus errors &allow-other-keys)
       seed.generate:*reported-state*
     (when session
       (let ((all (funcall session system :seed-reported)))
-        (setf (getf all branch) (list :drafts drafts :focus focus))
+        (setf (getf all branch) (list :drafts drafts :focus focus :errors errors))
         (funcall session system :seed-reported all)))))
 
 (defun receive-envelope (envelope state view-fn)
@@ -1372,10 +1467,15 @@
   (let* ((fields (view-fields (funcall view-fn state)))
          (action (json-value (gethash "action" envelope)))
          (collection-name (json-value (gethash "collection" envelope)))
-         (drafts (merge-drafts (getf seed.generate:*reported-state* :drafts)
-                               fields (json-alist (gethash "drafts" envelope))))
+         (submitted-alist (json-alist (gethash "fields" envelope)))
          (collection (and collection-name (submitted-collection fields collection-name)))
-         (submitted (submitted-fields fields collection (json-alist (gethash "fields" envelope)))))
+         (submitted (submitted-fields fields collection submitted-alist))
+         ;; A submission's fields are kept as drafts too, so that a form whose
+         ;; submission fails re-renders with them (SEED-D28); the branch
+         ;; clears them when the submission succeeds.
+         (drafts (merge-drafts (merge-drafts (getf seed.generate:*reported-state* :drafts)
+                                             fields (json-alist (gethash "drafts" envelope)))
+                               fields submitted-alist)))
     (setf (getf seed.generate:*reported-state* :drafts) drafts
           (getf seed.generate:*reported-state* :focus) (json-value (gethash "focus" envelope)))
     (save-reported-state)
@@ -1399,7 +1499,8 @@
       (let ((stored (and state (getf (funcall state system :seed-reported) branch))))
         (setf seed.generate:*reported-state*
               (list :session state :system system :branch branch :view-fn view-fn
-                    :drafts (getf stored :drafts) :focus (getf stored :focus)))))
+                    :drafts (getf stored :drafts) :focus (getf stored :focus)
+                    :errors (getf stored :errors)))))
     (let ((envelope (parse-envelope input)))
       (if (null envelope)
           input
@@ -1423,28 +1524,76 @@
    focused, or NIL."
   (getf seed.generate:*reported-state* :focus))
 
+(defun collection-members (collection)
+  "The descriptors of the fields of COLLECTION, nested collections included,
+   in the running branch's current view."
+  (destructuring-bind (&key session view-fn &allow-other-keys) seed.generate:*reported-state*
+    (and view-fn
+         (remove-if-not (lambda (f) (member collection (getf f :collections)))
+                        (view-fields (funcall view-fn session))))))
+
 (defun clear-drafts (collection &optional (record nil record-p))
-  "Clear the drafts of COLLECTION's fields, nested collections included, for
-   its RECORD — by default, the record it edits in the current view — as a
-   successful submit of it does."
-  (destructuring-bind (&key session view-fn drafts &allow-other-keys)
-      seed.generate:*reported-state*
-    (when view-fn
-      (let* ((members (remove-if-not (lambda (f) (member collection (getf f :collections)))
-                                     (view-fields (funcall view-fn session))))
-             (record (if record-p record (getf (first members) :record))))
-        (setf (getf seed.generate:*reported-state* :drafts)
-              (remove-if (lambda (d) (and (find (getf d :field) members
-                                                :key (lambda (f) (getf f :name)))
-                                          (equal record (getf d :record))))
-                         drafts))
-        (save-reported-state)))))
+  "Clear the drafts and errors of COLLECTION's fields, nested collections
+   included, and its own errors, for its RECORD — by default, the record it
+   edits in the current view — as a successful submit of it does."
+  (when (getf seed.generate:*reported-state* :view-fn)
+    (let* ((members (collection-members collection))
+           (record (if record-p record (getf (first members) :record)))
+           (memberp (lambda (entry) (and (equal record (getf entry :record))
+                                         (or (find (getf entry :field) members
+                                                   :key (lambda (f) (getf f :name)))
+                                             (and (null (getf entry :field))
+                                                  (eq collection (getf entry :collection))))))))
+      (setf (getf seed.generate:*reported-state* :drafts)
+            (remove-if memberp (getf seed.generate:*reported-state* :drafts))
+            (getf seed.generate:*reported-state* :errors)
+            (remove-if memberp (getf seed.generate:*reported-state* :errors)))
+      (save-reported-state))))
 
 (defun discard-drafts ()
-  "Discard every draft of the running branch's view, as leaving it does."
+  "Discard every draft and error of the running branch's view, as leaving it
+   does."
   (when seed.generate:*reported-state*
-    (setf (getf seed.generate:*reported-state* :drafts) nil)
+    (setf (getf seed.generate:*reported-state* :drafts) nil
+          (getf seed.generate:*reported-state* :errors) nil)
     (save-reported-state)))
+
+;;; Errors are annotations the medium renders (SEED-O47): kept in the
+;;; reported state beside the drafts, per collection and record, and marked
+;;; on the fields they concern or shown for the whole collection.
+
+(defun report-errors (collection errors &optional (record nil record-p))
+  "Report ERRORS for a submission of COLLECTION, for its RECORD — by default,
+   the record it edits in the current view — replacing those reported
+   before.  Each error is a plist (:field NAME :message MESSAGE), or
+   (:message MESSAGE) for an error of the whole collection, such as a
+   refused write."
+  (when seed.generate:*reported-state*
+    (let ((record (if record-p record (getf (first (collection-members collection)) :record))))
+      (setf (getf seed.generate:*reported-state* :errors)
+            (append (remove-if (lambda (e) (and (eq collection (getf e :collection))
+                                                (equal record (getf e :record))))
+                               (getf seed.generate:*reported-state* :errors))
+                    (loop :for error :in errors
+                          :collect (list :collection collection :record record
+                                         :field (getf error :field)
+                                         :message (getf error :message)))))
+      (save-reported-state))))
+
+(defun field-errors (field record)
+  "The messages of the errors reported for FIELD, for RECORD."
+  (loop :for error :in (getf seed.generate:*reported-state* :errors)
+        :when (and (eq field (getf error :field)) (equal record (getf error :record)))
+          :collect (getf error :message)))
+
+(defun collection-errors (collection record)
+  "The messages of the errors reported for the whole of COLLECTION, for
+   RECORD."
+  (loop :for error :in (getf seed.generate:*reported-state* :errors)
+        :when (and (null (getf error :field))
+                   (eq collection (getf error :collection))
+                   (equal record (getf error :record)))
+          :collect (getf error :message)))
 
 ;;; ===================================================================
 ;;; SECTION: Render method — produces HTML string from manifestation tree

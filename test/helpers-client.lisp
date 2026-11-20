@@ -108,11 +108,6 @@
   (with-output-to-string (stream)
     (pla.browser.maple::build-script-misc stream)))
 
-(defun normalize-client (text)
-  "TEXT with the names Parenscript generates for temporary variables, which
-   differ between builds, made uniform."
-  (cl-ppcre:regex-replace-all "_js[0-9]+" text "_js"))
-
 (defun write-fixtures ()
   "Render the views and build the client into test/client/fixtures/, for the
    jsdom tests."

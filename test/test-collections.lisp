@@ -102,6 +102,18 @@
     (is (eq :article (mfn-name m)))
     (is (eql 3 (mfn-record m)))))
 
+(def-test dx-evaluates-identity-values ()
+  "The values given after :record and :name in a dx form are evaluated, even
+   when they are computed by a form; only AS, BY and IS sub-forms are
+   literal."
+  (let ((index nil))
+    (let ((m (dx (:by :collecting :name (intern "ARTICLE" :keyword) :record (or index :new)
+                  :as (:layout :horizontal))
+                 (dx (:by :entering :name :title) ""))))
+      (is (eq :new (mfn-record m)))
+      (is (eq :article (mfn-name m)))
+      (is (equal '(:horizontal) (mfn-layout m))))))
+
 (def-test dx-member ()
   "A dx form with (:as (:member …)) carries the named memberships."
   (let ((m (dx (:as (:member :article) :by :entering :name :tag) "")))
@@ -534,3 +546,156 @@
     (let ((tree (generate (make-web-medium) (article-form))))
       (is (equal "true" (tree-attr (find-tree tree (tagged :input)) :data-seed-focus)))
       (is (null (tree-attr (find-tree tree (tagged :select)) :data-seed-focus))))))
+
+(def-test envelope-submitted-fields-kept-as-drafts ()
+  "A submission's fields are kept as drafts, so that a form whose submission
+   fails re-renders with the values submitted (SEED-D28); a successful
+   submit clears them."
+  (in-cms ()
+    (let ((session (make-session)))
+      (adapt session (envelope :action "save" :collection "article"
+                               :fields '(("title" . "Submitted") ("status" . "published"))))
+      (is (equal "Submitted" (field-draft :title 3)))
+      (is (equal "published" (field-draft :status 3)))
+      (clear-drafts :article)
+      (is (null (field-draft :title 3))))))
+
+;;; =======================================================================
+;;; Validation and errors
+;;; =======================================================================
+
+(in-suite m2-validation)
+
+(defun required-form (&key (record :new))
+  "A form with a required title, an optional subtitle and a count, which
+   holds a whole number."
+  (dx (:by :collecting :name :article :record record)
+      (dx (:by :entering :required :name :title) "")
+      (dx (:by :entering :name :subtitle) "")
+      (dx (:by :entering :name :count) 0)
+      (make-control :create "Create" :submitting t)))
+
+(def-test required-is-a-modality ()
+  ":required is a BY keyword, kept among a field's modalities."
+  (is (member :required +by-modalities+))
+  (is (member :required (mfn-by (dx (:by :entering :required :name :title) "")))))
+
+(def-test required-field-announced ()
+  "A required field is marked aria-required, so that it is announced as
+   required before it is submitted; an optional field is not."
+  (let* ((tree (generate (make-web-medium) (required-form)))
+         (inputs (find-trees tree (tagged :input))))
+    (flet ((input (name) (find name inputs :key (lambda (i) (tree-attr i :data-seed-field))
+                                           :test #'equal)))
+      (is (equal "true" (tree-attr (input "title") :aria-required)))
+      (is (null (tree-attr (input "subtitle") :aria-required))))))
+
+(def-test validate-required-blank ()
+  "A required field submitted blank, or with only whitespace, is an error."
+  (is (equal '(:title) (mapcar (lambda (e) (getf e :field))
+                               (validate-submission (required-form) :article
+                                                    '(:title "" :subtitle "" :count "1")))))
+  (is (equal '(:title) (mapcar (lambda (e) (getf e :field))
+                               (validate-submission (required-form) :article
+                                                    '(:title "   " :count "1"))))))
+
+(def-test validate-required-missing ()
+  "A required field missing from the submission is an error."
+  (is (equal '(:title) (mapcar (lambda (e) (getf e :field))
+                               (validate-submission (required-form) :article '(:count "1"))))))
+
+(def-test validate-valid-submission ()
+  "A submission meeting every field's declaration has no errors; an optional
+   field may be blank."
+  (is (null (validate-submission (required-form) :article
+                                 '(:title "A title" :subtitle "" :count "3")))))
+
+(def-test validate-integer-field ()
+  "A field whose IS is :integer must hold a whole number."
+  (let ((errors (validate-submission (required-form) :article
+                                     '(:title "A title" :count "three"))))
+    (is (equal '(:count) (mapcar (lambda (e) (getf e :field)) errors)))
+    (is (stringp (getf (first errors) :message)))))
+
+(def-test validate-only-the-collection ()
+  "Only the submitted collection's fields are validated."
+  (let ((form (dx (:as :page)
+                  (dx (:by :collecting :name :a) (dx (:by :entering :required :name :x) ""))
+                  (dx (:by :collecting :name :b) (dx (:by :entering :required :name :y) "")))))
+    (is (equal '(:x) (mapcar (lambda (e) (getf e :field))
+                             (validate-submission form :a '(:x "")))))))
+
+(def-test errors-reported-and-rendered-on-fields ()
+  "A field's error is rendered on it: the field is marked invalid, and its
+   message, linked to it, follows it."
+  (in-cms ()
+    (adapt (make-session) '(:system "DEMO.ACCESS"))
+    (report-errors :article (validate-submission (article-form) :article '(:title "")) 3)
+    (report-errors :article (list (list :field :title :message "A title is needed.")) 3)
+    (let* ((tree (generate (make-web-medium) (article-form :record 3)))
+           (input (find-tree tree (tagged :input)))
+           (message (find-tree tree (lambda (n) (equal (tree-attr input :aria-describedby)
+                                                       (tree-attr n :id))))))
+      (is (equal "true" (tree-attr input :aria-invalid)))
+      (is (not (null message)))
+      (is (equal '("A title is needed.") (tree-children message))))))
+
+(def-test errors-keyed-by-record ()
+  "A form's errors are its record's only."
+  (in-cms ()
+    (adapt (make-session) '(:system "DEMO.ACCESS"))
+    (report-errors :article (list (list :field :title :message "A title is needed.")) 3)
+    (is (null (tree-attr (find-tree (generate (make-web-medium) (article-form :record 5))
+                                    (tagged :input))
+                         :aria-invalid)))))
+
+(def-test errors-of-the-form-rendered-as-alert ()
+  "An error of the whole form, such as a refused write, is rendered as an
+   alert at the top of its collection."
+  (in-cms ()
+    (adapt (make-session) '(:system "DEMO.ACCESS"))
+    (report-errors :article (list (list :message "Writing is not permitted.")) 3)
+    (let* ((tree (generate (make-web-medium) (article-form :record 3)))
+           (alert (find-tree tree (lambda (n) (equal "alert" (tree-attr n :role))))))
+      (is (not (null alert)))
+      (is (search "Writing is not permitted." (tree-text alert)))
+      (is (eq alert (first (tree-children tree)))))))
+
+(def-test errors-cleared-with-drafts ()
+  "A successful submit, clearing a collection's drafts, clears its errors;
+   leaving the view, discarding its drafts, clears them all."
+  (in-cms ()
+    (adapt (make-session) '(:system "DEMO.ACCESS"))
+    (report-errors :article (list (list :field :title :message "A title is needed.")) 3)
+    (clear-drafts :article)
+    (is (null (tree-attr (find-tree (generate (make-web-medium) (article-form :record 3))
+                                    (tagged :input))
+                         :aria-invalid)))
+    (report-errors :article (list (list :message "Refused.")) 3)
+    (discard-drafts)
+    (is (null (find-tree (generate (make-web-medium) (article-form :record 3))
+                         (lambda (n) (equal "alert" (tree-attr n :role))))))))
+
+(def-test errors-persist-in-session ()
+  "Reported errors are kept in the session, for the refresh that shows them."
+  (let ((session (make-session)))
+    (in-cms ()
+      (adapt session '(:system "DEMO.ACCESS"))
+      (report-errors :article (list (list :field :title :message "A title is needed.")) 3))
+    (in-cms ()
+      (adapt session '(:system "DEMO.ACCESS"))
+      (is (equal "true" (tree-attr (find-tree (generate (make-web-medium) (article-form :record 3))
+                                              (tagged :input))
+                                   :aria-invalid))))))
+
+(def-test editor-language-from-format-role ()
+  "The editor's language follows its field's AS format role: (:as :markdown)
+   names Markdown; with no format role, none is named."
+  (let* ((markdown (generate (make-web-medium) (article-form)))
+         (editor (find-tree markdown (lambda (n) (equal "seedEditor" (tree-attr n :x-data)))))
+         (plain (generate (make-web-medium)
+                          (dx (:by :provision-text :name :notes) (list :demo.access :cms)))))
+    (is (equal "markdown" (gethash "language" (com.inuoe.jzon:parse
+                                               (tree-attr editor :data-seed-params)))))
+    (is (null (nth-value 1 (gethash "language" (com.inuoe.jzon:parse
+                                                (tree-attr plain :data-seed-params))))))))
