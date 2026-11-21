@@ -45,7 +45,8 @@ The initial entry records step 0 (diagnosis of the Create failure) and
 step 1 (the modulate2 test suite and the `construct` fix). Later steps are
 recorded in Update sections as they land: step 2 (working controls),
 step 3 (collections), the client test harness, step 4 (the create view)
-and step 5 (the article list) in the updates of 2026-11-20.
+step 5 (the article list) and step 6 (the edit view) in the updates of
+2026-11-20.
 
 
 ## Problem
@@ -1163,7 +1164,8 @@ field invalid with its message and keeping the submitted body; a valid
 submission created the article, which the list then showed, and cleared
 the drafts; Back discarded them; an unknown action and an undeclared
 draft were rejected; and the old edit flow still worked. The step's
-browser checklist has not yet been run.
+browser checklist was not run until step 6 had landed, when it passed
+with those of steps 5 and 6 (see the update on step 6).
 
 ### Files
 
@@ -1282,7 +1284,8 @@ Against a running server, an empty blog showed its note; the list showed
 each article's headline, state and edit index, newest first; editing an
 article opened it and the editor loaded its body; saving through the text
 protocol updated that article; and an index naming no article was
-rejected. The step's browser checklist has not yet been run.
+rejected. The step's browser checklist was run after step 6 had landed,
+and passed (see the update on step 6).
 
 ### Files
 
@@ -1297,13 +1300,98 @@ Table: Files added or changed in step 5, at `695fa97`.
 | `test/test-cms.lisp` | **New** | 13 tests |
 
 
+## Update 2026-11-20 — Step 6: the edit view
+
+Landed at `39a5aa9`. The edit view is the article form in save mode
+(Survey A2), and the text protocol's save path is gone. With it, the CMS's
+three views — the list, the create view and the edit view — are all in the
+new grammar, and no script is generated into their markup. The pane that
+holds them, its control banks' secondary bank and the portal's views
+around it are still old grammar.
+
+### The view
+
+`systems/demo.access/seed.lisp:cms-edit-view@39a5aa9` renders, under an
+"Editing" heading, the article form (SEED-D30) filled from the article
+being edited, its Save control carrying the article's index as
+`edit-article` counts it. The editor loads the body through the text
+protocol, as in the create view. When the index no longer names an
+article, the view says so and offers Back.
+`systems/demo.access/seed.lisp:cms-view-forms@39a5aa9` returns the edit
+view's form, so the envelope adapter accepts its drafts and submissions.
+
+### Saving
+
+`:save` joins the branch's actions. `systems/demo.access/seed.lisp:cms-save@39a5aa9`:
+
+- answers a save whose index names no article with an error;
+- validates the submission against the form (SEED-D28), reporting the
+  errors for the article's record and keeping the submitted values when
+  it fails;
+- otherwise saves the title and body with Classic's `edit-article` and
+  clears the form's drafts for that article;
+- reports a condition from Classic, or `edit-article` declining to save,
+  as an error of the whole form.
+
+After a successful save the view stays on the edit form, as the old Save
+did, showing the saved values; Back returns to the list. The Survey does
+not specify which.
+
+### The text protocol
+
+The text protocol now only loads: the body's draft for the article being
+edited, or, failing that, the stored body. A request to save through it is
+answered with an error; the body is saved with the form. Removed with the
+save path: `render-cms-edit` and its inline Save script, the CodeMirror
+token `*cms-cm-token*` only that script used, and four old-grammar imports
+nothing used any longer (`uicc-button`, `uicc-field`,
+`uir-call-refreshing`, `uir-contact-refreshing`).
+
+### Verification
+
+Table: Test results at `39a5aa9`.
+
+| Suite | Tests | Checks | Result |
+|---|---|---|---|
+| `seed.cms.test` | 22 (9 new) | 63 (26 new) | All pass |
+| `seed.modulate2.test` | 129 | 268 | All pass |
+| `seed.generate.test` | 39 | 69 | All pass |
+| `seed.client.test` | 3, running 16 jsdom tests | 3 | All pass |
+
+The new `cms-edit` suite covers the filled form and its Save control, with
+no script in its markup; the view of an index naming no article; the
+body's draft loaded for its own article only; a valid save, staying in the
+edit view and clearing the drafts; a save after an article before it was
+deleted; a blank title, an index naming no article and a condition from
+Classic, each refused; and the text protocol refusing to save. Run against
+a mutant that saved to the article's position among the visible articles,
+exactly the deletion test failed.
+
+Against a running server, the edit view rendered as the filled form; the
+editor loaded the stored body, then the body's draft once one was sent; a
+blank title was refused with the field marked invalid; a valid save
+updated the article and stayed in the edit view; a save through the text
+protocol was refused; and Back showed the updated list.
+
+A test of the CMS in the browser, after this step landed, found it
+working, passing the browser checklists of steps 4, 5 and 6.
+
+### Files
+
+Table: Files changed in step 6, at `39a5aa9`.
+
+| File | Status | Notes |
+|---|---|---|
+| `systems/demo.access/seed.lisp` | Modified | The edit view and `:save`; the text protocol loads only; `render-cms-edit`, its script, `*cms-cm-token*` and unused imports removed |
+| `test/test-cms.lisp` | Modified | 9 new tests |
+| `test/helpers-cms.lisp` | Modified | The `cms-edit` suite and its helpers |
+
+
 ## Outstanding Work
 
-- Run the browser checklists of step 4 — create with a blank title and
-  with a valid one, the editor in Markdown mode, a draft surviving a
-  refresh, and Back — and of step 5 — the list's rows and their layout,
-  and editing an article from the list.
-- Steps 6–8 of SEED-0015, beginning with the edit view (step 6).
+- Step 7 of SEED-0015, the metadata panel: to be detailed in a revision of
+  the Plan before it is built, as the Plan provides, now that steps 4–6
+  have shown the form in use. Then step 8.
 - Declare `@codemirror/lang-lisp` in the CodeMirror npm interface, so that
   `npm install` there does not prune it, and correct the trailing comma
   in `ui-browser/package.json`.

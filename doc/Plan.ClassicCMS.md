@@ -1290,7 +1290,7 @@ Each step is recorded in a Log (SEED-0016) as it lands.
    articles addressed throughout by `edit-article`'s index. Headline, state and date as
    `:observing` atoms, with an edit control per article carrying its index;
    `render-cms-list` deleted.
-7. **Step 6 — The edit view** (Survey A2). The article form in save mode,
+7. **Step 6 — The edit view** (Survey A2). Done at `39a5aa9`. The article form in save mode,
    loading its body through the text protocol, or its draft for that
    article when there is one (SEED-D34); the `:save` action calling
    `edit-article` with title and text; `render-cms-edit`, its inline script
