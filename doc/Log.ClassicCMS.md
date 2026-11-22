@@ -1538,11 +1538,112 @@ Table: Files changed in step 7a, at `874f700`.
 | `test/helpers-client.lisp` | Modified | Views with a list field |
 
 
+## Update 2026-11-22 — Step 7b: the bridge
+
+Landed at `f0076b3`. The Classic→fx bridge is the system
+`seed.bridge.classic`, in `bridge.classic/`, as SEED-DRAFT-classiccms-D21
+provides. It depends on `seed.modulate2`, `classic` (for the slot
+metadata's readers), `classic.schema.alpha` (for lenses), `closer-mop` and
+`local-time`, and exports `panel-lens`, `lens-fields` and the condition
+`bridge-error`. No branch uses it yet; the CMS's panel comes at 7c.
+
+### Finding the lens
+
+`bridge.classic/bridge.lisp:panel-lens@f0076b3` returns, for a class and
+a purpose, the lens Classic's `find-lens` finds among a theme's resolved
+lenses — for the class or a superclass — when the branch supplies them;
+or else the branch's own lens, if it describes the class or a superclass
+of it for that purpose; or else `nil` (SEED-DRAFT-classiccms-D19).
+
+### Generating fields
+
+`bridge.classic/bridge.lisp:lens-fields@f0076b3` generates one field for
+each of a lens's properties, in its order, each named after its slot as a
+keyword. The kind of a slot
+(`bridge.classic/bridge.lisp:slot-kind@f0076b3`) comes from the lens
+entry's display mode and the slot's Classic options, and the field
+(`bridge.classic/bridge.lisp:slot-field@f0076b3`) from its kind and
+whether the branch can write it (SEED-DRAFT-classiccms-D20), as the
+Plan's table describes:
+
+Table: The fields the bridge generates, at `f0076b3`.
+
+| Kind of slot | Writable | Not writable |
+|---|---|---|
+| A list: a display mode of `:list`, or a type admitting a cons | A list field, `:extending` and `:reducing` | Its items as text, separated by commas |
+| A date: a display mode of `:date`, or a type admitting a timestamp | A `bridge-error` | The date, as `2026-11-21`, with the AS role `:date` |
+| A blob with a format | `:provision-text`, with the format as its AS role | Its text |
+| A relation or a derived slot | A `bridge-error` | Its value as text |
+| Any other slot, as text | `:entering` | Its text |
+
+Each field is labelled with the branch's label for its slot, or else with
+the slot's name made readable, so `date-created` becomes "Date created"
+(SEED-DRAFT-classiccms-D23). A slot without a value, or unbound, is shown
+empty. Without an instance, as when one is being created, only the
+writable slots are generated, empty.
+
+Three points the Plan did not settle were decided as the code was
+written:
+
+- **Slots are matched by symbol,** as Classic's own rendering through
+  lenses matches them (it calls `slot-exists-p` with the lens's symbol). A
+  lens written in a branch's package must name Classic's exported slot
+  symbols, such as `classic.schema.alpha:keywords`; a property naming no
+  slot of the class, as a symbol from the wrong package does, signals a
+  `bridge-error`, as SEED-DRAFT-classiccms-D19 provides.
+- **A writable slot the bridge has no field for** — a date, a relation or
+  a derived slot — signals a `bridge-error` rather than being shown
+  observed, on the same principle: the branch has said it can write the
+  slot, and a panel that silently did not let it would hide the mismatch.
+- **An instance not of the lens's class** signals a `bridge-error`.
+
+### Verification
+
+Table: Test results at `f0076b3`.
+
+| Suite | Tests | Checks | Result |
+|---|---|---|---|
+| `seed.bridge.classic.test` (new) | 17 | 49 | All pass |
+
+The suite (`test/seed.bridge.classic.test.asd@f0076b3`) defines test
+classes with Classic's metaclass, with one slot of each kind. Its
+`bridge-lens` suite covers a theme's lens preferred, a theme's lens for a
+superclass, the branch's lens used without a theme's, and the branch's
+lens refused for another class or purpose. Its `bridge-fields` suite
+covers the order and names of the fields; text, list, date, relation,
+derived and blob slots, writable and not; a list by display mode; labels;
+slots without a value; generation without an instance; and the errors for
+a property naming no slot and an instance of another class. A last test
+places generated fields in a collection, checking that the writable ones
+are its fields, the observed ones are not, and the list field renders its
+items.
+
+The code was written before the suite was first run, so it was checked
+against four mutants: the branch's lens preferred to the theme's, the
+display mode ignored, another slot returned for a name naming none, and
+lists never writable. Each failed the tests meant for it. The other suites
+were unaffected, as nothing outside the new system changed; they passed at
+`874f700`.
+
+### Files
+
+Table: Files added in step 7b, at `f0076b3`.
+
+| File | Status | Notes |
+|---|---|---|
+| `bridge.classic/seed.bridge.classic.asd` | New | The system |
+| `bridge.classic/package.lisp` | New | The package and its exports |
+| `bridge.classic/bridge.lisp` | New | Finding the lens; generating fields |
+| `test/seed.bridge.classic.test.asd` | New | The test system |
+| `test/package-bridge.lisp` | New | The test package |
+| `test/helpers-bridge.lisp` | New | The suites, the test classes, helpers and runners |
+| `test/test-bridge.lisp` | New | 17 tests |
+
+
 ## Outstanding Work
 
-- Step 7 of SEED-0015, the metadata panel: 7b, the bridge, and 7c, the
-  panel in the CMS, as the Plan's revision of 2026-11-21 details them.
-  Then step 8.
+- Step 7 of SEED-0015, the metadata panel: 7c, the panel in the CMS, as
+  the Plan's revision of 2026-11-21 details it. Then step 8.
 - Declare `@codemirror/lang-lisp` in the CodeMirror npm interface, so that
   `npm install` there does not prune it, and correct the trailing comma
   in `ui-browser/package.json`.

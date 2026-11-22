@@ -1559,7 +1559,7 @@ Each step is recorded in a Log (SEED-0016) as it lands.
      field, posting list edits and refreshing, and finding a changed field
      with `closest`; the tracked client build regenerated. Tests in
      `seed.modulate2.test` and `seed.client.test`.
-   - **7b — The bridge,** the system `seed.bridge.classic`
+   - **7b — The bridge,** done at `f0076b3`, the system `seed.bridge.classic`
      (SEED-DRAFT-classiccms-D19 to SEED-DRAFT-classiccms-D21): the lens
      found in a theme's lenses, or else the branch's; one field for each
      property, mapped as in "The metadata panel"; labels; an error for a
