@@ -563,6 +563,12 @@ for a dedicated Classic conversation, not dependencies for early CMS work.
    `:markdown` display mode ("Lexis tree from Markdown parse") but nothing
    implements it. The Markdown→Lexis reader (see below) would provide the
    missing implementation.
+5. **Clearing a slot through `edit-article`.** `edit-article` applies only
+   the arguments that are not `nil`, so it cannot clear an article's
+   categories. Distinguishing an argument not given from one given as
+   empty, with a supplied-p parameter, would let it. Until then, the CMS
+   refuses to remove an article's last category (SEED-0015, "Tensions and
+   Risks").
 
 
 ## Suggested Lexis Changes

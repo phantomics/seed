@@ -44,6 +44,11 @@ decisions:
   - SEED-D40
   - SEED-D41
   - SEED-D45
+  - SEED-DRAFT-classiccms-D19
+  - SEED-DRAFT-classiccms-D20
+  - SEED-DRAFT-classiccms-D21
+  - SEED-DRAFT-classiccms-D22
+  - SEED-DRAFT-classiccms-D23
 open-questions:
   - SEED-O46
   - SEED-O47
@@ -89,9 +94,19 @@ harness had landed, brings the plan up to date with them: the sketch of
 the article form follows the answers to SEED-O46 and SEED-O47 recorded in
 the Log (SEED-0016), and the client code is now tested automatically.
 
+The revision of 2026-11-21, made after steps 4–6 had landed, details step
+7, the metadata panel. The Classic→fx bridge becomes a system of its own,
+which generates the panel's fields from a lens the CMS holds, making
+editable only the slots the branch can write
+(SEED-DRAFT-classiccms-D19 to SEED-DRAFT-classiccms-D21). List fields are
+edited on the server, as drafts (SEED-DRAFT-classiccms-D22), and a node's
+label is declared beside its name (SEED-DRAFT-classiccms-D23). Its records
+are Proposed.
+
 Code references are pinned to revision `7a82b07`, except those added by the
-revision of 2026-11-18, which are pinned to `f55f092`, and those added by
-the revision of 2026-11-19, which are pinned to `0478c2e`.
+revision of 2026-11-18, which are pinned to `f55f092`, those added by the
+revision of 2026-11-19, which are pinned to `0478c2e`, and those added by
+the revision of 2026-11-21, which are pinned to `3cdf549`.
 
 
 ## Problem
@@ -873,6 +888,148 @@ view's own description rather than separate `:uimod` requests.
   the panes fetch the content in a separate request, the banks are built by
   separate calls.
 
+### SEED-DRAFT-classiccms-D19 — The bridge generates a panel's fields from a lens
+
+**Status:** Proposed
+**Context:** The Survey's metadata panel (SEED-0011, "The metadata panel")
+is a container of fields that the Classic→fx bridge generates, one for each
+slot in the class's lens. Classic's lenses (CLASSIC-0007's slot metadata,
+displayed through a theme's lens specs) live in themes, and only the wiki
+attaches a theme: the blog has none, so there is no lens for the CMS to
+read. The Survey leaves open whether the bridge works at the level of the
+slot or of the instance (SEED-O20).
+**Decision:**
+
+- **One field for each lens property.** For an instance and a lens, the
+  bridge generates one field for each of the lens's properties, in the
+  lens's order. The branch places the fields in a collection of its own —
+  for the CMS, the nested `:meta` collection (SEED-D35) — which is the form
+  of the instance as a whole. This proposes an answer to SEED-O20: both
+  levels, each where it belongs. The bridge describes slots, and the branch
+  composes them.
+- **A theme's lens first, then the branch's.** When the branch supplies a
+  theme's resolved lenses, the bridge uses the lens Classic's `find-lens`
+  finds there for the class and purpose, which applies a lens for a
+  superclass to its subclasses. Otherwise it uses a lens the branch holds,
+  written in Classic's lens format and read with Classic's
+  `lens-properties`. The CMS holds a `:metadata` lens for
+  `publication-article`. If the blog gains a theme, the lens can move into
+  it unchanged.
+- **The panel only, for now.** The title and body stay written by hand in
+  the article form. The bridge generates whole forms when a branch needs
+  them, as the wiki's typed pages (increment D) may.
+- **A lens property naming no slot of the class is an error,** signalled
+  when the fields are generated, rather than a field silently missing.
+
+**Alternatives:**
+- A theme on Classic's blog, carrying the lens — rejected for now: it
+  changes Classic, and the Survey plans increments A1–A3 without Classic
+  changes.
+- Enumerating the class's persistent slots, with a list of exclusions —
+  rejected: it ignores the lens system the Survey builds the bridge on.
+- Generating the whole article form — deferred: the title needs
+  `:required`, which Classic's metadata has no notion of, so the branch
+  would need to override generated fields at once.
+
+### SEED-DRAFT-classiccms-D20 — The branch says which slots are writable
+
+**Status:** Proposed
+**Context:** Classic's slot metadata says how a slot is stored, not whether
+a branch can write it. Classic's `edit-article` writes the title, text and
+categories only; nothing in Classic's API writes an article's description
+or author; an article's state changes only through its workflow
+(increment B).
+**Decision:** The branch passes the bridge the slots it can write. A
+writable slot becomes a field of its kind, and every other slot an
+`:observing` display. Whether a slot is writable is a property of the write
+operations the branch has — in increment E, of its operations (SEED-0009)
+— not of the slot's presentation or storage.
+**Alternatives:**
+- A key in the lens, such as `(keywords :display :list :edit t)` —
+  rejected: it mixes what an operation can do into a presentation spec.
+- Inferring it from the slot's persistence — rejected: how a slot is
+  stored says nothing about which writes exist or are permitted.
+
+### SEED-DRAFT-classiccms-D21 — The bridge is a system of its own
+
+**Status:** Proposed
+**Context:** `modulate2` must not depend on Classic, and the wiki
+(increment D) will use the bridge as well as the CMS.
+**Decision:** The bridge is the system `seed.bridge.classic`, in
+`bridge.classic/`, depending on `seed.modulate2`, `classic` (for the slot
+metadata's readers) and `classic.schema.alpha` (for lenses), with its own
+test system, `seed.bridge.classic.test`. `demo.access` depends on it.
+**Alternatives:**
+- The bridge inside `demo.access`, extracted when the wiki needs it —
+  rejected: it would move, with its tests, within a few increments.
+- The bridge inside `modulate2` — rejected: it would make the grammar
+  depend on one application.
+
+### SEED-DRAFT-classiccms-D22 — List fields, edited on the server as drafts
+
+**Status:** Proposed
+**Context:** An article's categories are a list. The Tier-1 `:reducing`
+default (`modulate2/modulate2.lisp:apply-reducing-default@3cdf549`) gives
+each member of a sequence a `:remove` control, which posts an action to the
+branch, and the `:extending` default
+(`modulate2/modulate2.lisp:apply-extending-default@3cdf549`) is a stub. The
+server owns the interface model, so that a terminal medium can share it.
+**Decision:**
+
+- **A list field.** A named sequence whose BY includes `:extending` or
+  `:reducing` is a list field. Its value is the list of its items' values.
+  It is a field like any other: it belongs to collections, keeps drafts and
+  is validated (`:required` meaning not empty), and it is submitted as a
+  JSON array, which the server reads as a list.
+- **Edits that are not actions.** A list field's items each have a remove
+  control when it is `:reducing`. When it is `:extending`, it has an entry
+  for a new item and an add control. These controls carry no action:
+  activating one posts an envelope (SEED-D26) whose `list` element names
+  the field and the edit, as
+  `{"field": "keywords", "op": "extend", "item": "news"}` or
+  `{"field": "keywords", "op": "reduce", "index": 0}`.
+- **Applied to the draft.** `adapt-envelope` applies the edit to the field's
+  draft, or to the list the field renders with when it has none, keeps the
+  result as the field's draft, and answers without calling the branch; the
+  client then refreshes the view. A blank or duplicate item is ignored. An
+  index out of range, or a `list` element naming a field that is not a list
+  field, rejects the envelope. The client sends only the field's name: the
+  server knows its record.
+- **The closed set of actions is unchanged** (SEED-D29): list edits change
+  a form, not the domain, so no branch implements them, and a terminal
+  medium posts the same element.
+- **A sequence that is not a field** keeps the `:reducing` default's
+  `:remove` action, which is the branch's to handle, as for a list of
+  records.
+
+**Alternatives:**
+- Adding and removing items in the browser, collecting the list on submit
+  — rejected: list editing would live in the client, and a terminal medium
+  would need its own.
+- Add and remove as branch actions — rejected: each branch would implement
+  the same draft edits, and they would enter every branch's closed set.
+
+### SEED-DRAFT-classiccms-D23 — A node's label is declared beside its name
+
+**Status:** Proposed
+**Context:** An `:entering` field shows its camel-cased name as its label,
+in a `label` element not associated with the input; an `:observing` atom
+shows no label. The panel's fields need labels people can read, and a
+generated field's label cannot be written into the markup by hand.
+**Decision:** `dx` accepts `:label` beside `:name` and `:record`: the text
+people see for the node, where `:name` is the program's. Like the values
+after `:name` and `:record`, the value after `:label` is evaluated. The web
+medium renders a field's label associated with it, by `aria-labelledby`,
+and an `:observing` atom's label beside its value. Without one, a field's
+label is its name, as now.
+**Alternatives:**
+- A label as an AS role — rejected: AS holds a node's role in the program,
+  and a label is text for people, as `:name` is an identifier for the
+  program.
+- The bridge placing an `:observing` atom before each field as its label —
+  rejected: the text would not be associated with the field for assistive
+  technology, and generated and hand-written fields would differ.
+
 
 ## Design
 
@@ -893,6 +1050,9 @@ Table: Attributes the web medium renders for the client, and the decisions that 
 | `data-seed-submits` | `:submitting` controls | The collection submitted | SEED-D35 |
 | `data-seed-field`, `data-seed-in` | Fields | The field's name, and every collection it belongs to | SEED-D35 |
 | `role="toolbar"` | The primary and secondary control banks | A bank of view-wide controls | SEED-D45 |
+| `data-seed-list`, `data-seed-item` | List fields, and their items (step 7) | A field whose value is the list of its items' values | SEED-DRAFT-classiccms-D22 |
+| `data-seed-list-op`, `data-seed-list-index` | A list field's add and remove controls (step 7) | The edit to post as the envelope's `list` element | SEED-DRAFT-classiccms-D22 |
+| `data-seed-list-entry` | A list field's entry for a new item (step 7) | The text the add control posts; not itself a field | SEED-DRAFT-classiccms-D22 |
 | `x-data`, `data-seed-params` | Widgets | The registered component's name, and its parameters as JSON | SEED-D32 |
 | `data-nav`, `data-nav-key`, `role`, `tabindex` | Stops and groups (step 8) | The navigation projection | SEED-D38, SEED-D40 |
 | `data-seed-sort`, with item keys | Sortable sequences (step 8) | The move operation | SEED-D41 |
@@ -900,7 +1060,9 @@ Table: Attributes the web medium renders for the client, and the decisions that 
 Every request posts the envelope of SEED-D26, carrying the
 focus, any drafts not yet sent and reported widget state (SEED-D34), and
 every response may name the regions to refresh (SEED-D33). A field's
-draft is also sent on its own when the field changes.
+draft is also sent on its own when the field changes. From step 7, an
+envelope may carry a `list` element, an edit of a list field's draft
+(SEED-DRAFT-classiccms-D22).
 
 ### The round trip of a form
 
@@ -931,22 +1093,45 @@ constructor of SEED-D27, with `:submitting t` producing
 `(:by (:submitting :article))`.
 
 ```lisp
+(defparameter +cms-metadata-lens+                     ; until the blog has a theme
+  '(:class publication-article :purpose :metadata
+    :properties ((keywords :display :list) current-state
+                 (date-created :display :date) author)))
+
 (defun cms-article-form (&key article index)
   (dx (:as :article-form (:layout :horizontal) :by :collecting :name :article
        :record (or index :new))
       (dx (:as :editing)
-          (dx (:by :entering :required :name :title)
+          (dx (:by :entering :required :name :title :label "Title")
               (if article (headline article) ""))
           (dx (:as :markdown :by :provision-text :name :body) (list *system* :cms)))
       (dx (:as :properties :by :collecting :name :meta)   ; nested, like a WordPress meta box
-          (dx (:by :choosing :name :status) …)
-          (dx (:by :choosing :name :category) …)
-          (control :update-meta "Update" :submitting t))  ; sends :status and :category
+          (append (lens-fields (panel-lens 'publication-article :metadata
+                                           :default +cms-metadata-lens+)
+                               article                     ; NIL in the create view
+                               :writable '(keywords)
+                               :labels '((keywords . "Categories")))
+                  (and article                             ; sends the categories
+                       (list (control :update-meta "Update" :submitting t
+                                      :args (list :index index))))))
       (if article
-          (control :save "Save" :submitting t :args (list :index index)) ; sends all four
+          (control :save "Save" :submitting t :args (list :index index)) ; sends all fields
           (control :create "Create" :submitting t))
       (control :back "Back")))                            ; sends no fields
 ```
+
+For an article in the category "news", the bridge's fields are, in effect:
+
+```lisp
+(dx (:by :extending :reducing :name :keywords :label "Categories") '("news"))
+(dx (:name :current-state :label "Current state") "draft")
+(dx (:as :date :name :date-created :label "Date created") "2026-11-21")
+(dx (:name :author :label "Author") "…")
+```
+
+In the create view there is no article, so the bridge generates only the
+writable fields, empty, and there is no Update control: Create sends the
+categories with the rest.
 
 The form carries no errors of its own: errors are annotations kept beside
 the drafts and rendered by the medium (SEED-0016, answering SEED-O47). The
@@ -958,6 +1143,36 @@ A field placed outside the form's subtree joins it with
 `(control :save "Save" :submitting :article)`. The `:update-meta` action
 joins the branch's closed set of actions (SEED-D29) when
 the metadata panel arrives (step 7).
+
+### The metadata panel
+
+The bridge (SEED-DRAFT-classiccms-D19 to SEED-DRAFT-classiccms-D21) maps
+each property of the lens to a field from the slot's metadata — its
+persistence, its type and its format, read through Classic's metaclass —
+the lens entry's display mode, and whether the branch can write it.
+
+Table: How the bridge maps a slot to a field.
+
+| Slot | Writable | Not writable |
+|---|---|---|
+| A text slot (`:persistence :triple`, a string) | `:entering` | `:observing` |
+| A list (a list type, or `:display :list`) | A list field, `:extending` and `:reducing` (SEED-DRAFT-classiccms-D22) | The list, `:observing` |
+| A date (a timestamp, or `:display :date`) | — | `:observing`, formatted as a date, with the AS role `:date` |
+| A relation (`:persistence :relation`) | — (`:choosing` or `:navigating` later) | `:observing` |
+| A derived slot (`:persistence :derived`) | — | `:observing` |
+| A blob with a format (`:persistence :blob`) | `:provision-text`, with the format as its AS role | `:observing` |
+
+A field is named after its slot, and labelled with the label the branch
+gives for the slot, or else with the slot's name made readable
+("date-created" becomes "Date created"). A slot without a value is shown
+empty.
+
+The panel's Update control saves the categories alone, through
+`edit-article`'s `:categories`, leaving the drafts of the title and body
+for Save. Save and Create send the categories with the other fields.
+`edit-article` ignores an empty list of categories, so removing an
+article's last category is refused with an error on the field (see
+Tensions and Risks).
 
 ### What modulate2 must gain
 
@@ -991,6 +1206,19 @@ For forms (step 3):
 Steps 2–4 built all of these, with validation and the representation of
 errors arriving at step 4; the Log (SEED-0016) records each.
 
+For the metadata panel (step 7):
+
+- `:label` in `dx`, rendered associated with its field
+  (SEED-DRAFT-classiccms-D23).
+- List fields (SEED-DRAFT-classiccms-D22): the `:extending` default, and
+  the `:reducing` default for list fields; their values as lists in
+  submissions, drafts and validation; and the envelope's `list` element,
+  applied by `adapt-envelope`
+  (`modulate2/modulate2.lisp:receive-envelope@3cdf549`).
+- In the client: gathering a list field, posting list edits and refreshing,
+  and finding the field a `change` event belongs to as its nearest
+  `data-seed-field` ancestor, since a list field's inputs are inside it.
+
 For navigation and sorting (step 8): the navigation projection, its
 attributes, the key declaration and the client walker
 (SEED-D37 to SEED-D40), and the
@@ -1017,7 +1245,10 @@ and Alpine, against views rendered by `modulate2`, and a second suite
 checks that the tracked build is current. The navigation walker of step 8
 is to be tested there too. The CMS branch itself is tested by
 `seed.cms.test` (`test/seed.cms.test.asd@695fa97`), added at step 5, which
-calls the branch in the image against a fresh in-memory blog per test. The manual checklist remains for what jsdom
+calls the branch in the image against a fresh in-memory blog per test. The
+bridge of step 7 gets its own suite, `seed.bridge.classic.test`, which
+checks the fields it generates for an instance of a test class defined with
+Classic's metaclass. The manual checklist remains for what jsdom
 cannot show: the real CodeMirror editor, layout, and use with a screen
 reader.
 
@@ -1025,7 +1256,8 @@ reader.
 ## Scope and Non-Goals
 
 - **In scope:** steps 0–8 below — the CMS's create, list, edit and metadata
-  views in the new grammar, the `modulate2` pieces they need, and keyboard
+  views in the new grammar, the `modulate2` pieces they need, the
+  Classic→fx bridge as far as the metadata panel needs it, and keyboard
   navigation and sorting over `modulate2` views.
 - **Not in scope here:** navigation in old-grammar views, which take no
   part: an old-grammar region inside a new-grammar view is a single stop
@@ -1091,6 +1323,21 @@ only, so not the separate renders of a pane's banks and content
 article body is sent again after each pause in typing (SEED-D34). This is
 acceptable for the CMS; a view with very large text fields might need
 drafts sent as changes to the previous draft rather than whole values.
+
+**The last category.** Classic's `edit-article` applies only the arguments
+that are not `nil`, so it cannot clear an article's categories. Until
+Classic can (SEED-0011, "Suggested Classic Extensions"), the CMS refuses a
+save or update that would remove an article's last category, with an error
+on the field, rather than report a save that kept the old categories.
+
+**Writable slots, said twice.** The slots the CMS tells the bridge it can
+write (SEED-DRAFT-classiccms-D20) repeat what its calls to `edit-article`
+accept, and the two could drift apart until increment E derives them from
+the branch's operations. The CMS's tests save every writable field.
+
+**Labels from slot names.** A label made from a slot's name is English and
+sometimes awkward; a branch can give its own, and translation is out of
+scope.
 
 **Structure against appearance.** Movement over the form's tree will
 sometimes contradict what the eye sees (SEED-D38). The
@@ -1299,9 +1546,30 @@ Each step is recorded in a Log (SEED-0016) as it lands.
    Classic's slot metadata (CLASSIC-0007) through the Classic→fx bridge; the
    `:extending` and `:reducing` defaults finished for the category list.
    The panel is a nested `:meta` collection with its own submitting
-   control (SEED-D35).
-   This step will be detailed in a revision of this plan, once steps 4–6
-   have shown the form in use.
+   control (SEED-D35). Detailed by the revision of 2026-11-21, in three
+   parts, each committed and logged on its own:
+   - **7a — Labels and list fields,** in `modulate2` and the client, with
+     no Classic code. `:label` beside `:name`, associated with its field
+     (SEED-DRAFT-classiccms-D23). List fields
+     (SEED-DRAFT-classiccms-D22): their items, the `:reducing` default's
+     remove controls and the `:extending` default's entry and add control;
+     their values as lists in submissions, drafts and validation, with
+     JSON arrays read as lists; the envelope's `list` element, applied to
+     the field's draft by `adapt-envelope`. In the client, gathering a list
+     field, posting list edits and refreshing, and finding a changed field
+     with `closest`; the tracked client build regenerated. Tests in
+     `seed.modulate2.test` and `seed.client.test`.
+   - **7b — The bridge,** the system `seed.bridge.classic`
+     (SEED-DRAFT-classiccms-D19 to SEED-DRAFT-classiccms-D21): the lens
+     found in a theme's lenses, or else the branch's; one field for each
+     property, mapped as in "The metadata panel"; labels; an error for a
+     property naming no slot. Tests in `seed.bridge.classic.test`.
+   - **7c — The panel in the CMS.** The CMS's `:metadata` lens; the nested
+     `:meta` collection in the article form, in both views — in the create
+     view, with only its writable fields; the `:update-meta` action, in the
+     closed set, saving the categories alone; Save and Create sending the
+     categories too; removing the last category refused. Tests in
+     `seed.cms.test`.
 9. **Step 8 — Keyboard navigation and sorting.** The navigation projection
    and its attributes (SEED-D38,
    SEED-D40); the key declaration and its Mousetrap
