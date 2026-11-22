@@ -63,25 +63,31 @@
       (make-control :save "Save" :submitting t :args (list :index 3))
       (make-control :back "Back")))
 
+(defun tag-form ()
+  "A form whose nested :meta collection holds the list field :tags, which
+   can gain and lose items, with its own update control."
+  (dx (:as :article-form :by :collecting :name :article :record 3)
+      (dx (:by :entering :name :title) "Old title")
+      (dx (:as :properties :by :collecting :name :meta)
+          (dx (:by :extending :reducing :name :tags :label "Tags") (list "news" "lisp"))
+          (make-control :update-meta "Update" :submitting t))
+      (make-control :save "Save" :submitting t :args (list :index 3))))
+
 (defun render-view (tree)
   "TREE rendered for the web, as an HTML string."
   (seed.modulate:render (make-instance 'seed.modulate::uim-web) tree))
 
-(defun focused-view ()
-  "The article form as rendered after its client reported a draft of the
-   title and the focus on it: through the envelope adapter, with a session
-   of its own."
-  (let ((store (make-hash-table :test #'equal))
-        (envelope "{\"action\":null,\"args\":{},\"target\":null,\"collection\":null,
-                    \"fields\":{},\"drafts\":{\"title\":\"Unsaved\"},\"focus\":\"title\",
-                    \"state\":{}}"))
-    (funcall (adapt-envelope (lambda (state) (declare (ignore state)) (article-form)))
+(defun focused-view (form-fn envelope)
+  "The form FORM-FN builds, as rendered after its client sent ENVELOPE:
+   through the envelope adapter, with a session of its own."
+  (let ((store (make-hash-table :test #'equal)))
+    (funcall (adapt-envelope (lambda (state) (declare (ignore state)) (funcall form-fn)))
              (lambda (system key &rest value)
                (if value
                    (setf (gethash (list system key) store) (first value))
                    (gethash (list system key) store)))
              envelope)
-    (render-view (article-form))))
+    (render-view (funcall form-fn))))
 
 (defun client-views ()
   "The views the jsdom tests run against, rendered by modulate2 within the
@@ -96,7 +102,17 @@
             (render-view (dx (:as :controls) (make-control :save "Save" :submitting :article)))
             (gethash "emptyBank" views)
             (render-view (dx (:as :controls) (make-control :save "Save" :submitting :nowhere)))
-            (gethash "focused" views) (focused-view))
+            (gethash "focused" views)
+            (focused-view #'article-form
+                          "{\"action\":null,\"args\":{},\"target\":null,\"collection\":null,
+                            \"fields\":{},\"drafts\":{\"title\":\"Unsaved\"},\"focus\":\"title\",
+                            \"state\":{}}")
+            (gethash "tags" views) (render-view (tag-form))
+            (gethash "focusedTags" views)
+            (focused-view #'tag-form
+                          "{\"action\":null,\"args\":{},\"target\":null,\"collection\":null,
+                            \"fields\":{},\"drafts\":{},\"focus\":\"tags\",\"state\":{},
+                            \"list\":{\"field\":\"tags\",\"op\":\"extend\",\"item\":\"rust\"}}"))
       views)))
 
 ;;; -----------------------------------------------------------------------

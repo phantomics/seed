@@ -673,7 +673,8 @@
                                    (chain htmx (trigger element (@ event next)))))))))))
 
 ;; The client side of the control protocol (SEED-D26, SEED-D27, SEED-D31,
-;; SEED-D33, SEED-D34, SEED-D35).  Markup declares controls, collections,
+;; SEED-D33, SEED-D34, SEED-D35) and of list edits
+;; (SEED-DRAFT-classiccms-D22).  Markup declares controls, collections,
 ;; fields, the branch context and regions as attributes, and these functions
 ;; interpret them; generated markup carries no handler code.  Listeners on
 ;; the document handle every control and field.
@@ -713,14 +714,18 @@
                    (then (lambda () (fetch-contact element context envelope handler)))
                    (catch (lambda (error) (chain console (error "Seed:" error)))))))
 
-    ;; The value of a field: an editor's through its component's accessor
-    ;; (SEED-D32), any other's from the element.
+    ;; The value of a field: a list field's, the values of its items; an
+    ;; editor's through its component's accessor (SEED-D32); any other's
+    ;; from the element.
     (defun seed-field-value (element)
-      (let ((data (and (getprop element "_x_dataStack")
-                       (chain -alpine ($data element)))))
-        (if (and data (@ data editor))
-            (chain data editor (value))
-            (@ element value))))
+      (if (@ element dataset seed-list)
+          (chain -array (from (chain element (query-selector-all "[data-seed-item]")))
+                 (map (lambda (item) (@ item dataset seed-item))))
+          (let ((data (and (getprop element "_x_dataStack")
+                           (chain -alpine ($data element)))))
+            (if (and data (@ data editor))
+                (chain data editor (value))
+                (@ element value)))))
 
     ;; The fields of a collection, gathered from the view the control
     ;; belongs to, or null when there are none.
@@ -825,6 +830,27 @@
                                   (chain console (error "Seed:" (@ data error)))
                                   (seed-refresh control data))))))))
 
+    ;; Post an edit of a list field's draft, in a request that names no
+    ;; action: the text of its entry to add, or the index of the item to
+    ;; remove.  Then refresh, unless the branch rejects it.
+    (defun seed-edit-list (control)
+      (let* ((field (chain control (closest "[data-seed-field]")))
+             (context (and field (seed-context field))))
+        (if (not context)
+            (chain console (error "Seed: no list field or branch context for" control))
+            (let ((op (@ control dataset seed-list-op))
+                  (envelope (seed-make-envelope context nil nil nil nil nil)))
+              (setf (@ envelope list) (create field (@ field dataset seed-field) op op))
+              (if (= op "extend")
+                  (let ((entry (chain field (query-selector "[data-seed-list-entry]"))))
+                    (setf (@ envelope list item) (if entry (@ entry value) "")))
+                  (setf (@ envelope list index) (parse-int (@ control dataset seed-list-index) 10)))
+              (seed-post control context envelope
+                         (lambda (data)
+                           (if (and data (@ data error))
+                               (chain console (error "Seed:" (@ data error)))
+                               (seed-refresh control data))))))))
+
     ;; Send a field's draft, with any others pending for its branch, in a
     ;; request that names no action and refreshes nothing.
     (defun seed-send-draft (field)
@@ -838,43 +864,60 @@
                          (when (and data (@ data error))
                            (chain console (error "Seed:" (@ data error))))))))))
 
-    ;; A control is activated by a click; a field is not, since clicking a
-    ;; field enters it.
+    ;; A control is activated by a click, and a list edit made; a field is
+    ;; not activated, since clicking a field enters it.
     (chain document
            (add-event-listener
             "click"
             (lambda (event)
-              (let ((control (and (@ event target closest)
-                                  (chain event target (closest "[data-action]")))))
-                (when (and control (not (@ control dataset seed-field)))
-                  (chain event (prevent-default))
-                  (seed-activate control))))))
+              (when (@ event target closest)
+                (let ((list-op (chain event target (closest "[data-seed-list-op]")))
+                      (control (chain event target (closest "[data-action]"))))
+                  (cond (list-op
+                         (chain event (prevent-default))
+                         (seed-edit-list list-op))
+                        ((and control (not (@ control dataset seed-field)))
+                         (chain event (prevent-default))
+                         (seed-activate control))))))))
 
-    ;; Enter in a field that submits itself activates it.
+    ;; Enter in a field that submits itself activates it; Enter in a list
+    ;; field's entry adds its text.
     (chain document
            (add-event-listener
             "keydown"
             (lambda (event)
-              (when (and (= "Enter" (@ event key))
-                         (@ event target matches)
-                         (chain event target (matches "input[data-seed-submits]")))
-                (chain event (prevent-default))
-                (seed-activate (@ event target))))))
+              (when (and (= "Enter" (@ event key)) (@ event target matches))
+                (cond ((chain event target (matches "input[data-seed-submits]"))
+                       (chain event (prevent-default))
+                       (seed-activate (@ event target)))
+                      ((chain event target (matches "[data-seed-list-entry]"))
+                       (chain event (prevent-default))
+                       (let ((add (chain event target (closest "[data-seed-field]")
+                                         (query-selector "[data-seed-list-op=\"extend\"]"))))
+                         (when add (seed-edit-list add)))))))))
 
-    ;; A native field's draft is sent when it changes.
+    ;; A field's draft is sent when it, or an input inside it, changes.  A
+    ;; list field's entry is not part of its value, so its changes are not.
     (chain document
            (add-event-listener
             "change"
             (lambda (event)
-              (when (and (@ event target dataset) (@ event target dataset seed-field))
-                (seed-send-draft (@ event target))))))
+              (let ((field (and (@ event target closest)
+                                (not (chain event target (matches "[data-seed-list-entry]")))
+                                (chain event target (closest "[data-seed-field]")))))
+                (when field
+                  (seed-send-draft field))))))
 
-    ;; After a swap, focus the field the server holds the focus on.
+    ;; After a swap, focus the field the server holds the focus on — for a
+    ;; list field, its entry.
     (chain document
            (add-event-listener
             "htmx:afterSettle"
             (lambda (event)
-              (let ((field (chain document (query-selector "[data-seed-focus]"))))
+              (let* ((marked (chain document (query-selector "[data-seed-focus]")))
+                     (field (and marked
+                                 (or (chain marked (query-selector "[data-seed-list-entry]"))
+                                     marked))))
                 (when (and field (not (= field (@ document active-element))))
                   (chain field (focus)))))))))
 

@@ -2,7 +2,8 @@
 //
 // Tests of Seed's browser client (int.js), the client side of SEED-0015's
 // control protocol: gathering collections, sending drafts, the request
-// queue, self-submitting fields, focus and the editor component.
+// queue, self-submitting fields, focus, the editor component and list
+// edits.
 //
 // Each test loads a fresh jsdom page with the portal's own htmx and Alpine,
 // lets Alpine start, then loads the client — the order of the browser,
@@ -287,4 +288,89 @@ test('every request reports the field holding the focus', async (t) => {
   page.$('button[data-action="back"]').click();
   await page.settle();
   assert.strictEqual(page.last().focus, 'title');
+});
+
+// List fields (SEED-DRAFT-classiccms-D22): a list field's value is its
+// items', and adding or removing an item posts an edit of its draft, not
+// an action.
+
+test('a list field is submitted as the values of its items', async (t) => {
+  const page = await openPage({ views: { frame: 'tags' } });
+  t.after(page.close);
+  page.$('button[data-action="update-meta"]').click();
+  await page.settle();
+  assert.strictEqual(page.last().collection, 'meta');
+  assert.deepStrictEqual(plain(page.last().fields), { tags: ['news', 'lisp'] });
+});
+
+test('the add control posts the entry\'s text as a list edit, then refreshes', async (t) => {
+  const page = await openPage({ views: { frame: 'tags' } });
+  t.after(page.close);
+  page.$('[data-seed-list-entry]').value = 'rust';
+  page.$('[data-seed-list-op="extend"]').click();
+  await page.settle();
+  assert.strictEqual(page.last().action, null);
+  assert.deepStrictEqual(plain(page.last().list), { field: 'tags', op: 'extend', item: 'rust' });
+  assert.strictEqual(page.triggers.length, 1);
+  assert.strictEqual(page.triggers[0].event, 'refresh');
+});
+
+test('a remove control posts its item\'s index as a list edit, then refreshes', async (t) => {
+  const page = await openPage({ views: { frame: 'tags' } });
+  t.after(page.close);
+  page.d.querySelectorAll('[data-seed-list-op="reduce"]')[1].click();
+  await page.settle();
+  assert.strictEqual(page.last().action, null);
+  assert.deepStrictEqual(plain(page.last().list), { field: 'tags', op: 'reduce', index: 1 });
+  assert.strictEqual(page.triggers.length, 1);
+});
+
+test('Enter in a list field\'s entry adds its text', async (t) => {
+  const page = await openPage({ views: { frame: 'tags' } });
+  t.after(page.close);
+  const entry = page.$('[data-seed-list-entry]');
+  entry.value = 'rust';
+  entry.dispatchEvent(new page.w.KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+  await page.settle();
+  assert.deepStrictEqual(plain(page.last().list), { field: 'tags', op: 'extend', item: 'rust' });
+});
+
+test('a list edit rejected by the branch is reported, and refreshes nothing', async (t) => {
+  const page = await openPage({ views: { frame: 'tags' },
+                                reply: body => (body.list ? { error: 'rejected' } : { ok: true }) });
+  t.after(page.close);
+  page.$('[data-seed-list-op="reduce"]').click();
+  await page.settle();
+  assert.ok(page.errors.some(e => /rejected/.test(e)));
+  assert.strictEqual(page.triggers.length, 0);
+});
+
+test('typing in a list field\'s entry sends no draft', async (t) => {
+  const page = await openPage({ views: { frame: 'tags' } });
+  t.after(page.close);
+  const entry = page.$('[data-seed-list-entry]');
+  entry.value = 'rust';
+  entry.dispatchEvent(new page.w.Event('change', { bubbles: true }));
+  await page.settle();
+  assert.strictEqual(page.envelopes().length, 0);
+});
+
+test('a list field the server holds the focus on has its entry focused after a swap', async (t) => {
+  const page = await openPage({ views: { frame: 'focusedTags' } });
+  t.after(page.close);
+  page.d.body.dispatchEvent(new page.w.Event('htmx:afterSettle', { bubbles: true }));
+  assert.ok(page.d.activeElement.hasAttribute('data-seed-list-entry'));
+  const items = [...page.d.querySelectorAll('[data-seed-item]')].map(i => i.dataset.seedItem);
+  assert.deepStrictEqual(items, ['news', 'lisp', 'rust']);
+});
+
+test('an edit from inside a list field reports the list field as the focus', async (t) => {
+  const page = await openPage({ views: { frame: 'tags' } });
+  t.after(page.close);
+  const entry = page.$('[data-seed-list-entry]');
+  entry.focus();
+  entry.value = 'rust';
+  page.$('[data-seed-list-op="extend"]').click();
+  await page.settle();
+  assert.strictEqual(page.last().focus, 'tags');
 });

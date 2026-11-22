@@ -54,8 +54,14 @@ function seedPost(element, context, envelope, handler) {
     });
 };
 function seedFieldValue(element) {
-    var data = element['_x_dataStack'] && Alpine.$data(element);
-    return data && data.editor ? data.editor.value() : element.value;
+    if (element.dataset.seedList) {
+        return Array.from(element.querySelectorAll('[data-seed-item]')).map(function (item) {
+            return item.dataset.seedItem;
+        });
+    } else {
+        var data = element['_x_dataStack'] && Alpine.$data(element);
+        return data && data.editor ? data.editor.value() : element.value;
+    };
 };
 function seedGather(control, collection) {
     var root = seedViewRoot(control) || document;
@@ -144,6 +150,29 @@ function seedActivate(control) {
         });
     };
 };
+function seedEditList(control) {
+    var field = control.closest('[data-seed-field]');
+    var context = field && seedContext(field);
+    if (!context) {
+        __PS_MV_REG = [];
+        return console.error('Seed: no list field or branch context for', control);
+    } else {
+        var op = control.dataset.seedListOp;
+        var envelope = seedMakeEnvelope(context, null, null, null, null, null);
+        envelope.list = { field : field.dataset.seedField, op : op };
+        if (op === 'extend') {
+            var entry = field.querySelector('[data-seed-list-entry]');
+            envelope.list.item = entry ? entry.value : '';
+        } else {
+            envelope.list.index = parseInt(control.dataset.seedListIndex, 10);
+        };
+        __PS_MV_REG = [];
+        return seedPost(control, context, envelope, function (data) {
+            __PS_MV_REG = [];
+            return data && data.error ? console.error('Seed:', data.error) : seedRefresh(control, data);
+        });
+    };
+};
 function seedSendDraft(field) {
     var context = seedContext(field);
     if (context) {
@@ -157,26 +186,42 @@ function seedSendDraft(field) {
     };
 };
 document.addEventListener('click', function (event) {
-    var control = event.target.closest && event.target.closest('[data-action]');
-    if (control && !control.dataset.seedField) {
-        event.preventDefault();
-        __PS_MV_REG = [];
-        return seedActivate(control);
+    if (event.target.closest) {
+        var listOp = event.target.closest('[data-seed-list-op]');
+        var control = event.target.closest('[data-action]');
+        if (listOp) {
+            event.preventDefault();
+            __PS_MV_REG = [];
+            return seedEditList(listOp);
+        } else if (control && !control.dataset.seedField) {
+            event.preventDefault();
+            __PS_MV_REG = [];
+            return seedActivate(control);
+        };
     };
 });
 document.addEventListener('keydown', function (event) {
-    if ('Enter' === event.key && event.target.matches && event.target.matches('input[data-seed-submits]')) {
-        event.preventDefault();
-        __PS_MV_REG = [];
-        return seedActivate(event.target);
+    if ('Enter' === event.key && event.target.matches) {
+        if (event.target.matches('input[data-seed-submits]')) {
+            event.preventDefault();
+            __PS_MV_REG = [];
+            return seedActivate(event.target);
+        } else if (event.target.matches('[data-seed-list-entry]')) {
+            event.preventDefault();
+            var add = event.target.closest('[data-seed-field]').querySelector('[data-seed-list-op=\"extend\"]');
+            __PS_MV_REG = [];
+            return add ? seedEditList(add) : null;
+        };
     };
 });
 document.addEventListener('change', function (event) {
+    var field = event.target.closest && !event.target.matches('[data-seed-list-entry]') && event.target.closest('[data-seed-field]');
     __PS_MV_REG = [];
-    return event.target.dataset && event.target.dataset.seedField ? seedSendDraft(event.target) : null;
+    return field ? seedSendDraft(field) : null;
 });
 document.addEventListener('htmx:afterSettle', function (event) {
-    var field = document.querySelector('[data-seed-focus]');
+    var marked = document.querySelector('[data-seed-focus]');
+    var field = marked && (marked.querySelector('[data-seed-list-entry]') || marked);
     return field && field !== document.activeElement ? field.focus() : null;
 });
 function seedParams(element) {

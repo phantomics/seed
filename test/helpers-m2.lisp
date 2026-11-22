@@ -21,6 +21,8 @@
 (def-suite m2-collections :in modulate2 :description "Collections: grammar, membership, rendering")
 (def-suite m2-envelope   :in modulate2 :description "The envelope adapter: submissions, drafts and focus")
 (def-suite m2-validation :in modulate2 :description "Validating submissions; reporting and rendering errors")
+(def-suite m2-labels     :in modulate2 :description "Labels declared beside names, and rendered with their fields")
+(def-suite m2-lists      :in modulate2 :description "List fields: rendering, values, and edits applied to drafts")
 
 ;;; -----------------------------------------------------------------------
 ;;; Helpers
@@ -109,9 +111,11 @@
           (setf (gethash (list system key) store) (first value))
           (gethash (list system key) store)))))
 
-(defun envelope (&rest keys &key action args target collection fields drafts focus)
+(defun envelope (&rest keys &key action args target collection fields drafts focus
+                                 ((:list list-edit)))
   "The JSON text of an envelope, as the client's dispatcher posts it.  ARGS,
-   FIELDS and DRAFTS are alists of (name . value)."
+   FIELDS and DRAFTS are alists of (name . value), a list value written as a
+   vector; LIST, when given, is an alist for the envelope's list element."
   (declare (ignore keys))
   (flet ((object (alist)
            (let ((table (make-hash-table :test #'equal)))
@@ -127,7 +131,16 @@
             (gethash "drafts" table)     (object drafts)
             (gethash "focus" table)      (nullable focus)
             (gethash "state" table)      (object nil))
+      (when list-edit
+        (setf (gethash "list" table) (object list-edit)))
       (com.inuoe.jzon:stringify table))))
+
+(defun label-of (tree element)
+  "The text of the element of TREE that labels ELEMENT through its
+   aria-labelledby, or NIL."
+  (let* ((id (tree-attr element :aria-labelledby))
+         (label (and id (find-tree tree (lambda (n) (equal id (tree-attr n :id)))))))
+    (and label (tree-text label))))
 
 ;;; -----------------------------------------------------------------------
 ;;; Test runners

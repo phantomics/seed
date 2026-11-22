@@ -441,15 +441,16 @@
       ;; New grammar: delegate to *dx-foreign* at runtime.
       ;; Specs is a keyword plist like (:as :workspace :by :provision-text :name :main).
       ;; Structured sub-forms like (:layout ...) must be quoted so they don't
-      ;; get evaluated as function calls.  The value after :name or :record
-      ;; identifies the node and may be computed, so it is evaluated.
+      ;; get evaluated as function calls.  The values after :name and :record
+      ;; identify the node, and the value after :label is the text people see
+      ;; for it; any of them may be computed, so they are evaluated.
       (let ((children-form (if (not (second form))
                                (first form) (cons 'list form)))
             (quoted-specs (loop :for spec :in specs
                                 :for previous := nil :then current
                                 :for current := spec
                                 :collect (if (and (consp spec)
-                                                  (not (member previous '(:name :record))))
+                                                  (not (member previous '(:name :record :label))))
                                              `(quote ,spec)
                                              spec))))
         `(if *dx-foreign*

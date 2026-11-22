@@ -195,6 +195,12 @@
            :initform nil
            :initarg  :name
            :documentation "Identifying name for reference and state attachment.")
+   (%label :accessor mfn-label
+           :initform nil
+           :initarg  :label
+           :documentation "The text people see for the node, as :name is the program's
+                          (SEED-DRAFT-classiccms-D23).  A field without one is labelled
+                          with its name.")
    (%path  :accessor mfn-path
            :initform nil
            :initarg  :path
@@ -311,8 +317,9 @@
         (as-val  (extract-axis raw-metadata :as))
         (by-val  (extract-axis raw-metadata :by))
         (name    (extract-axis raw-metadata :name))
-        (record  (extract-axis raw-metadata :record)))
-    (list :is is-val :as as-val :by by-val :name name :record record)))
+        (record  (extract-axis raw-metadata :record))
+        (label   (extract-axis raw-metadata :label)))
+    (list :is is-val :as as-val :by by-val :name name :record record :label label)))
 
 (defun parse-as-spec (as-spec)
   "Separate an :as spec into its components. An :as spec mixes flat role
@@ -418,6 +425,7 @@
               (by-raw   (getf parsed :by))
               (name     (getf parsed :name))
               (record   (getf parsed :record))
+              (label    (getf parsed :label))
               (resolved-is (resolve-is value is-spec)))
          (multiple-value-bind (as-roles layout member) (parse-as-spec as-raw)
            (multiple-value-bind (modalities valence adapting submits) (parse-by-spec by-raw)
@@ -444,6 +452,7 @@
                                     :by resolved-by
                                     :name name
                                     :record record
+                                    :label label
                                     :member member
                                     :submits submits
                                     :path (reverse path)
@@ -458,6 +467,7 @@
                                   :by resolved-by
                                   :name name
                                   :record record
+                                  :label label
                                   :member member
                                   :submits submits
                                   :adapting adapting
@@ -574,9 +584,10 @@
   nil)
 
 (defun apply-extending-default (medium node)
-  "Tier-1 :extending — STUB. The sequence may gain items; an 'add item'
-   control should be injected into the sequence's own header. Not yet
-   implemented."
+  "Tier-1 :extending for a sequence that is not a field — STUB.  An 'add
+   item' action for the branch should be injected into the sequence's own
+   header; not yet implemented.  A list field's entry and add control are
+   rendered with it (SEED-DRAFT-classiccms-D22)."
   (declare (ignore medium node))
   ;; TODO: inject an add-item control into NODE's own %controls.
   nil)
@@ -593,9 +604,11 @@
   nil)
 
 (defmethod apply-modality-defaults ((medium seed.modulate::uim-web) (node mfn-sequence))
-  "Inject sequence-level default affordances unless the node is :bare."
+  "Inject sequence-level default affordances unless the node is :bare.  A
+   list field's controls edit its draft, not the branch's records, and are
+   rendered with it, so it gets none here."
   (let ((by (mfn-by node)))
-    (unless (member :bare by)
+    (unless (or (member :bare by) (list-field-p node))
       (when (member :reducing by)  (apply-reducing-default medium node))
       (when (member :sorting by)   (apply-sorting-default medium node))
       (when (member :extending by) (apply-extending-default medium node)))))
@@ -631,8 +644,20 @@
   "Modalities whose node, when named, is a field with a value to submit.
    Named nodes of the provisioning modalities are fields too.")
 
+(defparameter +list-modalities+ '(:extending :reducing)
+  "Modalities whose sequence, when named, is a list field: a field whose value
+   is the list of its items' values (SEED-DRAFT-classiccms-D22).")
+
 (defun collection-node-p (node)
   (and (typep node 'manifestation) (member :collecting (mfn-by node))))
+
+(defun list-field-p (node)
+  "A named sequence that can gain or lose items: a list field."
+  (and (typep node 'mfn-sequence)
+       (mfn-name node)
+       (not (collection-node-p node))
+       (intersection +list-modalities+ (mfn-by node))
+       t))
 
 (defun field-node-p (node)
   "A named node whose modality enters a value: a field."
@@ -640,7 +665,8 @@
        (mfn-name node)
        (not (collection-node-p node))
        (or (intersection +field-modalities+ (mfn-by node))
-           (provisioning-modality (mfn-by node)))))
+           (provisioning-modality (mfn-by node))
+           (list-field-p node))))
 
 (defun resolve-membership (root)
   "Resolve the collections of the view rooted at ROOT: set each field's
@@ -897,6 +923,7 @@
                                ,@(unless sys-branch
                                    (list :data-content (or (field-draft-value m)
                                                            (if (stringp value) value ""))))
+                               ,@(and (mfn-label m) (list :aria-label (mfn-label m)))
                                ,@(field-attributes m)
                                ,@(error-attributes m))))
            (if (error-message m)
@@ -1004,6 +1031,27 @@
 (defun field-error-id (m)
   (format nil "seed-error-~a" (lisp->camel-case (mfn-name m))))
 
+(defun field-label-id (m)
+  "The id of the element labelling the named node M, or NIL when M has no
+   name to make it from."
+  (and (mfn-name m) (format nil "seed-label-~a" (lisp->camel-case (mfn-name m)))))
+
+(defun field-label (m)
+  "The label of M (SEED-DRAFT-classiccms-D23): its own, or else its name."
+  (or (mfn-label m)
+      (and (mfn-name m) (lisp->camel-case (mfn-name m)))
+      ""))
+
+(defun label-element (m)
+  "The element holding M's label, with the id its field refers to."
+  (let ((id (field-label-id m)))
+    `(:label ,@(and id (list :id id)) (:span ,(field-label m)))))
+
+(defun labelled-by (m)
+  "The attributes associating the field M with its label."
+  (let ((id (field-label-id m)))
+    (and id (list :aria-labelledby id))))
+
 (defun field-error-messages (m)
   (and (mfn-collections m) (field-errors (mfn-name m) (mfn-field-record m))))
 
@@ -1091,10 +1139,11 @@
                                        (if value (princ-to-string value) "")))
                     (field-name (or (and (mfn-name m) (lisp->camel-case (mfn-name m))) "")))
                 `(:div :class "mfn-atom entering"
-                       (:label (:span ,field-name))
+                       ,(label-element m)
                        (:input :class "input" :type "text"
                                :value ,display-value
                                :name ,field-name
+                               ,@(labelled-by m)
                                ,@(field-attributes m)
                                ,@(error-attributes m))
                        ,@(error-message m))))
@@ -1107,9 +1156,10 @@
                 (when (and options (listp (first options)))
                   (setf options (first options)))
                 `(:div :class "mfn-atom choosing"
-                       (:label (:span ,field-name))
+                       ,(label-element m)
                        (:span :class "select"
                               (:select :name ,field-name
+                                       ,@(labelled-by m)
                                        ,@(field-attributes m)
                                        ,@(error-attributes m)
                                        ,@(loop :for opt :in options
@@ -1137,7 +1187,12 @@
                                          (t (princ-to-string value)))))
                 `(:span :class ,(format nil "mfn-atom observing~@[ ~a~]"
                                         (when as (string-downcase (princ-to-string (first as)))))
-                        ,display-value)))
+                        ;; A labelled value is shown beside its label.
+                        ,@(if (mfn-label m)
+                              `((:span :class "mfn-label" ,(mfn-label m))
+                                " "
+                                (:span :class "mfn-value" ,display-value))
+                              (list display-value)))))
 
              (otherwise
               `(:span :class "mfn-atom"
@@ -1159,6 +1214,50 @@
                         (or (locate-item layout ix total rendered) rendered)
                         rendered)))))
 
+(defun list-field-items (m)
+  "The values of the list field M's items: its draft's, if it has one, even
+   an empty one; else its members'."
+  (multiple-value-bind (draft found) (field-draft-value m)
+    (if found draft (mapcar #'item-value (mfn-members m)))))
+
+(defun generate-list-field (medium m)
+  "Generate HTML for the list field M (SEED-DRAFT-classiccms-D22): a group
+   labelled by its label, carrying its field attributes, holding its items
+   from its draft or its members — each with a remove control if it is
+   :reducing — and, if it is :extending, an entry and an add control.  The
+   controls name list edits, not actions; the entry is not a field."
+  (declare (ignore medium))
+  (let ((by (mfn-by m))
+        (label (field-label m)))
+    `(:div :class ,(format nil "mfn-list-field~{ ~(~a~)~}"
+                           (remove-if-not (lambda (k) (member k by)) +list-modalities+))
+           :role "group"
+           ,@(labelled-by m)
+           :data-seed-list "true"
+           ,@(field-attributes m)
+           ,@(error-attributes m)
+           (:span :class "mfn-label" :id ,(field-label-id m) ,label)
+           (:ul :class "mfn-list-items"
+                ,@(loop :for item :in (list-field-items m)
+                        :for index :from 0
+                        :collect `(:li :class "mfn-list-item" :data-seed-item ,item
+                                       (:span ,item)
+                                       ,@(when (member :reducing by)
+                                           `((:button :type "button"
+                                                      :class "button mfn-control remove"
+                                                      :data-seed-list-op "reduce"
+                                                      :data-seed-list-index ,(princ-to-string index)
+                                                      :aria-label ,(format nil "Remove ~a" item)
+                                                      "×"))))))
+           ,@(when (member :extending by)
+               `((:span :class "mfn-list-entry"
+                        (:input :class "input" :type "text" :data-seed-list-entry "true"
+                                :aria-label ,(format nil "New item for ~a" label))
+                        (:button :type "button" :class "button mfn-control add"
+                                 :data-seed-list-op "extend"
+                                 "Add"))))
+           ,@(error-message m))))
+
 (defmethod generate ((medium seed.modulate::uim-web) (m mfn-sequence))
   "Generate HTML for a sequence manifestation. Items carrying their own
    injected controls render those in their own headers; the sequence itself
@@ -1166,6 +1265,8 @@
    header members). When a layout directive is present, items are positioned
    via CSS grid within each body group (or the whole member list if no
    valence)."
+  (when (list-field-p m)
+    (return-from generate (generate-list-field medium m)))
   (let* ((by (mfn-by m))
          (valence (mfn-valence m))
          (layout  (and (typep m 'mfn-sequence) (mfn-layout m)))
@@ -1271,11 +1372,11 @@
      (:as :workspace (:layout :horizontal :even) :by :provision-text :name :main)
    Returns a plist of (:is ... :as-raw ... :by-raw ... :name ...) where the
    -raw values are lists ready for parse-as-spec / parse-by-spec."
-  (let ((is) (as-parts) (by-parts) (name) (record) (current-axis nil))
+  (let ((is) (as-parts) (by-parts) (name) (record) (label) (current-axis nil))
     (dolist (item spec-list)
       (cond
         ;; An axis keyword, or an identity keyword: switch the current axis.
-        ((member item '(:is :as :by :name :record))
+        ((member item '(:is :as :by :name :record :label))
          (setf current-axis item))
         ;; A value — an atom or a structured sub-form: assign or append it to
         ;; the current axis.
@@ -1285,9 +1386,10 @@
            (:by     (push item by-parts))
            (:is     (push item is))
            (:name   (setf name item))
-           (:record (setf record item))))))
+           (:record (setf record item))
+           (:label  (setf label item))))))
     (list :is (nreverse is) :as-raw (nreverse as-parts)
-          :by-raw (nreverse by-parts) :name name :record record)))
+          :by-raw (nreverse by-parts) :name name :record record :label label)))
 
 (defun construct (spec-plist children)
   "Build a manifestation from a dx-style spec list and child values.
@@ -1307,12 +1409,16 @@
          (by-raw  (getf parsed :by-raw))
          (name    (getf parsed :name))
          (record  (getf parsed :record))
+         (label   (getf parsed :label))
          ;; A single manifestation child is a sequence of one, not a value.
          (children (if (typep children 'manifestation) (list children) children)))
     (multiple-value-bind (as-roles layout member) (parse-as-spec as-raw)
       (multiple-value-bind (modalities valence adapting submits) (parse-by-spec by-raw)
         (let ((resolved-by (or modalities (list :observing))))
-          (if (and children (listp children))
+          ;; A sequence that can gain or lose items is one even while it has
+          ;; none, as an empty list field is.
+          (if (or (and children (listp children))
+                  (and (null children) (intersection +list-modalities+ resolved-by)))
               ;; Sequence: each child is a member.
               (make-instance 'mfn-sequence
                              :value children
@@ -1321,6 +1427,7 @@
                              :by resolved-by
                              :name name
                              :record record
+                             :label label
                              :member member
                              :submits submits
                              :adapting adapting
@@ -1336,6 +1443,7 @@
                              :by resolved-by
                              :name name
                              :record record
+                             :label label
                              :member member
                              :submits submits
                              :adapting adapting)))))))
@@ -1359,8 +1467,10 @@
 ;;; reads it: it loads the branch's reported state — its drafts and focus
 ;;; (SEED-D34) — from the session into *REPORTED-STATE*, for the rest of the
 ;;; branch's call; stores the drafts and focus an envelope reports, accepting
-;;; drafts only for fields the view declares; answers a request that only
-;;; sends drafts itself; and passes a submission to the branch as a plist,
+;;; drafts only for fields the view declares; applies an edit of a list
+;;; field to its draft (SEED-DRAFT-classiccms-D22); answers a request that
+;;; only sends drafts or edits a list itself; and passes a submission to the
+;;; branch as a plist,
 ;;; with only the declared fields of the submitted collection.  The fields
 ;;; the view declares are those of the forms the branch's VIEW-FN returns,
 ;;; the same forms it renders (SEED-D28).
@@ -1374,8 +1484,11 @@
   (error 'envelope-rejected :message (apply #'format nil control arguments)))
 
 (defun json-value (value)
-  "VALUE as parsed from JSON, with null as NIL."
-  (if (eq value 'null) nil value))
+  "VALUE as parsed from JSON, with null as NIL and an array as a list."
+  (cond ((eq value 'null) nil)
+        ((and (vectorp value) (not (stringp value)))
+         (map 'list #'json-value value))
+        (t value)))
 
 (defun json-alist (table)
   "The entries of a parsed JSON object TABLE as an alist of (name . value)."
@@ -1401,23 +1514,39 @@
   "The descriptor among FIELDS of the field whose camel-cased name is NAME."
   (find name fields :key (lambda (f) (lisp->camel-case (getf f :name))) :test #'string=))
 
+(defun item-value (item)
+  "The value of a list field's ITEM, as a string."
+  (let ((value (if (typep item 'manifestation) (mfn-value item) item)))
+    (if (stringp value) value (princ-to-string value))))
+
 (defun rendered-value (field)
-  "The value FIELD's descriptor renders with, as a string, or NIL when it is
-   loaded separately, as server-fetched editor content is."
+  "The value FIELD's descriptor renders with: a string, the list of a list
+   field's items, or NIL when it is loaded separately, as server-fetched
+   editor content is."
   (let ((node (getf field :node)))
-    (and (typep node 'mfn-atom)
-         (let ((value (mfn-value node)))
-           (if value (princ-to-string value) "")))))
+    (cond ((list-field-p node) (mapcar #'item-value (mfn-members node)))
+          ((typep node 'mfn-atom)
+           (let ((value (mfn-value node)))
+             (if value (princ-to-string value) ""))))))
+
+(defun checked-value (field value)
+  "VALUE, reported for FIELD; reject one a list field cannot hold."
+  (when (and (list-field-p (getf field :node))
+             (not (and (listp value) (every #'stringp value))))
+    (reject-envelope "a value for the list field ~s that is not a list of strings"
+                     (getf field :name)))
+  value)
 
 (defun merge-drafts (drafts fields reported)
   "DRAFTS with the REPORTED drafts, an alist of (camel-name . value), merged
    in: each replaces the draft of its field for its record, and a value equal
    to the one the field renders with removes it.  Reject a draft for a field
-   FIELDS does not declare."
+   FIELDS does not declare, or a value its field cannot hold."
   (dolist (entry reported drafts)
     (destructuring-bind (name . value) entry
       (let ((field (or (declared-field fields name)
                        (reject-envelope "a draft for ~s, which the view does not declare" name))))
+        (checked-value field value)
         (setf drafts (remove-if (lambda (d) (and (eq (getf field :name) (getf d :field))
                                                  (equal (getf field :record) (getf d :record))))
                                 drafts))
@@ -1441,7 +1570,51 @@
         :for field := (declared-field fields name)
         :unless (and field collection (member collection (getf field :collections)))
           :do (reject-envelope "the field ~s, which is not in the submitted collection" name)
-        :append (list (getf field :name) value)))
+        :append (list (getf field :name) (checked-value field value))))
+
+(defun list-draft (drafts field)
+  "The value of FIELD's draft among DRAFTS, or else the value it renders
+   with."
+  (let ((draft (find-if (lambda (d) (and (eq (getf field :name) (getf d :field))
+                                         (equal (getf field :record) (getf d :record))))
+                        drafts)))
+    (if draft (getf draft :value) (rendered-value field))))
+
+(defun apply-list-edit (drafts fields edit)
+  "DRAFTS with EDIT, an envelope's list element, applied to the draft of the
+   list field it names (SEED-DRAFT-classiccms-D22): extend adds its item,
+   trimmed, unless it is blank or already in the list; reduce removes the
+   item at its index.  Reject an edit naming no declared list field, an edit
+   the field does not allow, or an item or index out of place."
+  (let* ((name (json-value (gethash "field" edit)))
+         (field (or (and (stringp name) (declared-field fields name))
+                    (reject-envelope "a list edit of ~s, which the view does not declare" name)))
+         (node (getf field :node))
+         (op (json-value (gethash "op" edit))))
+    (unless (list-field-p node)
+      (reject-envelope "a list edit of ~s, which is not a list field" name))
+    (flet ((allowed (modality)
+             (unless (member modality (mfn-by node))
+               (reject-envelope "a list edit of ~s, which is not ~(~s~)" name modality))))
+      (let* ((items (list-draft drafts field))
+             (edited
+               (cond ((equal op "extend")
+                      (allowed :extending)
+                      (let ((item (json-value (gethash "item" edit))))
+                        (unless (stringp item)
+                          (reject-envelope "an item for ~s that is not a string" name))
+                        (let ((item (string-trim '(#\Space #\Tab #\Newline #\Return) item)))
+                          (if (or (zerop (length item)) (member item items :test #'string=))
+                              items
+                              (append items (list item))))))
+                     ((equal op "reduce")
+                      (allowed :reducing)
+                      (let ((index (json-value (gethash "index" edit))))
+                        (unless (and (integerp index) (< -1 index (length items)))
+                          (reject-envelope "no item ~s in ~s" index name))
+                        (append (subseq items 0 index) (nthcdr (1+ index) items))))
+                     (t (reject-envelope "the list edit ~s, which is not extend or reduce" op)))))
+        (merge-drafts drafts fields (list (cons name edited)))))))
 
 (defun envelope-args (table)
   "The arguments of an envelope as a plist, keeping only names the image
@@ -1460,10 +1633,11 @@
         (funcall session system :seed-reported all)))))
 
 (defun receive-envelope (envelope state view-fn)
-  "Store the drafts and focus ENVELOPE reports, then return what the branch
-   receives: for a request that only sends drafts, a reply that ends the
-   pipeline; for any other, a plist of its action, arguments, target,
-   collection and fields.  Nothing is stored if any part is rejected."
+  "Store the drafts and focus ENVELOPE reports, and apply its edit of a list
+   field, then return what the branch receives: for a request that names no
+   action, a reply that ends the pipeline; for any other, a plist of its
+   action, arguments, target, collection and fields.  Nothing is stored if
+   any part is rejected."
   (let* ((fields (view-fields (funcall view-fn state)))
          (action (json-value (gethash "action" envelope)))
          (collection-name (json-value (gethash "collection" envelope)))
@@ -1475,7 +1649,11 @@
          ;; clears them when the submission succeeds.
          (drafts (merge-drafts (merge-drafts (getf seed.generate:*reported-state* :drafts)
                                              fields (json-alist (gethash "drafts" envelope)))
-                               fields submitted-alist)))
+                               fields submitted-alist))
+         (list-edit (gethash "list" envelope))
+         (drafts (if (hash-table-p list-edit)
+                     (apply-list-edit drafts fields list-edit)
+                     drafts)))
     (setf (getf seed.generate:*reported-state* :drafts) drafts
           (getf seed.generate:*reported-state* :focus) (json-value (gethash "focus" envelope)))
     (save-reported-state)
@@ -1512,12 +1690,13 @@
 
 (defun field-draft (field record)
   "The draft of FIELD for RECORD that the running branch's client reports,
-   or NIL.  A widget that loads its own value, such as the editor through a
-   branch's text protocol, uses it (SEED-D34)."
+   or NIL, and as a second value whether there is one, since a list field's
+   draft may be empty.  A widget that loads its own value, such as the
+   editor through a branch's text protocol, uses it (SEED-D34)."
   (let ((draft (find-if (lambda (d) (and (eq field (getf d :field))
                                          (equal record (getf d :record))))
                         (getf seed.generate:*reported-state* :drafts))))
-    (and draft (getf draft :value))))
+    (values (and draft (getf draft :value)) (and draft t))))
 
 (defun reported-focus ()
   "The navigation key of the element the running branch's client reports as
