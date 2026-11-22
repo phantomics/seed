@@ -46,7 +46,8 @@ step 1 (the modulate2 test suite and the `construct` fix). Later steps are
 recorded in Update sections as they land: step 2 (working controls),
 step 3 (collections), the client test harness, step 4 (the create view)
 step 5 (the article list) and step 6 (the edit view) in the updates of
-2026-11-20.
+2026-11-20; and step 7, the metadata panel, in parts from the update of
+2026-11-22 on.
 
 
 ## Problem
@@ -1387,11 +1388,161 @@ Table: Files changed in step 6, at `39a5aa9`.
 | `test/helpers-cms.lisp` | Modified | The `cms-edit` suite and its helpers |
 
 
+## Update 2026-11-22 — Step 7a: labels and list fields
+
+Landed at `874f700`, after the Plan's revision of 2026-11-21 detailed step
+7 in three parts. This first part builds, in `modulate2` and the client,
+the two pieces the metadata panel needs that do not depend on Classic: a
+label declared beside a node's name (SEED-DRAFT-classiccms-D23) and list
+fields edited on the server as drafts (SEED-DRAFT-classiccms-D22). No
+branch uses either yet; the CMS's panel comes at 7c.
+
+### Labels
+
+A `dx` form or a stored `fx` form may carry `:label`, kept in the
+manifestation's `mfn-label` slot. `dx` evaluates the value after `:label`
+as it does those after `:name` and `:record`
+(`modulate/modulate.lisp:dx@874f700`). The web medium renders:
+
+- an `:entering` or `:choosing` field's label with the id
+  `seed-label-` and the field's name, and the input or select refers to it
+  through `aria-labelledby`. Before, the label was a `label` element
+  associated with nothing;
+- an `:observing` atom's label beside its value, in elements of the classes
+  `mfn-label` and `mfn-value`. An atom without one renders as before;
+- an editor's label as its `aria-label`.
+
+A field without a label is labelled with its name, as before
+(`modulate2/modulate2.lisp:field-label@874f700`).
+
+### List fields
+
+A named sequence whose BY includes `:extending` or `:reducing` is a list
+field (`modulate2/modulate2.lisp:list-field-p@874f700`). Such a sequence
+is built as a sequence even when it has no items, so that an empty list
+field is still one (`modulate2/modulate2.lisp:construct@874f700`). As a
+field, it belongs to the collections around it, and its items are not
+fields.
+
+It renders
+(`modulate2/modulate2.lisp:generate-list-field@874f700`) as a group with
+the role `group`, labelled by its label, carrying its field attributes and
+`data-seed-list`. Its items come from its draft when it has one, even an
+empty one, and otherwise from its members; each is a `data-seed-item`. A
+`:reducing` field gives each item a remove control carrying
+`data-seed-list-op="reduce"` and the item's index. An `:extending` field
+has an entry, marked `data-seed-list-entry` and not itself a field, and an
+add control carrying `data-seed-list-op="extend"`. None of these controls
+carries an action. The Tier-1 defaults no longer inject controls into a
+list field's members; a sequence that is not a field keeps the `:reducing`
+default's `:remove` action, and the `:extending` default is still a stub
+for such sequences.
+
+A list field's value is the list of its items' values:
+
+- **Arrays are read as lists.** The envelope adapter now reads every JSON
+  array as a list (`modulate2/modulate2.lisp:json-value@874f700`), in
+  fields, drafts and arguments alike.
+- **Values are checked.** A draft or submitted value for a list field that
+  is not a list of strings rejects the envelope
+  (`modulate2/modulate2.lisp:checked-value@874f700`).
+- **The rendered value is the list of items**, so a draft equal to it is
+  dropped, as for any field.
+- **`:required` means not empty,** with no change to validation, since an
+  empty list is blank.
+- **`field-draft` returns, as a second value, whether there is a draft,**
+  since a list field's draft may be the empty list.
+
+An envelope's `list` element is applied by
+`modulate2/modulate2.lisp:apply-list-edit@874f700`, after the envelope's
+drafts and submitted fields have been merged:
+
+- `extend` adds its item, trimmed, unless it is blank or already in the
+  list;
+- `reduce` removes the item at its index;
+- the edit applies to the field's draft, or else to the list it renders
+  with, and the result is kept as the field's draft;
+- a field that is not declared or is not a list field, an edit the field's
+  modalities do not allow, an item that is not a string, an index that is
+  not a whole number in range, or another edit rejects the envelope, and
+  nothing is stored.
+
+A request whose envelope names no action, as a list edit's does, ends the
+pipeline with `(:ok t)`, as a request that only sends drafts does.
+
+### The client
+
+In `platform/browser/pla.browser.maple/maple.lisp@874f700`:
+
+- **Gathering:** a list field's value is the values of its
+  `data-seed-item` elements, sent as an array.
+- **List edits:** a click on a control with `data-seed-list-op` posts an
+  envelope naming no action, whose `list` element names the field and the
+  edit: the entry's text for `extend`, the item's index for `reduce`. The
+  view is then refreshed, unless the reply is an error. Enter in an entry
+  adds its text.
+- **Drafts:** a `change` event sends the draft of the nearest enclosing
+  field, found with `closest`, except from a list field's entry, which is
+  not part of the field's value.
+- **Focus:** when the server holds the focus on a list field, its entry is
+  focused after a swap, so that items can be added one after another.
+
+The tracked `int.js` was regenerated. Binding a variable named `target` in
+the handlers made Parenscript rename it, which renumbered generated
+variables throughout the rest of the client; the handlers read
+`event.target` directly instead, so the build's diff is confined to the
+new code.
+
+### Verification
+
+Table: Test results at `874f700`.
+
+| Suite | Tests | Checks | Result |
+|---|---|---|---|
+| `seed.modulate2.test` | 151 (22 new) | 333 (65 new) | All pass |
+| `seed.client.test` | 3, running 24 jsdom tests (8 new) | 3 | All pass |
+| `seed.cms.test` | 22 | 63 | All pass |
+| `seed.generate.test` | 39 | 69 | All pass |
+
+The new `m2-labels` suite covers `:label` in `dx` and stored forms, labels
+associated with `:entering` and `:choosing` fields, the name as the
+default label, and labelled `:observing` atoms. The new `m2-lists` suite
+covers list fields as fields, empty and unnamed sequences, their
+rendering and modalities, edits applied to drafts, an emptied list,
+drafts per record, blank and duplicate items, edits with drafts, rejected
+edits, lists submitted and sent as drafts, values that are not lists of
+strings, and `:required`. The new jsdom tests cover gathering a list
+field, adding by the control and by Enter, removing, a rejected edit, the
+entry sending no draft, focus after a swap, and the focus reported from
+inside a list field.
+
+Run against three mutants — an empty draft treated as no draft, arrays not
+read as lists, and list values not checked — each failed the test meant
+for it.
+
+### Files
+
+Table: Files changed in step 7a, at `874f700`.
+
+| File | Status | Notes |
+|---|---|---|
+| `modulate2/modulate2.lisp` | Modified | `:label`; list fields, their rendering and their edits; arrays read as lists |
+| `modulate2/package.lisp` | Modified | `mfn-label` exported |
+| `modulate/modulate.lisp` | Modified | `dx` evaluates the value after `:label` |
+| `platform/browser/pla.browser.maple/maple.lisp` | Modified | Gathering list fields, list edits, drafts with `closest`, focus |
+| `portals/portal.demo1/ui-browser/build/int.js` | Modified | Regenerated |
+| `test/test-lists.lisp` | New | The `m2-labels` and `m2-lists` suites |
+| `test/helpers-m2.lisp` | Modified | The new suites; `envelope` takes a list element; `label-of` |
+| `test/seed.modulate2.test.asd` | Modified | `test-lists` added |
+| `test/client/client.test.js` | Modified | 8 new tests |
+| `test/helpers-client.lisp` | Modified | Views with a list field |
+
+
 ## Outstanding Work
 
-- Step 7 of SEED-0015, the metadata panel: to be detailed in a revision of
-  the Plan before it is built, as the Plan provides, now that steps 4–6
-  have shown the form in use. Then step 8.
+- Step 7 of SEED-0015, the metadata panel: 7b, the bridge, and 7c, the
+  panel in the CMS, as the Plan's revision of 2026-11-21 details them.
+  Then step 8.
 - Declare `@codemirror/lang-lisp` in the CodeMirror npm interface, so that
   `npm install` there does not prune it, and correct the trailing comma
   in `ui-browser/package.json`.

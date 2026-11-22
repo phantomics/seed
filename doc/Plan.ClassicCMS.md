@@ -1548,8 +1548,8 @@ Each step is recorded in a Log (SEED-0016) as it lands.
    The panel is a nested `:meta` collection with its own submitting
    control (SEED-D35). Detailed by the revision of 2026-11-21, in three
    parts, each committed and logged on its own:
-   - **7a — Labels and list fields,** in `modulate2` and the client, with
-     no Classic code. `:label` beside `:name`, associated with its field
+   - **7a — Labels and list fields,** done at `874f700`, in `modulate2`
+     and the client, with no Classic code. `:label` beside `:name`, associated with its field
      (SEED-DRAFT-classiccms-D23). List fields
      (SEED-DRAFT-classiccms-D22): their items, the `:reducing` default's
      remove controls and the `:extending` default's entry and add control;
