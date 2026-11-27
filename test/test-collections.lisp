@@ -649,6 +649,21 @@
                                     (tagged :input))
                          :aria-invalid)))))
 
+(def-test errors-replaced-by-an-enclosing-submission ()
+  "Errors reported for a collection replace those reported before on its
+   fields, including those of a nested collection's, whose fields its
+   submission carried; a nested collection's report leaves the enclosing
+   collection's other errors alone."
+  (in-cms ()
+    (adapt (make-session) '(:system "DEMO.ACCESS"))
+    (report-errors :meta (list (list :field :status :message "Pick a status.")) 3)
+    (report-errors :article (list (list :field :title :message "A title is needed.")) 3)
+    (is (null (field-errors :status 3)))
+    (report-errors :meta (list (list :field :status :message "Pick a status.")) 3)
+    (is (equal '("A title is needed.") (field-errors :title 3)))
+    (report-errors :article (list (list :field :status :message "Still no status.")) 3)
+    (is (equal '("Still no status.") (field-errors :status 3)))))
+
 (def-test errors-of-the-form-rendered-as-alert ()
   "An error of the whole form, such as a refused write, is rendered as an
    alert at the top of its collection."

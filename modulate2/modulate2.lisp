@@ -1746,12 +1746,19 @@
    the record it edits in the current view — replacing those reported
    before.  Each error is a plist (:field NAME :message MESSAGE), or
    (:message MESSAGE) for an error of the whole collection, such as a
-   refused write."
+   refused write.  The errors replace the collection's own, and those
+   reported before on its fields, nested collections' included, since its
+   submission carried them."
   (when seed.generate:*reported-state*
-    (let ((record (if record-p record (getf (first (collection-members collection)) :record))))
+    (let* ((members (collection-members collection))
+           (record (if record-p record (getf (first members) :record))))
       (setf (getf seed.generate:*reported-state* :errors)
-            (append (remove-if (lambda (e) (and (eq collection (getf e :collection))
-                                                (equal record (getf e :record))))
+            (append (remove-if (lambda (e)
+                                 (and (equal record (getf e :record))
+                                      (or (eq collection (getf e :collection))
+                                          (and (getf e :field)
+                                               (find (getf e :field) members
+                                                     :key (lambda (f) (getf f :name)))))))
                                (getf seed.generate:*reported-state* :errors))
                     (loop :for error :in errors
                           :collect (list :collection collection :record record

@@ -305,3 +305,187 @@
       (open-edit session 1)
       (is (getf (call-cms session "{\"text\":[\"Replaced\"]}") :error))
       (is (equal "Kept body" (classic.schema.alpha:body (test-article 1)))))))
+
+;;; =======================================================================
+;;; The metadata panel
+;;; =======================================================================
+
+(in-suite cms-meta)
+
+(defun field-element (tree name)
+  "The element of TREE carrying the field NAME."
+  (first (find-trees tree (lambda (n) (equal name (tree-attr n :data-seed-field))))))
+
+(defun categories-element (tree)
+  "The list field of TREE's metadata panel holding the categories."
+  (field-element tree "keywords"))
+
+(defun rendered-categories (tree)
+  "The categories TREE's metadata panel shows."
+  (mapcar (lambda (n) (tree-attr n :data-seed-item))
+          (find-trees (categories-element tree) (lambda (n) (tree-attr n :data-seed-item)))))
+
+(defun update-meta (session index categories)
+  "Submit the metadata panel of the article at INDEX with CATEGORIES."
+  (call-cms session (envelope :action "update-meta" :collection "meta"
+                              :args `(("index" . ,index))
+                              :fields `(("keywords" . ,(coerce categories 'vector))))))
+
+(defun edit-categories (session &rest edit)
+  "Edit the categories' list field, with EDIT as the envelope's list
+   element, as (op item-or-index)."
+  (destructuring-bind (op value) edit
+    (call-cms session (envelope :list `(("field" . "keywords") ("op" . ,op)
+                                        (,(if (equal op "extend") "item" "index") . ,value))))))
+
+(def-test edit-view-has-the-panel ()
+  "The edit view's article form holds the metadata panel: a nested :meta
+   collection with the categories as a list field labelled Categories, the
+   state, date and author observed, and an Update control submitting the
+   panel with the article's index."
+  (with-clean-blog
+    (write-test-article "Tagged" "Body" '("news" "lisp"))
+    (let ((session (make-session)))
+      (open-edit session 1)
+      (let* ((tree (edit-view-tree session))
+             (meta (first (find-trees tree (lambda (n) (equal "meta" (tree-attr n :data-seed-collection))))))
+             (categories (categories-element tree))
+             (update (first (find-trees tree (lambda (n) (equal "update-meta" (tree-attr n :data-action)))))))
+        (is (not (null meta)))
+        (is (equal "meta article" (tree-attr categories :data-seed-in)))
+        (is (equal '("news" "lisp") (rendered-categories tree)))
+        (is (search "Categories" (tree-text categories)))
+        (is (search "draft" (tree-text meta)))
+        (is (search (local-time:format-timestring nil (local-time:now)
+                                                  :format '((:year 4) #\- (:month 2) #\- (:day 2)))
+                    (tree-text meta)))
+        (is (search "Author" (tree-text meta)))
+        (is (null (field-element tree "currentState")))
+        (is (null (field-element tree "author")))
+        (is (equal "meta" (tree-attr update :data-seed-submits)))
+        (is (eql 1 (gethash "index" (com.inuoe.jzon:parse (tree-attr update :data-args)))))))))
+
+(def-test create-view-has-the-writable-panel ()
+  "The create view's panel holds only the categories, empty, and no Update
+   control: Create submits them with the rest."
+  (with-clean-blog
+    (let* ((tree (create-view-tree))
+           (meta (first (find-trees tree (lambda (n) (equal "meta" (tree-attr n :data-seed-collection)))))))
+      (is (not (null (categories-element tree))))
+      (is (null (rendered-categories tree)))
+      (is (null (search "Author" (tree-text meta))))
+      (is (null (find-trees tree (lambda (n) (equal "update-meta" (tree-attr n :data-action)))))))))
+
+(def-test categories-edited-as-drafts ()
+  "Adding and removing categories edits the panel's draft, which the view
+   renders after a refresh, without changing the article."
+  (with-clean-blog
+    (write-test-article "Tagged" "Body" '("news"))
+    (let ((session (make-session)))
+      (open-edit session 1)
+      (edit-categories session "extend" "lisp")
+      (edit-categories session "reduce" 0)
+      (is (search "data-seed-item=\"lisp\"" (rendered-view session)))
+      (is (null (search "data-seed-item=\"news\"" (rendered-view session))))
+      (is (equal '("news") (test-categories 1))))))
+
+(def-test update-meta-saves-the-categories-alone ()
+  "Update saves the panel's categories to the article and clears the
+   panel's drafts, leaving the title and its draft alone."
+  (with-clean-blog
+    (write-test-article "Tagged" "Body" '("news"))
+    (let ((session (make-session)))
+      (open-edit session 1)
+      (call-cms session (envelope :drafts '(("title" . "Unsaved title"))))
+      (edit-categories session "extend" "lisp")
+      (update-meta session 1 '("news" "lisp"))
+      (is (equal '("news" "lisp") (test-categories 1)))
+      (is (equal "Tagged" (classic.schema.alpha:headline (test-article 1))))
+      (is (equal '(:title) (mapcar (lambda (d) (getf d :field)) (session-drafts session))))
+      (is (null (session-errors session))))))
+
+(def-test update-meta-removes-a-category ()
+  "Update saves a list with a category removed, while one remains."
+  (with-clean-blog
+    (write-test-article "Tagged" "Body" '("news" "lisp"))
+    (let ((session (make-session)))
+      (open-edit session 1)
+      (update-meta session 1 '("lisp"))
+      (is (equal '("lisp") (test-categories 1))))))
+
+(def-test removing-the-last-category-refused ()
+  "Removing an article's last category, which Classic's edit-article cannot
+   do, is refused with an error on the categories, by Update and by Save,
+   and the article is unchanged."
+  (with-clean-blog
+    (write-test-article "Tagged" "Body" '("news"))
+    (let ((session (make-session)))
+      (open-edit session 1)
+      (update-meta session 1 '())
+      (is (equal '("news") (test-categories 1)))
+      (is (equal '(:keywords) (mapcar (lambda (e) (getf e :field)) (session-errors session))))
+      (call-cms session (envelope :action "save" :collection "article"
+                                  :args '(("index" . 1))
+                                  :fields `(("title" . "Retitled") ("body" . "Body")
+                                            ("keywords" . #()))))
+      (is (equal '("news") (test-categories 1)))
+      (is (equal "Tagged" (classic.schema.alpha:headline (test-article 1))))
+      (is (equal '(:keywords) (mapcar (lambda (e) (getf e :field)) (session-errors session)))))))
+
+(def-test empty-categories-of-an-article-without-any ()
+  "An article without categories can be updated and saved with none."
+  (with-clean-blog
+    (write-test-article "Untagged")
+    (let ((session (make-session)))
+      (open-edit session 1)
+      (update-meta session 1 '())
+      (is (null (session-errors session)))
+      (call-cms session (envelope :action "save" :collection "article"
+                                  :args '(("index" . 1))
+                                  :fields `(("title" . "Retitled") ("body" . "Body")
+                                            ("keywords" . #()))))
+      (is (null (session-errors session)))
+      (is (equal "Retitled" (classic.schema.alpha:headline (test-article 1)))))))
+
+(def-test save-saves-the-categories ()
+  "Save sends the categories with the other fields, and saves them all."
+  (with-clean-blog
+    (write-test-article "Tagged" "Body" '("news"))
+    (let ((session (make-session)))
+      (open-edit session 1)
+      (call-cms session (envelope :action "save" :collection "article"
+                                  :args '(("index" . 1))
+                                  :fields `(("title" . "Retitled") ("body" . "New body")
+                                            ("keywords" . #("news" "lisp")))))
+      (is (equal '("news" "lisp") (test-categories 1)))
+      (is (equal "Retitled" (classic.schema.alpha:headline (test-article 1))))
+      (is (null (session-drafts session))))))
+
+(def-test save-without-the-categories-keeps-them ()
+  "A save whose submission does not carry the categories leaves them as
+   they are."
+  (with-clean-blog
+    (write-test-article "Tagged" "Body" '("news"))
+    (let ((session (make-session)))
+      (open-edit session 1)
+      (save session 1 "Retitled" "Body")
+      (is (null (session-errors session)))
+      (is (equal '("news") (test-categories 1))))))
+
+(def-test create-writes-the-categories ()
+  "Create writes the categories with the article."
+  (with-clean-blog
+    (let ((session (make-session)))
+      (call-cms session (envelope :action "new"))
+      (call-cms session (envelope :action "create" :collection "article"
+                                  :fields `(("title" . "Tagged") ("body" . "Body")
+                                            ("keywords" . #("news")))))
+      (is (equal '("news") (test-categories 1))))))
+
+(def-test update-meta-of-a-missing-article-rejected ()
+  "An update whose index names no article is answered with an error."
+  (with-clean-blog
+    (write-test-article "Only")
+    (let ((session (make-session)))
+      (open-edit session 1)
+      (is (getf (update-meta session 9 '("news")) :error)))))

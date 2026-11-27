@@ -16,6 +16,7 @@
 (def-suite cms-actions :in cms :description "The branch's actions and the edit index")
 (def-suite cms-create  :in cms :description "Creating an article through the article form")
 (def-suite cms-edit    :in cms :description "Editing an article through the article form")
+(def-suite cms-meta    :in cms :description "The metadata panel: an article's categories and properties")
 
 ;;; -----------------------------------------------------------------------
 ;;; Fixtures
@@ -57,11 +58,12 @@
   "The CMS branch's drafts in SESSION."
   (getf (getf (session-value session :seed-reported) :cms) :drafts))
 
-(defun write-test-article (title &optional (text "Body"))
-  "Write an article to the test blog as its default account."
+(defun write-test-article (title &optional (text "Body") categories)
+  "Write an article, with CATEGORIES, to the test blog as its default
+   account."
   (classic.models.common:write-article demo.access:*blog*
                                        :account demo.access:*default-account*
-                                       :title title :text text))
+                                       :title title :text text :categories categories))
 
 (defun delete-test-article (index)
   "Delete the article at edit-article's INDEX, as the test blog's editor."
@@ -76,9 +78,10 @@
    string as /contact/ posts it, or a plist."
   (seed.branch.demo.access::grow :demo.access :cms session input))
 
-(defun envelope (&key action args collection fields drafts)
+(defun envelope (&key action args collection fields drafts ((:list list-edit)))
   "The JSON text of an envelope, as the client's dispatcher posts it.  ARGS,
-   FIELDS and DRAFTS are alists of (name . value)."
+   FIELDS and DRAFTS are alists of (name . value), a list value written as a
+   vector; LIST, when given, is an alist for the envelope's list element."
   (flet ((object (alist)
            (let ((table (make-hash-table :test #'equal)))
              (loop :for (k . v) :in alist :do (setf (gethash k table) v))
@@ -92,6 +95,8 @@
             (gethash "drafts" table)     (object drafts)
             (gethash "focus" table)      'null
             (gethash "state" table)      (object nil))
+      (when list-edit
+        (setf (gethash "list" table) (object list-edit)))
       (com.inuoe.jzon:stringify table))))
 
 (defun test-article (index)
@@ -105,6 +110,19 @@
 (defun edit-view-tree (session)
   "The CMS's edit view for SESSION, generated for the web."
   (view-tree (seed.branch.demo.access::cms-edit-view session)))
+
+(defun create-view-tree ()
+  "The CMS's create view, generated for the web."
+  (view-tree (seed.branch.demo.access::cms-create-view)))
+
+(defun rendered-view (session)
+  "The CMS's current view for SESSION, as the branch renders it for the
+   portal: HTML, with the session's drafts and errors."
+  (call-cms session '(:system "DEMO.ACCESS")))
+
+(defun test-categories (index)
+  "The categories of the test blog's article at edit-article's INDEX."
+  (classic.schema.alpha:keywords (test-article index)))
 
 (defun load-body (session)
   "The body the editor loads through the CMS's text protocol."

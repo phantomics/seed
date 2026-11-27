@@ -13,7 +13,10 @@ and a simple Classic CMS integration for blog article management."
   ;;
   ;; classic.models.common provides the blog preset and article management API.
   ;; It transitively loads classic, classic.schema.alpha, and classic.engine.ref.
-  :depends-on ("seed.modulate2" "classic.models.common")
+  ;;
+  ;; seed.bridge.classic generates the CMS's metadata panel from Classic's
+  ;; slot metadata and lenses.
+  :depends-on ("seed.modulate2" "classic.models.common" "seed.bridge.classic")
   :components ((:file "package")
                (:file "setup")
                (:file "sheet")))
