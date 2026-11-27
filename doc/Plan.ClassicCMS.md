@@ -1542,7 +1542,7 @@ Each step is recorded in a Log (SEED-0016) as it lands.
    article when there is one (SEED-D34); the `:save` action calling
    `edit-article` with title and text; `render-cms-edit`, its inline script
    and the text protocol's save path deleted.
-8. **Step 7 — The metadata panel** (Survey A3). Fields generated from
+8. **Step 7 — The metadata panel** (Survey A3). Done at `b25e85b`. Fields generated from
    Classic's slot metadata (CLASSIC-0007) through the Classic→fx bridge; the
    `:extending` and `:reducing` defaults finished for the category list.
    The panel is a nested `:meta` collection with its own submitting
@@ -1564,7 +1564,7 @@ Each step is recorded in a Log (SEED-0016) as it lands.
      found in a theme's lenses, or else the branch's; one field for each
      property, mapped as in "The metadata panel"; labels; an error for a
      property naming no slot. Tests in `seed.bridge.classic.test`.
-   - **7c — The panel in the CMS.** The CMS's `:metadata` lens; the nested
+   - **7c — The panel in the CMS,** done at `b25e85b`. The CMS's `:metadata` lens; the nested
      `:meta` collection in the article form, in both views — in the create
      view, with only its writable fields; the `:update-meta` action, in the
      closed set, saving the categories alone; Save and Create sending the
