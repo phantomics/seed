@@ -25,6 +25,12 @@ cites:
   - title:     "Exact: Essential eXpression Articulating Coherent Topology"
     locator:   "~/src/chat/Exact.md"
     external:  true
+  - title:     "Seed's React-era key UI: specify-key-ui and the base and APL key specs"
+    locator:   "~/src/lisp/seed-old/seed.ui-model.keys/ui-model.keys.lisp, seed.ui-spec.keys.base/keys.base.lisp and seed.ui-spec.keys.map-apl/keys.map-apl.lisp, at 1e31c79"
+    external:  true
+  - title:     "SpecOps's defcodetable and its code tables"
+    locator:   "~/src/lisp/specops/src/serial.lisp, mod/map/cp437/cp437.lisp and mod/map/ebcdic/ebcdic.lisp, at 6c44560"
+    external:  true
 decisions:
   - SEED-D25
   - SEED-D26
@@ -49,6 +55,9 @@ decisions:
   - SEED-DRAFT-classiccms-D21
   - SEED-DRAFT-classiccms-D22
   - SEED-DRAFT-classiccms-D23
+  - SEED-DRAFT-classiccms-D24
+  - SEED-DRAFT-classiccms-D25
+  - SEED-DRAFT-classiccms-D26
 open-questions:
   - SEED-O46
   - SEED-O47
@@ -60,6 +69,7 @@ open-questions:
   - SEED-O53
   - SEED-O54
   - SEED-O56
+  - SEED-DRAFT-classiccms-O11
 ---
 
 # The Classic CMS in the New Grammar: Development Plan
@@ -102,6 +112,16 @@ editable only the slots the branch can write
 edited on the server, as drafts (SEED-DRAFT-classiccms-D22), and a node's
 label is declared beside its name (SEED-DRAFT-classiccms-D23). Its records
 are Proposed.
+
+The revision of 2026-11-27, made after step 7 had landed, settles how the
+key bindings of step 8 are declared. They are tables, laid out as code
+charts, with one macro for each kind of table
+(SEED-DRAFT-classiccms-D24); they write keys in an abstract notation that
+each medium renders (SEED-DRAFT-classiccms-D25); and they are a Seed system
+of their own (SEED-DRAFT-classiccms-D26). Step 8 now begins with an Arch
+document on Seed's keymapping across media and modalities, which sets the
+tables' notation and takes up how keymaps reach text editors
+(SEED-DRAFT-classiccms-O11). Its records are Proposed.
 
 Code references are pinned to revision `7a82b07`, except those added by the
 revision of 2026-11-18, which are pinned to `f55f092`, those added by the
@@ -1030,6 +1050,108 @@ label is its name, as now.
   rejected: the text would not be associated with the field for assistive
   technology, and generated and hand-written fields would differ.
 
+### SEED-DRAFT-classiccms-D24 — Key bindings are tables, one macro for each kind
+
+**Status:** Proposed
+**Context:** SEED-D37 declares key bindings once in Lisp, and has each
+medium translate its raw input into a vocabulary of four directions and
+four triggers. Seed's React-era key UI declared its bindings with
+`specify-key-ui` (cited above):
+
+- **What worked:**
+  - sections for each kind of binding (discrete keys, navigational keys,
+    character keymaps), each holding a list for each mode;
+  - a navigational section laid out as a table, with a row for each prefix
+    and a column for each direction, over sets of aliases for the
+    directional keys;
+  - several keys for one action;
+  - an APL keymap that read like a keyboard chart.
+- **What did not:**
+  - the columns' meanings were implicit, set by position in the macro's
+    code;
+  - empty cells were filled with functions that did nothing;
+  - cells repeated an action that differed only in its direction;
+  - raw-key translation was mixed with the meaning of keys in a mode;
+  - cells held a browser library's options and Parenscript functions;
+  - the macros generated macros, so a keymap could not be read as data.
+
+SpecOps's `defcodetable` (cited above) lays out a code table as a labelled
+grid: a header row names the columns, each row is headed by its code, `_`
+marks an empty cell, and the macro expands to a lookup in both directions.
+**Decision:**
+
+- **Tables laid out as code charts.** Each declaration is a grid with a
+  header row naming its columns, rows headed by their keys or alias sets,
+  and `_` for an empty cell. Seed follows `defcodetable`'s convention with
+  macros of its own.
+- **One macro for each kind of table:**
+  - *Vocabulary tables* translate a medium's keys into SEED-D37's
+    vocabulary. The columns are the four directions and four triggers, and
+    each row is a set of aliases: the arrows by default, `hjkl` an
+    alternative that a medium or a user enables.
+  - *Mode tables* give the vocabulary its meaning in a mode. A row headed
+    by a prefix names an operation, to which the direction is the
+    argument, and cells are written out only where the directions differ.
+    The trigger actions SEED-D39 lists by modality are cells keyed by
+    modality.
+  - *Layer tables* map a physical key and a modifier layer to a character,
+    as the APL keymap did. Step 8 does not need them.
+- **Data, not code.** Each macro expands to its table and lookups in both
+  directions: from keys to a term or command, for dispatch; and from a
+  command to its keys, for hints, help and the focused group's direction
+  (SEED-D38). Cells name terms and operations, never functions, so a key
+  press reaches the client's walker or the server as a name, as an action
+  does (SEED-D29).
+- **Timing belongs to the medium.** Whether a binding fires when a key goes
+  down or comes up, and whether it prevents the browser's default, is part
+  of a medium's rendering of the tables, not of the tables.
+
+This refines SEED-D37.
+**Alternatives:**
+- Reviving `specify-key-ui` — rejected, for the reasons in the context.
+- One macro with sections, as `specify-key-ui` had — rejected: each kind of
+  table has its own columns, and a macro for each kind gives each its own
+  header and checks.
+- Generalising SpecOps's `defcodetable` and sharing it — rejected: its cells
+  are characters indexed by integer codes, and it serves functions specific
+  to SpecOps. Only its convention is needed.
+- Bindings written as Mousetrap calls in `maple` — rejected: they would
+  exist only in the browser.
+
+### SEED-DRAFT-classiccms-D25 — Keys are written in an abstract notation
+
+**Status:** Proposed
+**Context:** The React-era tables wrote keys in the string syntax of one
+browser library ("meta c"). Mousetrap's syntax differs ("mod+c", and "g i"
+for a sequence), and a terminal reads keys differently again. Seed targets
+several media: the browser, a terminal, and others.
+**Decision:** The tables write keys in an abstract notation: a key is
+named by a keyword or a character, and chords and sequences are lists of
+them, as `(:meta #\c)`. Each medium renders the notation into its own: the
+browser medium into Mousetrap's strings, and a terminal medium into the
+key events it reads. The notation's details are set by the Arch document
+on keymapping that step 8 begins with.
+**Alternatives:** One medium's strings — rejected: they are easier to read
+at first, but they make one library's syntax the format every other medium
+must translate from.
+
+### SEED-DRAFT-classiccms-D26 — Keymaps are a system of their own
+
+**Status:** Proposed
+**Context:** The vocabulary of SEED-D37 is independent of any medium.
+`modulate2` holds the expression ontology, IS, AS and BY, and its
+rendering; `maple` collects the browser's abstractions.
+**Decision:** The tables, their macros and their lookups are a Seed system
+of their own, provisionally `seed.keys`, which depends on no medium.
+`maple` renders the tables as Mousetrap bindings, and other media render
+them in their own ways. The navigation projection (SEED-D38) stays in
+`modulate2`, since it is computed from the manifestation tree.
+**Alternatives:**
+- The tables in `modulate2` — rejected: keymaps are not part of the
+  expression ontology.
+- The tables in `maple` — rejected: they would be the browser's, and a
+  terminal medium would need its own.
+
 
 ## Design
 
@@ -1220,9 +1342,11 @@ For the metadata panel (step 7):
   `data-seed-field` ancestor, since a list field's inputs are inside it.
 
 For navigation and sorting (step 8): the navigation projection, its
-attributes, the key declaration and the client walker
+attributes and the client walker
 (SEED-D37 to SEED-D40), and the
-`:sorting` default with the `:move` operation (SEED-D41).
+`:sorting` default with the `:move` operation (SEED-D41). The key
+declaration is not `modulate2`'s: it is in the keys system
+(SEED-DRAFT-classiccms-D26), and `maple` renders it.
 
 Tests for each. (`construct` resolving IS through `resolve-is` landed at
 step 1.)
@@ -1248,7 +1372,8 @@ is to be tested there too. The CMS branch itself is tested by
 calls the branch in the image against a fresh in-memory blog per test. The
 bridge of step 7 gets its own suite, `seed.bridge.classic.test`, which
 checks the fields it generates for an instance of a test class defined with
-Classic's metaclass. The manual checklist remains for what jsdom
+Classic's metaclass. The keys system of step 8 gets its own suite too,
+checking its tables and their lookups in both directions. The manual checklist remains for what jsdom
 cannot show: the real CodeMirror editor, layout, and use with a screen
 reader.
 
@@ -1258,7 +1383,11 @@ reader.
 - **In scope:** steps 0–8 below — the CMS's create, list, edit and metadata
   views in the new grammar, the `modulate2` pieces they need, the
   Classic→fx bridge as far as the metadata panel needs it, and keyboard
-  navigation and sorting over `modulate2` views.
+  navigation and sorting over `modulate2` views, with the keys system as
+  far as they need it.
+- **Not in scope here:** keymapping beyond step 8's needs — other modes,
+  character layers, terminal input, and the editors' own keymaps — which
+  the Arch document on keymapping explores and later work builds.
 - **Not in scope here:** navigation in old-grammar views, which take no
   part: an old-grammar region inside a new-grammar view is a single stop
   that cannot be entered. Navigation modes other than the form's tree
@@ -1450,6 +1579,19 @@ content and the banks within a pane, or a key for each bank — and how does
 that fit the cross trigger's role of moving between top-level spaces
 (SEED-D39)? To be settled at step 8.
 
+### SEED-DRAFT-classiccms-O11 — How do keymaps reach the text editors?
+
+In edit mode (SEED-D39) a text editor holds the keys, and the editors have
+their own conventions for binding them: CodeMirror's keymaps bind commands
+to key names such as "Mod-Enter", and ProseMirror's keymap plugin does
+likewise (from general knowledge; not re-checked for this plan). Should
+Seed's tables be rendered into each editor's native keymaps, should the
+browser's Mousetrap bindings reach into the editors — as the `bindGlobal`
+plugin would, which SEED-D39 rejected as the primary means — or should the
+editors keep their own keymaps, sharing only the anti trigger that leaves
+edit mode? To be explored in the Arch document on keymapping, before step
+8 binds keys around the editor.
+
 
 ## Prior Art
 
@@ -1471,6 +1613,8 @@ Table: Prior systems and what this plan draws from each.
 | Paredit and structural editors | Movement over the tree of forms rather than over text or the screen (SEED-D38) |
 | WAI-ARIA tree views and roving `tabindex` | Keyboard focus that stays real DOM focus; the tree view's axes, held in reserve (SEED-D38) |
 | The W3C's CSS spatial-navigation proposal | Geometric movement, considered and rejected (SEED-D38) |
+| Seed's React-era key UI, `specify-key-ui` (cited above) | Keys grouped by kind and mode; a navigational table of prefixes by directions over alias sets; several keys for one action; a character keymap laid out as a keyboard chart (SEED-DRAFT-classiccms-D24) |
+| SpecOps's `defcodetable` (cited above) | A table laid out as a labelled grid, with a header row, row heads and `_` for empty cells, expanding to a lookup in both directions (SEED-DRAFT-classiccms-D24) |
 | The old grammar's `uir-call` roles | Generated click handlers that pass the scope's `mode` to `fetch-contact` — superseded by the delegated listener (SEED-D27) |
 
 
@@ -1570,9 +1714,16 @@ Each step is recorded in a Log (SEED-0016) as it lands.
      closed set, saving the categories alone; Save and Create sending the
      categories too; removing the last category refused. Tests in
      `seed.cms.test`.
-9. **Step 8 — Keyboard navigation and sorting.** The navigation projection
+9. **Step 8 — Keyboard navigation and sorting.** Begins with an Arch
+   document on Seed's keymapping, `doc/Arch.Keymaps.md`, which sets the
+   tables' abstract notation (SEED-DRAFT-classiccms-D25), explores
+   keymapping across Seed's media and modalities, and takes up
+   SEED-DRAFT-classiccms-O11; the Log records its authorship in service of
+   this plan. Then the keys system, `seed.keys`, with the vocabulary table
+   and the mode table of the form's tree (SEED-DRAFT-classiccms-D24,
+   SEED-DRAFT-classiccms-D26), and its tests. Then the navigation projection
    and its attributes (SEED-D38,
-   SEED-D40); the key declaration and its Mousetrap
+   SEED-D40); the tables' Mousetrap
    bindings, the client walker, edit mode on fields and the triggers
    (SEED-D37, SEED-D39); the server's
    focus and last-visited memory (SEED-D34); the focused

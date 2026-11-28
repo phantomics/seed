@@ -81,6 +81,9 @@ Table: Decision, open-question, and memo records in the SEED namespace.
 | [SEED-DRAFT-classiccms-D21](Plan.ClassicCMS.md#seed-draft-classiccms-d21--the-bridge-is-a-system-of-its-own) | Decision | The bridge is a system of its own | Proposed | SEED-0015 |
 | [SEED-DRAFT-classiccms-D22](Plan.ClassicCMS.md#seed-draft-classiccms-d22--list-fields-edited-on-the-server-as-drafts) | Decision | List fields, edited on the server as drafts | Proposed | SEED-0015 |
 | [SEED-DRAFT-classiccms-D23](Plan.ClassicCMS.md#seed-draft-classiccms-d23--a-nodes-label-is-declared-beside-its-name) | Decision | A node's label is declared beside its name | Proposed | SEED-0015 |
+| [SEED-DRAFT-classiccms-D24](Plan.ClassicCMS.md#seed-draft-classiccms-d24--key-bindings-are-tables-one-macro-for-each-kind) | Decision | Key bindings are tables, one macro for each kind | Proposed | SEED-0015 |
+| [SEED-DRAFT-classiccms-D25](Plan.ClassicCMS.md#seed-draft-classiccms-d25--keys-are-written-in-an-abstract-notation) | Decision | Keys are written in an abstract notation | Proposed | SEED-0015 |
+| [SEED-DRAFT-classiccms-D26](Plan.ClassicCMS.md#seed-draft-classiccms-d26--keymaps-are-a-system-of-their-own) | Decision | Keymaps are a system of their own | Proposed | SEED-0015 |
 | [SEED-DRAFT-classiccmslog-D4](Log.ClassicCMS.md#seed-draft-classiccmslog-d4--a-manifestation-declares-its-context-only-where-it-changes) | Decision | A manifestation declares its context only where it changes | Proposed | SEED-0016 |
 | [SEED-DRAFT-classiccmslog-D5](Log.ClassicCMS.md#seed-draft-classiccmslog-d5--a-collection-states-its-record-with-record-beside-name) | Decision | A collection states its record with :record, beside :name | Proposed | SEED-0016 |
 | [SEED-DRAFT-classiccmslog-D6](Log.ClassicCMS.md#seed-draft-classiccmslog-d6--a-self-submitting-field-names-its-action-in-the-submitting-sub-form) | Decision | A self-submitting field names its action in the :submitting sub-form | Proposed | SEED-0016 |
@@ -147,3 +150,4 @@ Table: Decision, open-question, and memo records in the SEED namespace.
 | [SEED-O54](Plan.ClassicCMS.md#seed-o54--naming-the-widget-modalities) | Open question | Naming the widget modalities | — | SEED-0015 |
 | [SEED-O55](Log.ClassicCMS.md#seed-o55--navigation-model) | Open question | Navigation model | — | SEED-0016 |
 | [SEED-O56](Plan.ClassicCMS.md#seed-o56--reaching-the-control-banks-by-keyboard) | Open question | Reaching the control banks by keyboard | — | SEED-0015 |
+| [SEED-DRAFT-classiccms-O11](Plan.ClassicCMS.md#seed-draft-classiccms-o11--how-do-keymaps-reach-the-text-editors) | Open question | How do keymaps reach the text editors? | — | SEED-0015 |
