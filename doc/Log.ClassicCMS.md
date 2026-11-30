@@ -17,6 +17,7 @@ relates-to:
   - SEED-0011
   - SEED-0003
   - SEED-0004
+  - SEED-DRAFT-keymaps
 decisions:
   - SEED-D42
   - SEED-D43
@@ -46,8 +47,9 @@ step 1 (the modulate2 test suite and the `construct` fix). Later steps are
 recorded in Update sections as they land: step 2 (working controls),
 step 3 (collections), the client test harness, step 4 (the create view)
 step 5 (the article list) and step 6 (the edit view) in the updates of
-2026-11-20; and step 7, the metadata panel, in three parts, in the updates
-of 2026-11-22 and 2026-11-26.
+2026-11-20; step 7, the metadata panel, in three parts, in the updates of
+2026-11-22 and 2026-11-26; and the preparation of step 8, keyboard
+navigation, in the update of 2026-11-28.
 
 
 ## Problem
@@ -1761,9 +1763,157 @@ Table: Files changed in step 7c, at `b25e85b`.
 | `test/test-collections.lisp` | Modified | 1 new test |
 
 
+## Update 2026-11-28 — Preparing step 8: keymaps
+
+Before step 8 binds any keys, two pieces of documentation settle how Seed
+declares them: a revision of the Plan, and an Arch document on keymapping
+written in service of this project. No code changed.
+
+### The Plan's revision of 2026-11-27
+
+Committed at `80c8cf7`. It followed a review of Seed's React-era key UI,
+`specify-key-ui` and its base and APL key specs, and of SpecOps's
+`defcodetable`, both cited in the Plan. The React-era tables had the right
+shape — keys grouped by kind and mode, a navigational table of prefixes by
+directions, several keys for one action, a character map laid out as a
+keyboard chart — but implicit columns, padded cells, actions repeated
+across directions, translation mixed with meaning, one library's options
+and functions in their cells, and macros that generated macros.
+`defcodetable` showed the remedy: a labelled grid, `_` for an empty cell,
+and expansion to a lookup in both directions.
+
+From the answers given in that review, the revision adds three Proposed
+records and an open question:
+
+- SEED-DRAFT-classiccms-D24: key bindings are tables laid out as code
+  charts, with one macro for each kind of table — vocabulary, mode and
+  layer — expanding to data with lookups in both directions; SpecOps's
+  convention is followed, not its macro.
+- SEED-DRAFT-classiccms-D25: keys are written in an abstract notation that
+  each medium renders, since Seed targets the browser, a terminal and other
+  media.
+- SEED-DRAFT-classiccms-D26: keymaps are a Seed system of their own,
+  provisionally `seed.keys`; `modulate2` holds the expression ontology and
+  `maple` the browser's abstractions.
+- SEED-DRAFT-classiccms-O11: how keymaps reach CodeMirror and, later,
+  ProseMirror, left for the Arch document.
+
+Its Roadmap begins step 8 with that document.
+
+### The Arch document on keymapping
+
+`doc/Arch.Keymaps.md` (SEED-DRAFT-keymaps), a Draft written alongside this
+entry, specifies Seed's keymapping across devices and media. It proposes
+seventeen records and leaves six questions open. Its design:
+
+- **The vocabulary** that every device supplies is four directions, four
+  triggers, four ranked modifier slots — `:alpha`, `:beta`, `:gamma` and
+  `:delta` — and two universal commands, `:menu` and `:exit-mode`
+  (SEED-DRAFT-keymaps-D4, SEED-DRAFT-keymaps-D5). A keyboard assigns Shift,
+  Control, Meta and Super to the slots, by default in that order; a game
+  controller might have only two.
+- **Keyboard modifiers** are named as Emacs names them — Shift, Control,
+  Meta, Super and Hyper — with Alt (Option) issuing Meta and the Windows
+  logo key (Command) issuing Super (SEED-DRAFT-keymaps-D1). **The
+  notation** writes keys as keywords or characters, chords as lists and
+  sequences as vectors (SEED-DRAFT-keymaps-D2), with a virtual `:mod` for
+  the platform's command key (SEED-DRAFT-keymaps-D3).
+- **Mode tables** declare a mode's operations once, and lay them out in
+  matrices whose columns are the directions or the triggers and whose rows
+  are slot sets, with a layout for each number of slots a device may have
+  (SEED-DRAFT-keymaps-D7, SEED-DRAFT-keymaps-D11). The triggers' cells name
+  intentions — `:engage`, `:alternate`, `:next-space`, `:cancel` — whose
+  effect the modality at the point decides (SEED-DRAFT-keymaps-D6).
+- **Key tables** bind keys only a keyboard has, mostly to enter modes
+  (SEED-DRAFT-keymaps-D8). **Modes are kept on a stack:** entering pushes,
+  from any mode; `:cancel` pops; and `:exit-mode`, `a` on a keyboard,
+  returns to the default mode (SEED-DRAFT-keymaps-D9). A binding may be
+  holdable, entering its mode only while its control is held, on media that
+  report releases (SEED-DRAFT-keymaps-D10).
+- **Every operation is reachable** through its mode's menu, laid out as
+  PlayStation's XrossMediaBar, with sections from the operations' groups
+  (SEED-DRAFT-keymaps-D12).
+- **Tables are data,** checked when defined and looked up both ways, and may
+  extend one another for configuration (SEED-DRAFT-keymaps-D13). **The
+  browser** binds them as data through one generic binder, and a terminal
+  medium reads them directly (SEED-DRAFT-keymaps-D14).
+- **The editors** keep their own keymaps, and Seed's edit-mode bindings are
+  rendered into them at the lowest precedence (SEED-DRAFT-keymaps-D15). This
+  proposes an answer to SEED-DRAFT-classiccms-O11, which stays in the Plan.
+- **The control banks** are reached with the second slot and Up or Down,
+  Control with Up or Down on a keyboard (SEED-DRAFT-keymaps-D16). This
+  proposes an answer to SEED-O56, which stays in the Plan.
+- **Printable bindings,** such as `hjkl` and `a`, can be turned off and
+  remapped, as WCAG 2.1.4 requires, and what they bind stays reachable
+  through the menu (SEED-DRAFT-keymaps-D17).
+
+The document's first draft was revised in review before this entry:
+
+- The modifiers were raised as belonging beside the directions and
+  triggers, and became the vocabulary's ranked slots, so that a mode
+  written for a keyboard serves a controller with fewer modifiers. The
+  example of a spreadsheet mode using three slots, on a controller with two,
+  became the document's Appendix C.
+- Keys specific to keyboards, such as letters entering modes, were
+  separated from the device-independent matrices into key tables.
+- The first draft read the React-era combos, such as `"e h"`, as sequences
+  (press `e`, then `h`). They were combos — `h` pressed while `e` is held —
+  in the syntax of the key library the old spec used, which its comments
+  call Keystroke (its options, such as `is_unordered` and `is_solitary`,
+  match the Keypress library's, from general knowledge). They became modes
+  on a stack, entered by keys that may also be held.
+- The triggers' rows by modality gave way to intentions, and the menu was
+  added as the fallback for whatever a device cannot reach directly.
+
+The Plan's SEED-DRAFT-classiccms-D24 now lists key tables among the kinds
+of table, and describes vocabulary and mode tables as the Arch document
+does. The Plan relates to the Arch document, and its
+SEED-DRAFT-classiccms-O11 and SEED-O56 name the records that propose their
+answers.
+
+### Sources consulted
+
+The Arch document's account of other systems rests on their documentation
+and source, consulted for it and cited there: Mousetrap's documentation;
+CodeMirror's reference manual, for its `KeyBinding` interface, the `keymap`
+facet and the keymaps of `@codemirror/commands`; `prosemirror-keymap`'s
+source; the kitty keyboard protocol; MDN on `getModifierState`; the Emacs
+manual on modifier keys; and WCAG's understanding of success criterion
+2.1.4. It also checked the versions Seed builds and what Seed's editor
+interfaces configure.
+
+### Findings
+
+- **Seed's ProseMirror bootstrap would fail as written.**
+  `portals/portal.demo1/ui-browser/npm-interfaces/prosemirror/pm-app.js@80c8cf7`
+  calls `keymap(baseKeymap)` without importing `keymap`, whose package,
+  `prosemirror-keymap`, is not installed, and calls `EditorState` as a
+  function rather than `EditorState.create`. Nothing uses it yet; it is to
+  be corrected when `:provision-document` arrives.
+- **Escape and Tab in CodeMirror.** Seed's editor uses CodeMirror's
+  `minimalSetup`
+  (`portals/portal.demo1/ui-browser/npm-interfaces/codemirror/cm-app.js@80c8cf7`),
+  whose keymap binds Escape to `simplifySelection`. That command declines
+  when there is nothing to simplify, so a first Escape can collapse a
+  selection and a second leave edit mode; and Tab is left unbound, so it
+  leaves the editor as the cross trigger expects.
+- **Browsers name the modifiers differently from their keys.** A browser
+  reports the Windows logo key and Command as `metaKey`, and Firefox
+  reports neither Super nor Hyper.
+- **Seed already has interfaces for xterm.js and hotkeys-js** among its npm
+  interfaces. xterm.js implements the kitty keyboard protocol, according to
+  that protocol's documentation, and could host a terminal medium in the
+  browser for testing. Nothing in the portal or `maple` refers to
+  hotkeys-js.
+
+
 ## Outstanding Work
 
-- Step 8 of SEED-0015: keyboard navigation and sorting.
+- Step 8 of SEED-0015: keyboard navigation and sorting, beginning with the
+  keys system once the Arch document on keymapping (SEED-DRAFT-keymaps) has
+  been reviewed.
+- Correct Seed's ProseMirror bootstrap and add `prosemirror-keymap`, when
+  `:provision-document` arrives.
 - Show an article's author by name in the metadata panel, through a
   sublens, rather than as the person's URI.
 - Declare `@codemirror/lang-lisp` in the CodeMirror npm interface, so that

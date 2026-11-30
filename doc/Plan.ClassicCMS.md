@@ -21,6 +21,7 @@ relates-to:
   - SEED-0012
   - SEED-0014
   - SEED-0016
+  - SEED-DRAFT-keymaps
 cites:
   - title:     "Exact: Essential eXpression Articulating Coherent Topology"
     locator:   "~/src/chat/Exact.md"
@@ -1085,15 +1086,20 @@ marks an empty cell, and the macro expands to a lookup in both directions.
   and `_` for an empty cell. Seed follows `defcodetable`'s convention with
   macros of its own.
 - **One macro for each kind of table:**
-  - *Vocabulary tables* translate a medium's keys into SEED-D37's
-    vocabulary. The columns are the four directions and four triggers, and
-    each row is a set of aliases: the arrows by default, `hjkl` an
-    alternative that a medium or a user enables.
-  - *Mode tables* give the vocabulary its meaning in a mode. A row headed
-    by a prefix names an operation, to which the direction is the
-    argument, and cells are written out only where the directions differ.
-    The trigger actions SEED-D39 lists by modality are cells keyed by
-    modality.
+  - *Vocabulary tables* translate a device's inputs into SEED-D37's
+    vocabulary. The columns are the four directions and four triggers —
+    and, as the Arch document on keymapping (SEED-DRAFT-keymaps) adds,
+    ranked modifier slots and two universal commands — and each row is a
+    set of aliases: the arrows by default, `hjkl` an alternative that a
+    medium or a user enables.
+  - *Mode tables* give the vocabulary its meaning in a mode: they declare
+    the mode's operations, and lay them out in matrices whose columns are
+    the directions or the triggers and whose rows are modifier slots. A
+    row's single cell applies to every column, with the column's term as
+    its argument, so cells are written out only where the directions
+    differ.
+  - *Key tables* bind keys only a keyboard has, such as letters, to
+    operations — mostly to entering modes.
   - *Layer tables* map a physical key and a modifier layer to a character,
     as the APL keymap did. Step 8 does not need them.
 - **Data, not code.** Each macro expands to its table and lookups in both
@@ -1579,6 +1585,11 @@ content and the banks within a pane, or a key for each bank — and how does
 that fit the cross trigger's role of moving between top-level spaces
 (SEED-D39)? To be settled at step 8.
 
+The Arch document on keymapping (SEED-DRAFT-keymaps) proposes an answer:
+the second modifier slot with Up and Down — Control with Up and Down on a
+keyboard — moves to the primary and secondary banks
+(SEED-DRAFT-keymaps-D16).
+
 ### SEED-DRAFT-classiccms-O11 — How do keymaps reach the text editors?
 
 In edit mode (SEED-D39) a text editor holds the keys, and the editors have
@@ -1591,6 +1602,11 @@ plugin would, which SEED-D39 rejected as the primary means — or should the
 editors keep their own keymaps, sharing only the anti trigger that leaves
 edit mode? To be explored in the Arch document on keymapping, before step
 8 binds keys around the editor.
+
+The Arch document (SEED-DRAFT-keymaps) proposes an answer: each editor
+keeps its own keymaps, and Seed's edit-mode bindings are rendered into them
+at the lowest precedence, so that the editor's commands take each key first
+(SEED-DRAFT-keymaps-D15).
 
 
 ## Prior Art
@@ -1715,7 +1731,8 @@ Each step is recorded in a Log (SEED-0016) as it lands.
      categories too; removing the last category refused. Tests in
      `seed.cms.test`.
 9. **Step 8 — Keyboard navigation and sorting.** Begins with an Arch
-   document on Seed's keymapping, `doc/Arch.Keymaps.md`, which sets the
+   document on Seed's keymapping, `doc/Arch.Keymaps.md`
+   (SEED-DRAFT-keymaps), which sets the
    tables' abstract notation (SEED-DRAFT-classiccms-D25), explores
    keymapping across Seed's media and modalities, and takes up
    SEED-DRAFT-classiccms-O11; the Log records its authorship in service of
