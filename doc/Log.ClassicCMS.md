@@ -253,7 +253,7 @@ regions learn to re-render themselves.
 
 ### SEED-DRAFT-classiccmslog-D4 — A manifestation declares its context only where it changes
 
-**Status:** Proposed
+**Status:** Implemented
 **Context:** SEED-D31 puts the address on a branch view's root, but a
 manifestation does not know whether it is a root: the same control may be
 rendered alone in a frame's request, inside a dual-bank pane that already
@@ -273,7 +273,7 @@ no recorded context declares none.
 
 ### SEED-DRAFT-classiccmslog-D5 — A collection states its record with :record, beside :name
 
-**Status:** Proposed
+**Status:** Implemented
 **Context:** SEED-D34 keys drafts by the record a collection edits — an
 article's index, later its URI — but the Plan did not say how a
 collection states it. Settled in discussion before step 3.
@@ -291,7 +291,7 @@ above it, gives its fields no record.
 
 ### SEED-DRAFT-classiccmslog-D6 — A self-submitting field names its action in the :submitting sub-form
 
-**Status:** Proposed
+**Status:** Implemented
 **Context:** SEED-D35 says a field that submits itself "names its action
 as a control does", but a control's action is in its value, and a field's
 value is its datum. Settled in discussion before step 3.
@@ -305,7 +305,7 @@ the branch's actions to its field names.
 
 ### SEED-DRAFT-classiccmslog-D7 — The envelope is read by a stage that takes the view's forms
 
-**Status:** Proposed
+**Status:** Implemented
 **Context:** `adapt-from-json` keeps only the keys a branch declares,
 nested ones included, so a branch reading submissions through it would
 list every field name twice: in its forms and in its adapter. Drafts and
@@ -328,7 +328,7 @@ draft handling.
 
 ### SEED-DRAFT-classiccmslog-D8 — The client's requests go out one at a time
 
-**Status:** Proposed
+**Status:** Implemented
 **Context:** Leaving a field sends its draft on `change`, and the click
 that caused it sends a submission at once. Both read and write the
 branch's drafts in the session, and the server handles requests in
@@ -346,7 +346,7 @@ completed. A failed request is logged and does not stop the queue.
 
 ### SEED-DRAFT-classiccmslog-D9 — Constraints on entry are written on the BY axis
 
-**Status:** Proposed
+**Status:** Implemented
 **Context:** SEED-O46 asks how a constraint such as "required" is written.
 The Plan's sketch wrote `(:is :- :required)`, but SEED-D19 confines IS's
 second stratum to properties Common Lisp itself has vocabulary for —
@@ -367,7 +367,7 @@ medium marks a required field `aria-required`. This answers SEED-O46.
 
 ### SEED-DRAFT-classiccmslog-D10 — Errors are annotations the medium renders
 
-**Status:** Proposed
+**Status:** Implemented
 **Context:** SEED-O47 asks how errors are represented, and where errors of
 a whole form, such as a refused write, are shown. Settled in discussion
 before step 4.
@@ -386,7 +386,7 @@ render the same errors its own way.
 
 ### SEED-DRAFT-classiccmslog-D11 — A submission's fields are kept as drafts
 
-**Status:** Proposed
+**Status:** Implemented
 **Context:** SEED-D28 keeps a failed submission's values, so that the form
 re-renders with them, and SEED-D34 says drafts provide this. Someone has
 to store them. Settled in discussion before step 4.
@@ -400,7 +400,7 @@ it, and a branch that forgot would lose the user's input.
 
 ### SEED-DRAFT-classiccmslog-D12 — The values after :name and :record in a dx form are evaluated
 
-**Status:** Proposed
+**Status:** Implemented
 **Context:** The `dx` macro quotes every list in a new-grammar spec, so
 that structured sub-forms such as `(:layout …)` are not evaluated as
 calls. The CMS's article form writes its record as `:record (or index
@@ -416,7 +416,7 @@ binding was forgotten, as it did here.
 
 ### SEED-DRAFT-classiccmslog-D13 — The client builds the same in any image
 
-**Status:** Proposed
+**Status:** Implemented
 **Context:** Parenscript numbers the variables it renames, such as `args1`,
 from a global counter, so the same source built different text depending
 on what the image had compiled before. The check that the tracked

@@ -799,7 +799,7 @@ not a section's, and a dialog could be left unanswered behind the focus.
 
 ### SEED-DRAFT-keymaps-D22 — Modifiers have three planes, and one rule resolves a press
 
-**Status:** Proposed
+**Status:** Accepted
 **Context:** SEED-DRAFT-keymaps-D1 names a keyboard's modifiers as Emacs
 does, for key tables, layer tables and the keyboard's vocabulary;
 SEED-DRAFT-keymaps-D4 gives mode tables abstract slots. Writing keyboard
@@ -847,7 +847,7 @@ SEED-DRAFT-keymaps-D13.
 
 ### SEED-DRAFT-keymaps-D23 — A fifth slot, `:epsilon`, stands in for Hyper
 
-**Status:** Proposed
+**Status:** Accepted
 **Context:** SEED-DRAFT-keymaps-D4 has four slots, and leaves Hyper without
 one. Some keyboards and media can issue Hyper: the kitty keyboard protocol
 reports it, under the X11 and Wayland keyboard rules that provide it.
@@ -861,7 +861,7 @@ keyboard and medium that issue it, it is a fifth modifier a mode could use.
 
 ### SEED-DRAFT-keymaps-D24 — The client runs each stack from a manifest, through a library of handlers
 
-**Status:** Proposed
+**Status:** Accepted
 **Context:** The server keeps the stacks of modes (SEED-DRAFT-keymaps-D9),
 and the browser binds the tables as data (SEED-DRAFT-keymaps-D14).
 Generating a handler for each mode on the server and sending its code would
@@ -904,7 +904,7 @@ This refines SEED-DRAFT-keymaps-D9 and SEED-DRAFT-keymaps-D14.
 
 ### SEED-DRAFT-keymaps-D25 — A pane's control banks are a row of siblings to its work area
 
-**Status:** Proposed
+**Status:** Accepted
 **Context:** SEED-DRAFT-keymaps-D16 reaches a primary bank with `:beta` and
 Up and a secondary bank with `:beta` and Down, following SEED-D45's two
 banks. Raised in review: some configurations have more than two banks, and
@@ -923,7 +923,7 @@ number of banks varies.
 
 ### SEED-DRAFT-keymaps-D26 — The screen's stack and each pane's place are kept on `#main`
 
-**Status:** Proposed
+**Status:** Accepted
 **Context:** The section plane and hint mode range over the whole screen,
 not one section (SEED-DRAFT-keymaps-D19, SEED-DRAFT-keymaps-D27). Each pane's
 point and last-visited memory (SEED-D34, SEED-D38) are held by the client
@@ -949,7 +949,7 @@ inside `#main`, and is lost at every refresh.
 
 ### SEED-DRAFT-keymaps-D27 — Hint mode labels every visible stop
 
-**Status:** Proposed
+**Status:** Accepted
 **Context:** Browser extensions such as Vimium (from general knowledge)
 label every link on screen with a short code, typed to follow it, which
 makes moving around a page much quicker. Raised in review: in Seed, a
@@ -985,7 +985,7 @@ every visible section.
 
 ### SEED-DRAFT-keymaps-D28 — Tentative ARIA roles for navigation
 
-**Status:** Proposed
+**Status:** Accepted
 **Context:** SEED-D38 renders the projection with ARIA roles and a roving
 `tabindex` without naming the roles. Which roles serve screen readers best,
 and whether arrow navigation reaches the page in a reader's browse mode,
