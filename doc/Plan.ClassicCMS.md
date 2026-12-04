@@ -59,6 +59,7 @@ decisions:
   - SEED-DRAFT-classiccms-D24
   - SEED-DRAFT-classiccms-D25
   - SEED-DRAFT-classiccms-D26
+  - SEED-DRAFT-classiccms-D27
 open-questions:
   - SEED-O46
   - SEED-O47
@@ -123,6 +124,14 @@ of their own (SEED-DRAFT-classiccms-D26). Step 8 now begins with an Arch
 document on Seed's keymapping across media and modalities, which sets the
 tables' notation and takes up how keymaps reach text editors
 (SEED-DRAFT-classiccms-O11). Its records are Proposed.
+
+The revision of 2026-12-04, made after the Arch document on keymapping
+(SEED-DRAFT-keymaps) and the records of the revision of 2026-11-27 were
+accepted, details step 8 as that document's initial implementation: point
+navigation and a field's edit mode, in four parts. Sorting moves to a step 9
+of its own, and section movement, the mode menu and hint mode follow the
+plan. A pane's control banks become a row of any number of siblings to its
+work area (SEED-DRAFT-classiccms-D27). Its record is Proposed.
 
 Code references are pinned to revision `7a82b07`, except those added by the
 revision of 2026-11-18, which are pinned to `f55f092`, those added by the
@@ -911,7 +920,7 @@ view's own description rather than separate `:uimod` requests.
 
 ### SEED-DRAFT-classiccms-D19 — The bridge generates a panel's fields from a lens
 
-**Status:** Proposed
+**Status:** Accepted
 **Context:** The Survey's metadata panel (SEED-0011, "The metadata panel")
 is a container of fields that the Classic→fx bridge generates, one for each
 slot in the class's lens. Classic's lenses (CLASSIC-0007's slot metadata,
@@ -954,7 +963,7 @@ slot or of the instance (SEED-O20).
 
 ### SEED-DRAFT-classiccms-D20 — The branch says which slots are writable
 
-**Status:** Proposed
+**Status:** Accepted
 **Context:** Classic's slot metadata says how a slot is stored, not whether
 a branch can write it. Classic's `edit-article` writes the title, text and
 categories only; nothing in Classic's API writes an article's description
@@ -973,7 +982,7 @@ operations the branch has — in increment E, of its operations (SEED-0009)
 
 ### SEED-DRAFT-classiccms-D21 — The bridge is a system of its own
 
-**Status:** Proposed
+**Status:** Accepted
 **Context:** `modulate2` must not depend on Classic, and the wiki
 (increment D) will use the bridge as well as the CMS.
 **Decision:** The bridge is the system `seed.bridge.classic`, in
@@ -988,7 +997,7 @@ test system, `seed.bridge.classic.test`. `demo.access` depends on it.
 
 ### SEED-DRAFT-classiccms-D22 — List fields, edited on the server as drafts
 
-**Status:** Proposed
+**Status:** Accepted
 **Context:** An article's categories are a list. The Tier-1 `:reducing`
 default (`modulate2/modulate2.lisp:apply-reducing-default@3cdf549`) gives
 each member of a sequence a `:remove` control, which posts an action to the
@@ -1032,7 +1041,7 @@ server owns the interface model, so that a terminal medium can share it.
 
 ### SEED-DRAFT-classiccms-D23 — A node's label is declared beside its name
 
-**Status:** Proposed
+**Status:** Accepted
 **Context:** An `:entering` field shows its camel-cased name as its label,
 in a `label` element not associated with the input; an `:observing` atom
 shows no label. The panel's fields need labels people can read, and a
@@ -1053,7 +1062,7 @@ label is its name, as now.
 
 ### SEED-DRAFT-classiccms-D24 — Key bindings are tables, one macro for each kind
 
-**Status:** Proposed
+**Status:** Accepted
 **Context:** SEED-D37 declares key bindings once in Lisp, and has each
 medium translate its raw input into a vocabulary of four directions and
 four triggers. Seed's React-era key UI declared its bindings with
@@ -1126,7 +1135,7 @@ This refines SEED-D37.
 
 ### SEED-DRAFT-classiccms-D25 — Keys are written in an abstract notation
 
-**Status:** Proposed
+**Status:** Accepted
 **Context:** The React-era tables wrote keys in the string syntax of one
 browser library ("meta c"). Mousetrap's syntax differs ("mod+c", and "g i"
 for a sequence), and a terminal reads keys differently again. Seed targets
@@ -1143,7 +1152,7 @@ must translate from.
 
 ### SEED-DRAFT-classiccms-D26 — Keymaps are a system of their own
 
-**Status:** Proposed
+**Status:** Accepted
 **Context:** The vocabulary of SEED-D37 is independent of any medium.
 `modulate2` holds the expression ontology, IS, AS and BY, and its
 rendering; `maple` collects the browser's abstractions.
@@ -1157,6 +1166,26 @@ them in their own ways. The navigation projection (SEED-D38) stays in
   expression ontology.
 - The tables in `maple` — rejected: they would be the browser's, and a
   terminal medium would need its own.
+
+### SEED-DRAFT-classiccms-D27 — A pane's control banks are a row of any number
+
+**Status:** Proposed
+**Context:** SEED-D45 gives each branch view two control banks, primary and
+secondary. Raised in review: some configurations have more than two banks,
+and some only one; the banks should be seen as a variable number of
+siblings to the main work area, not fixed at two. The Arch document on
+keymapping reaches them by stepping along that row
+(SEED-DRAFT-keymaps-D25).
+**Decision:** A pane holds an ordered row of siblings: any number of
+control banks, and its work area, in the order the medium places them. The
+primary and secondary banks are the two the old dual-bank pane renders
+today, filled through `(:uimod :cbank-primary)` and
+`(:uimod :cbank-secondary)`; a pane may hold others, or only one. SEED-D45's
+other provisions stand: banks hold controls only, share the view's context,
+collections and refresh, and are marked with the role `toolbar`. This
+refines SEED-D45.
+**Alternatives:** Two banks always — rejected: it fixes one layout, as
+SEED-D45 rejected `:header-controls` and `:footer-controls` for doing.
 
 
 ## Design
@@ -1183,7 +1212,7 @@ Table: Attributes the web medium renders for the client, and the decisions that 
 | `data-seed-list-entry` | A list field's entry for a new item (step 7) | The text the add control posts; not itself a field | SEED-DRAFT-classiccms-D22 |
 | `x-data`, `data-seed-params` | Widgets | The registered component's name, and its parameters as JSON | SEED-D32 |
 | `data-nav`, `data-nav-key`, `role`, `tabindex` | Stops and groups (step 8) | The navigation projection | SEED-D38, SEED-D40 |
-| `data-seed-sort`, with item keys | Sortable sequences (step 8) | The move operation | SEED-D41 |
+| `data-seed-sort`, with item keys | Sortable sequences (step 9) | The move operation | SEED-D41 |
 
 Every request posts the envelope of SEED-D26, carrying the
 focus, any drafts not yet sent and reported widget state (SEED-D34), and
@@ -1347,12 +1376,13 @@ For the metadata panel (step 7):
   and finding the field a `change` event belongs to as its nearest
   `data-seed-field` ancestor, since a list field's inputs are inside it.
 
-For navigation and sorting (step 8): the navigation projection, its
-attributes and the client walker
-(SEED-D37 to SEED-D40), and the
-`:sorting` default with the `:move` operation (SEED-D41). The key
-declaration is not `modulate2`'s: it is in the keys system
-(SEED-DRAFT-classiccms-D26), and `maple` renders it.
+For navigation (step 8): the navigation projection and its attributes
+(SEED-D38, SEED-D40), with the roles of SEED-DRAFT-keymaps-D28 and each
+pane as a row of siblings (SEED-DRAFT-classiccms-D27). The key declaration
+is not `modulate2`'s: it is in the keys system
+(SEED-DRAFT-classiccms-D26), and `maple` renders it, with the client's
+walker. For sorting (step 9): the `:sorting` default with the `:move`
+operation (SEED-D41).
 
 Tests for each. (`construct` resolving IS through `resolve-is` landed at
 step 1.)
@@ -1386,18 +1416,24 @@ reader.
 
 ## Scope and Non-Goals
 
-- **In scope:** steps 0–8 below — the CMS's create, list, edit and metadata
+- **In scope:** steps 0–9 below — the CMS's create, list, edit and metadata
   views in the new grammar, the `modulate2` pieces they need, the
   Classic→fx bridge as far as the metadata panel needs it, and keyboard
   navigation and sorting over `modulate2` views, with the keys system as
   far as they need it.
+- **Not in scope here:** section movement, the mode menu and hint mode
+  (SEED-DRAFT-keymaps-D19, SEED-DRAFT-keymaps-D12, SEED-DRAFT-keymaps-D27),
+  which follow this plan, since section movement needs the whole portal's
+  structure in the new vocabulary.
 - **Not in scope here:** keymapping beyond step 8's needs — other modes,
   character layers, terminal input, and the editors' own keymaps — which
   the Arch document on keymapping explores and later work builds.
 - **Not in scope here:** navigation in old-grammar views, which take no
-  part: an old-grammar region inside a new-grammar view is a single stop
-  that cannot be entered. Navigation modes other than the form's tree
-  (SEED-D37).
+  part: an old-grammar region inside a new-grammar view, such as the
+  secondary control bank today, is left unmarked, so that navigation does
+  not enter it (revision of 2026-12-04; it was first planned as a single
+  stop that could not be entered). Navigation modes other than the form's
+  tree and a field's edit mode (SEED-D37).
 - **Not in scope here:** workflow controls, the preview, the wiki, and the
   branch-object migration (the Survey's increments B–E), which are outlined
   in the Roadmap and will be planned in detail when they come; Vox; the
@@ -1730,27 +1766,66 @@ Each step is recorded in a Log (SEED-0016) as it lands.
      closed set, saving the categories alone; Save and Create sending the
      categories too; removing the last category refused. Tests in
      `seed.cms.test`.
-9. **Step 8 — Keyboard navigation and sorting.** Begins with an Arch
-   document on Seed's keymapping, `doc/Arch.Keymaps.md`
-   (SEED-DRAFT-keymaps), which sets the
-   tables' abstract notation (SEED-DRAFT-classiccms-D25), explores
-   keymapping across Seed's media and modalities, and takes up
-   SEED-DRAFT-classiccms-O11; the Log records its authorship in service of
-   this plan. Then the keys system, `seed.keys`, with the vocabulary table
-   and the mode table of the form's tree (SEED-DRAFT-classiccms-D24,
-   SEED-DRAFT-classiccms-D26), and its tests. Then the navigation projection
-   and its attributes (SEED-D38,
-   SEED-D40); the tables' Mousetrap
-   bindings, the client walker, edit mode on fields and the triggers
-   (SEED-D37, SEED-D39); the server's
-   focus and last-visited memory (SEED-D34); the focused
-   group's direction shown; how the control banks are reached
-   (SEED-O56). The `:sorting` default and the `:move`
-   operation, by drag-and-drop and by keyboard (SEED-D41).
-   Tests for the projection, which is computed on the server; the
-   checklist covers the walker, edit mode and keyboard access to the page
-   with a screen reader.
-10. **Later — Survey increments B–E,** in outline: workflow controls filtered
+9. **Step 8 — Keyboard navigation.** Begun with the Arch document on
+   Seed's keymapping, `doc/Arch.Keymaps.md` (SEED-DRAFT-keymaps), whose
+   authorship the Log records; it proposed answers to
+   SEED-DRAFT-classiccms-O11 (SEED-DRAFT-keymaps-D15) and SEED-O56
+   (SEED-DRAFT-keymaps-D16, refined by SEED-DRAFT-keymaps-D25). Detailed by
+   the revision of 2026-12-04 as that document's initial implementation:
+   point navigation and a field's edit mode, without sorting or section
+   movement. In four parts, each committed and logged on its own:
+   - **8a — CodeMirror's preparation.** `@codemirror/lang-lisp` declared in
+     the CodeMirror npm interface, so that `npm install` keeps it, and the
+     trailing comma in `ui-browser/package.json` corrected;
+     `createCodemirror` taking extra extensions, so that the edit mode's
+     keymap can be installed at `Prec.lowest`; the bundle rebuilt, and the
+     editor checked unchanged. Mousetrap added to the client test harness.
+   - **8b — The keys system,** `seed.keys`, in `keys/`
+     (SEED-DRAFT-classiccms-D26): the notation read and canonicalised
+     (SEED-DRAFT-keymaps-D2, SEED-DRAFT-keymaps-D3); the keyboard's
+     vocabulary — the arrows, the keypad and `hjkl` (off), Seed's trigger
+     keys, five slots, the Menu key or Shift with F10, and `a`
+     (SEED-DRAFT-keymaps-D4, SEED-DRAFT-keymaps-D5, SEED-DRAFT-keymaps-D17,
+     SEED-DRAFT-keymaps-D23); the form-tree and edit modes, with their
+     operations and a layout each (SEED-DRAFT-keymaps-D6,
+     SEED-DRAFT-keymaps-D7, SEED-DRAFT-keymaps-D11); the resolution rule
+     (SEED-DRAFT-keymaps-D22); the checks and lookups
+     (SEED-DRAFT-keymaps-D13); mode manifests rendered as JSON
+     (SEED-DRAFT-keymaps-D24). Tests in `seed.keys.test`.
+   - **8c — The navigation projection,** in `modulate2`: `data-nav` and
+     `data-nav-key` on manifestations after the Tier-1 defaults, by
+     SEED-D38's rules; navigation keys from a node's `:name`, else its
+     `:record` — the article list's rows carry `edit-article`'s index —
+     else its position (SEED-D40); the roles and roving `tabindex` of
+     SEED-DRAFT-keymaps-D28, with each field's wrapper focusable; a pane as
+     a row of siblings (SEED-DRAFT-classiccms-D27); old-grammar regions left
+     unmarked, so that navigation does not enter them, until the secondary
+     bank is rebuilt in the new grammar. Tests in `seed.modulate2.test`.
+   - **8d — The client, and the server's memory.** `maple` renders the
+     manifest — the keyboard's vocabulary and the two modes' layouts — as
+     JSON in the page, and the client binds Mousetrap from it; the library
+     of handlers, with the generic handler and the edit mode's, the edit
+     mode local (SEED-DRAFT-keymaps-D24); the walker over the nesting of
+     marked elements (SEED-D38); the banks reached with `:beta` and Up or
+     Down, returning to the place left (SEED-DRAFT-keymaps-D25); each
+     pane's focus and visited map kept in `#main`'s Alpine data, reported
+     with each envelope, kept by the server, and restored after a refresh
+     or a reload (SEED-DRAFT-keymaps-D26, SEED-D34); a field's edit mode
+     entered with Enter and left with Escape, in native fields by the
+     client's key listener and in CodeMirror by its keymap at the lowest
+     precedence (SEED-D39, SEED-DRAFT-keymaps-D15); Space and the Menu key
+     announcing, in a live region, that nothing is available yet; `a` bound
+     to `:exit-mode`; Tab left to the browser; the focused group's
+     direction shown (SEED-D38). The tracked client regenerated. Tests in
+     jsdom for the bindings, the walker, edit mode and restoring the place
+     after a swap, and in `seed.cms.test` for the server's memory; the
+     checklist covers moving through the list, create and edit views by
+     keyboard, the editor and the metadata panel, and a first trial of the
+     roles with NVDA (SEED-DRAFT-keymaps-O4).
+10. **Step 9 — Sorting.** The `:sorting` default and the `:move` operation,
+   by drag-and-drop and by keyboard, with Space picking an item up
+   (SEED-D41). To be detailed when it comes.
+11. **Later — Survey increments B–E,** in outline: workflow controls filtered
    by permission (B); the rendered preview (C); the wiki views (D); the
    branch-object migration, with operations, effect classes and Classic
    writes as queued effects (E, SEED-0009). Each is planned when it comes.

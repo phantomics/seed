@@ -49,7 +49,7 @@ step 3 (collections), the client test harness, step 4 (the create view)
 step 5 (the article list) and step 6 (the edit view) in the updates of
 2026-11-20; step 7, the metadata panel, in three parts, in the updates of
 2026-11-22 and 2026-11-26; and the preparation of step 8, keyboard
-navigation, in the update of 2026-11-28.
+navigation, in the updates of 2026-11-28 and 2026-12-04.
 
 
 ## Problem
@@ -1923,18 +1923,81 @@ interfaces configure.
   hotkeys-js.
 
 
+## Update 2026-12-04 — Amendments before step 8
+
+The records of the Plan's revision of 2026-11-27 and of the Arch document on
+keymapping (SEED-DRAFT-keymaps), committed at `887ab7c`, were approved,
+after which a further review settled what step 8 would build. No code
+changed.
+
+### The review
+
+- **Keyboard modifiers.** SEED-DRAFT-keymaps-D1, naming a keyboard's
+  modifiers as Emacs does, was at first marked superseded by the abstract
+  slots of SEED-DRAFT-keymaps-D4, then restored: writing keyboard chords in
+  slots would be a false unity, moving platform conventions such as Ctrl-S
+  with a person's slot assignments. The modifiers are instead named on
+  three planes — the platform's, the keyboard's and the abstract slots' —
+  with one rule deciding which plane a press is read on
+  (SEED-DRAFT-keymaps-D22). A fifth slot, `:epsilon`, stands in for Hyper
+  (SEED-DRAFT-keymaps-D23).
+- **The mode manifest.** The server keeps the stacks of modes and serves
+  each as a manifest, which the client runs through a library of handlers
+  written once in its code: a generic handler for most modes, which acts on
+  a press or passes it down the stack, and handlers of their own for a few.
+  Some modes, such as a field's edit mode, are pushed by the client without
+  waiting for the server, and reported (SEED-DRAFT-keymaps-D24).
+- **The control banks** are a variable number of siblings to a pane's work
+  area, not two fixed banks, reached by stepping along the row
+  (SEED-DRAFT-keymaps-D25, SEED-DRAFT-classiccms-D27). The old-grammar
+  secondary bank is left out of navigation until it is rebuilt in the new
+  grammar.
+- **Each pane's place,** its focus and last-visited memory, is kept in the
+  Alpine data of the portal's `#main` element, which a refresh leaves in
+  place, with the screen-level stack for modes that range over the whole
+  screen (SEED-DRAFT-keymaps-D26). Kept on the pane's own element, it would
+  be lost at every refresh, which replaces everything inside `#main`.
+- **Hint mode,** after browser extensions such as Vimium, labels every
+  visible stop with a short code in the device's hint alphabet — letters on
+  a keyboard, button sequences on a controller — typed to move the point
+  there (SEED-DRAFT-keymaps-D27). It exercised the model, showing the need
+  for the screen-level stack, for opaque modes, and for moving the point
+  before acting. It is not in the initial implementation.
+- **Roles.** Tentative ARIA roles are recorded for the initial
+  implementation, to be tried with NVDA (SEED-DRAFT-keymaps-D28).
+- **An aural medium** — reading Lisp code by ear, with short sounds chosen
+  by each item's IS before its name, and a distinct sound for forms wrapped
+  in `fx` — was raised as a test of Seed's independence of medium and of
+  accessibility at once. It is recorded in the Arch document's media
+  viewpoint and roadmap, with its design left to a document of its own
+  (SEED-DRAFT-keymaps-O13).
+
+### The documents
+
+The Arch document gains SEED-DRAFT-keymaps-D22 to SEED-DRAFT-keymaps-D28
+and SEED-DRAFT-keymaps-O13, its examples follow the banks' new operation,
+and its roadmap begins with the initial implementation. The Plan's revision
+of 2026-12-04 adds SEED-DRAFT-classiccms-D27, refining SEED-D45, and
+details step 8 in four parts:
+
+- **8a:** CodeMirror's preparation;
+- **8b:** the keys system;
+- **8c:** the navigation projection;
+- **8d:** the client and the server's memory.
+
+Sorting becomes step 9; section movement, the mode menu and hint mode
+follow the plan.
+
+
 ## Outstanding Work
 
-- Step 8 of SEED-0015: keyboard navigation and sorting, beginning with the
-  keys system once the Arch document on keymapping (SEED-DRAFT-keymaps) has
-  been reviewed.
+- Step 8 of SEED-0015, keyboard navigation, in four parts as the Plan's
+  revision of 2026-12-04 details it, beginning with 8a, CodeMirror's
+  preparation; then step 9, sorting.
 - Correct Seed's ProseMirror bootstrap and add `prosemirror-keymap`, when
   `:provision-document` arrives.
 - Show an article's author by name in the metadata panel, through a
   sublens, rather than as the person's URI.
-- Declare `@codemirror/lang-lisp` in the CodeMirror npm interface, so that
-  `npm install` there does not prune it, and correct the trailing comma
-  in `ui-browser/package.json`.
 - Check the portal's template "create" button, now that `formInput`
   reaches the client.
 - Adopt cl-hamcrest's matchers in the test suites, as the Square standard
