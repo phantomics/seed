@@ -1,11 +1,15 @@
 ---
-id:            SEED-DRAFT-keymaps
+id:            SEED-0017
 title:         "The Keymapping Architecture"
 genre:         Architecture
 scope:         project
 project:       Seed
 language:      en
-status:        Draft
+status:        Accepted
+authors:
+  - Andrew Sengul
+approved-by:   Andrew Sengul
+reviewed:      2026-12-03
 provenance:
   assistant:   claude-opus-5-5
 relates-to:
@@ -43,48 +47,48 @@ cites:
     locator:   "W3C WAI, WCAG 2.2 Understanding Docs, https://www.w3.org/WAI/WCAG22/Understanding/character-key-shortcuts.html (consulted November 2026)"
     external:  true
 decisions:
-  - SEED-DRAFT-keymaps-D1
-  - SEED-DRAFT-keymaps-D2
-  - SEED-DRAFT-keymaps-D3
-  - SEED-DRAFT-keymaps-D4
-  - SEED-DRAFT-keymaps-D5
-  - SEED-DRAFT-keymaps-D6
-  - SEED-DRAFT-keymaps-D7
-  - SEED-DRAFT-keymaps-D8
-  - SEED-DRAFT-keymaps-D9
-  - SEED-DRAFT-keymaps-D10
-  - SEED-DRAFT-keymaps-D11
-  - SEED-DRAFT-keymaps-D12
-  - SEED-DRAFT-keymaps-D13
-  - SEED-DRAFT-keymaps-D14
-  - SEED-DRAFT-keymaps-D15
-  - SEED-DRAFT-keymaps-D16
-  - SEED-DRAFT-keymaps-D17
-  - SEED-DRAFT-keymaps-D18
-  - SEED-DRAFT-keymaps-D19
-  - SEED-DRAFT-keymaps-D20
-  - SEED-DRAFT-keymaps-D21
-  - SEED-DRAFT-keymaps-D22
-  - SEED-DRAFT-keymaps-D23
-  - SEED-DRAFT-keymaps-D24
-  - SEED-DRAFT-keymaps-D25
-  - SEED-DRAFT-keymaps-D26
-  - SEED-DRAFT-keymaps-D27
-  - SEED-DRAFT-keymaps-D28
+  - SEED-D46
+  - SEED-D47
+  - SEED-D48
+  - SEED-D49
+  - SEED-D50
+  - SEED-D51
+  - SEED-D52
+  - SEED-D53
+  - SEED-D54
+  - SEED-D55
+  - SEED-D56
+  - SEED-D57
+  - SEED-D58
+  - SEED-D59
+  - SEED-D60
+  - SEED-D61
+  - SEED-D62
+  - SEED-D63
+  - SEED-D64
+  - SEED-D65
+  - SEED-D66
+  - SEED-D67
+  - SEED-D68
+  - SEED-D69
+  - SEED-D70
+  - SEED-D71
+  - SEED-D72
+  - SEED-D73
 open-questions:
-  - SEED-DRAFT-keymaps-O1
-  - SEED-DRAFT-keymaps-O2
-  - SEED-DRAFT-keymaps-O3
-  - SEED-DRAFT-keymaps-O4
-  - SEED-DRAFT-keymaps-O5
-  - SEED-DRAFT-keymaps-O6
-  - SEED-DRAFT-keymaps-O7
-  - SEED-DRAFT-keymaps-O8
-  - SEED-DRAFT-keymaps-O9
-  - SEED-DRAFT-keymaps-O10
-  - SEED-DRAFT-keymaps-O11
-  - SEED-DRAFT-keymaps-O12
-  - SEED-DRAFT-keymaps-O13
+  - SEED-O57
+  - SEED-O58
+  - SEED-O59
+  - SEED-O60
+  - SEED-O61
+  - SEED-O62
+  - SEED-O63
+  - SEED-O64
+  - SEED-O65
+  - SEED-O66
+  - SEED-O67
+  - SEED-O68
+  - SEED-O69
 ---
 
 # The Keymapping Architecture
@@ -115,34 +119,34 @@ Table: Terms used in this design, with their definitions.
 | Term | Definition |
 |---|---|
 | Device | A source of input: a keyboard, a game controller, a terminal's keyboard, a switch, speech |
-| Control | One key or button of a device. A keyboard's keys are named in Seed's notation (SEED-DRAFT-keymaps-D2); another device's controls by keywords its vocabulary table declares |
-| Modifier | A keyboard key held while another is pressed: `:shift`, `:control`, `:meta`, `:super` or `:hyper`, named as Emacs names them (SEED-DRAFT-keymaps-D1) |
+| Control | One key or button of a device. A keyboard's keys are named in Seed's notation (SEED-D47); another device's controls by keywords its vocabulary table declares |
+| Modifier | A keyboard key held while another is pressed: `:shift`, `:control`, `:meta`, `:super` or `:hyper`, named as Emacs names them (SEED-D46) |
 | Chord | A key pressed with modifiers, written as a list: `(:control #\s)` |
 | Press | One control or chord, as a medium reports it |
 | Term | A word of the vocabulary: a direction (`:left`, `:right`, `:up`, `:down`), a trigger (`:primary`, `:secondary`, `:cross`, `:anti`), a modifier slot, or a universal command |
-| Slot | One of five ranked, abstract modifiers — `:alpha`, `:beta`, `:gamma`, `:delta`, `:epsilon` — to which each device assigns its own modifier controls (SEED-DRAFT-keymaps-D4, SEED-DRAFT-keymaps-D23) |
-| Plane | One of the three levels at which modifiers are named: the platform's, the keyboard's and the abstract slots (SEED-DRAFT-keymaps-D22) |
-| Universal command | One of two commands every device binds: `:menu` and `:exit-mode` (SEED-DRAFT-keymaps-D5) |
-| Mode menu | The menu of the mode on top of a section's stack, opened by `:menu`, an overlay (SEED-DRAFT-keymaps-D12); not to be confused with the system menu, which is a section |
-| Intention | What a trigger asks: `:engage`, `:alternate`, `:section` or `:cancel`; the modality of the node at the point decides what `:engage` and `:alternate` do (SEED-DRAFT-keymaps-D6) |
-| Section | A major region of the screen with a space of its own: an onscreen branch, the branch menu, the system menu (SEED-DRAFT-keymaps-D18) |
+| Slot | One of five ranked, abstract modifiers — `:alpha`, `:beta`, `:gamma`, `:delta`, `:epsilon` — to which each device assigns its own modifier controls (SEED-D49, SEED-D68) |
+| Plane | One of the three levels at which modifiers are named: the platform's, the keyboard's and the abstract slots (SEED-D67) |
+| Universal command | One of two commands every device binds: `:menu` and `:exit-mode` (SEED-D50) |
+| Mode menu | The menu of the mode on top of a section's stack, opened by `:menu`, an overlay (SEED-D57); not to be confused with the system menu, which is a section |
+| Intention | What a trigger asks: `:engage`, `:alternate`, `:section` or `:cancel`; the modality of the node at the point decides what `:engage` and `:alternate` do (SEED-D51) |
+| Section | A major region of the screen with a space of its own: an onscreen branch, the branch menu, the system menu (SEED-D63) |
 | Point tier | Movement of the point within a section's space: through a form's tree, a text editor's cursor, a spreadsheet's active cell |
 | Section tier | Movement of the focus between sections |
-| Section plane | The section tier's mode in its plane form, in which the directions move the focus between sections (SEED-DRAFT-keymaps-D19) |
-| Toggle form | The section tier in its simple form, in which the cross trigger moves the focus to the next section (SEED-DRAFT-keymaps-D19) |
-| Overlay | A temporary surface that takes input within a section — the mode menu, a dialog, an editor's completion list — kept as a mode on the section's stack (SEED-DRAFT-keymaps-D21) |
-| Mode | What the terms mean at the moment, held by the server on each section's stack (SEED-D37, SEED-DRAFT-keymaps-D9) |
+| Section plane | The section tier's mode in its plane form, in which the directions move the focus between sections (SEED-D64) |
+| Toggle form | The section tier in its simple form, in which the cross trigger moves the focus to the next section (SEED-D64) |
+| Overlay | A temporary surface that takes input within a section — the mode menu, a dialog, an editor's completion list — kept as a mode on the section's stack (SEED-D66) |
+| Mode | What the terms mean at the moment, held by the server on each section's stack (SEED-D37, SEED-D54) |
 | Default mode | The bottom of the stack, to which `:exit-mode` returns: for the CMS, moving through the form's tree |
 | Operation | Something a mode can do, declared once with a label: a name, with arguments, never a function, such as `:move` or `(:bank :next)` |
-| Mode manifest | The server's description of a stack for the client: its modes, bottom to top, with their layouts as JSON (SEED-DRAFT-keymaps-D24) |
+| Mode manifest | The server's description of a stack for the client: its modes, bottom to top, with their layouts as JSON (SEED-D69) |
 | Handler | A function in the client's library that receives presses for one kind of mode, and acts on each or passes it down the stack |
 | Transparent, opaque | Whether a mode passes the presses it does not bind down the stack, or swallows them |
 | Local mode | A mode the client pushes and pops by itself, reporting the change to the server, such as a field's edit mode |
-| Screen-level stack | The stack above the sections' stacks, for modes that range over the whole screen: the section plane and hint mode (SEED-DRAFT-keymaps-D26) |
-| Hint mode | A mode that labels every visible stop with a short code in the device's hint alphabet, typed to move the point there (SEED-DRAFT-keymaps-D27) |
-| Layout | A mode's assignment of operations to the cells of its matrices, for devices with a given number of slots (SEED-DRAFT-keymaps-D11) |
+| Screen-level stack | The stack above the sections' stacks, for modes that range over the whole screen: the section plane and hint mode (SEED-D71) |
+| Hint mode | A mode that labels every visible stop with a short code in the device's hint alphabet, typed to move the point there (SEED-D72) |
+| Layout | A mode's assignment of operations to the cells of its matrices, for devices with a given number of slots (SEED-D56) |
 | Profile | What a device supplies: the directions and triggers, how many slots, the universal commands, and whether it has a keyboard's keys |
-| Held binding | A binding that enters a mode for as long as its control is held, where the medium reports releases (SEED-DRAFT-keymaps-D10) |
+| Held binding | A binding that enters a mode for as long as its control is held, where the medium reports releases (SEED-D55) |
 | Layer | A modifier set under which keys produce other characters, as the APL map's Meta layer does |
 | Rendering | A medium's translation of the tables into its own input handling |
 
@@ -194,18 +198,18 @@ Table: What each influence contributes to this design, and what it rejects.
 | SpecOps's `defcodetable` (cited above) | A table laid out as a labelled grid: a header row, row heads, `_` for an empty cell; expansion to a lookup in both directions | Sharing the macro itself: its cells are characters indexed by codes (SEED-DRAFT-classiccms-D24) |
 | GNU Emacs (cited above; SEED-0006) | The modifier names Shift, Control, Meta, Super and Hyper, with the key labelled Alt issuing Meta; key sequences as vectors; modes; `M-x`, which reaches any command by name; `describe-key` and `describe-mode` | Its separate Alt modifier, which keyboards rarely issue; keymaps as imperative, mutable structures |
 | Vim (from general knowledge) | Modes as the main organiser of keys; `hjkl` as directions | Modes the client owns |
-| Jef Raskin's quasimodes (*The Humane Interface*, from general knowledge) | A mode held only while a key is held, which a person cannot forget they are in (SEED-DRAFT-keymaps-D10) | — |
-| Steam Input, Unity's Input System and Godot's InputMap (from general knowledge; not re-checked) | Actions declared apart from their bindings, with bindings per device or control scheme (SEED-DRAFT-keymaps-D11) | — |
+| Jef Raskin's quasimodes (*The Humane Interface*, from general knowledge) | A mode held only while a key is held, which a person cannot forget they are in (SEED-D55) | — |
+| Steam Input, Unity's Input System and Godot's InputMap (from general knowledge; not re-checked) | Actions declared apart from their bindings, with bindings per device or control scheme (SEED-D56) | — |
 | Ultima VI and the MAME emulator (raised in review; from general knowledge) | Tab entering a special mode in which the movement keys do something different | — |
-| WAI-ARIA landmarks (from general knowledge) | Major regions of a page marked so that assistive technology can move between them, as sections are (SEED-DRAFT-keymaps-D18) | — |
-| PlayStation's XrossMediaBar (from general knowledge) | A menu of sections across and items down, moved through with a directional pad, remembering the place in each section (SEED-DRAFT-keymaps-D12) | — |
+| WAI-ARIA landmarks (from general knowledge) | Major regions of a page marked so that assistive technology can move between them, as sections are (SEED-D63) | — |
+| PlayStation's XrossMediaBar (from general knowledge) | A menu of sections across and items down, moved through with a directional pad, remembering the place in each section (SEED-D57) | — |
 | Mousetrap (cited above) | The browser medium's binder: key strings, `mod`, ignoring keys in inputs, binding on key down or key up | Its string syntax as Seed's notation |
 | CodeMirror 6 (cited above) | Bindings as data, with precedence, platform-specific keys and scopes; `Mod-` | Its key-name syntax as Seed's notation |
 | prosemirror-keymap (cited above) | Precedence by order of plugins; an error for two bindings of one key in one keymap; a fallback to the physical key when a modifier changes the character | — |
 | The kitty keyboard protocol (cited above) | Terminal key events that report Shift, Alt, Ctrl, Super, Hyper and Meta separately, distinguish Escape from escape codes, report releases, and report a key's base-layout key | — |
 | UI Events' `KeyboardEvent` (MDN, cited above) | What browsers report: `altKey`, `ctrlKey`, `metaKey`, `shiftKey`; that Firefox reports neither Super nor Hyper, and reports the Windows logo key and Command as Meta | — |
-| WCAG 2.1.4, Character Key Shortcuts (cited above) | Single-character shortcuts must be possible to turn off or remap, unless they act only on the focused component (SEED-DRAFT-keymaps-D17) | — |
-| Classic's theme lenses (CLASSIC-0011) | A child overriding its parent's entries that have the same key, as a model for tables extending tables (SEED-DRAFT-keymaps-D13) | — |
+| WCAG 2.1.4, Character Key Shortcuts (cited above) | Single-character shortcuts must be possible to turn off or remap, unless they act only on the focused component (SEED-D62) | — |
+| Classic's theme lenses (CLASSIC-0011) | A child overriding its parent's entries that have the same key, as a model for tables extending tables (SEED-D58) | — |
 
 ## Settled Decisions
 
@@ -214,11 +218,11 @@ SEED-DRAFT-classiccms-D25 (an abstract notation) and
 SEED-DRAFT-classiccms-D26 (a system of their own, provisionally `seed.keys`)
 are the ground of this document, and are not repeated here. The records
 below build on them. The four kinds of table they settle are vocabulary
-tables (SEED-DRAFT-keymaps-D5), mode tables (SEED-DRAFT-keymaps-D7,
-SEED-DRAFT-keymaps-D11), key tables (SEED-DRAFT-keymaps-D8) and layer
+tables (SEED-D50), mode tables (SEED-D52,
+SEED-D56), key tables (SEED-D53) and layer
 tables.
 
-### SEED-DRAFT-keymaps-D1 — Keyboard modifiers are named as Emacs names them
+### SEED-D46 — Keyboard modifiers are named as Emacs names them
 
 **Status:** Accepted
 **Context:** Keyboards label their modifiers differently, and media report
@@ -245,7 +249,7 @@ Table: Seed's keyboard modifiers and the keys that issue them.
 Emacs's separate Alt modifier is not adopted. These names belong to the
 keyboard: they appear in key tables, layer tables and a keyboard's
 vocabulary table, which assigns them to slots. Mode tables use the slots of
-SEED-DRAFT-keymaps-D4 instead. Each medium maps its own names to these, as
+SEED-D49 instead. Each medium maps its own names to these, as
 the media design below tabulates.
 **Alternatives:**
 - The browser's names (`alt`, `ctrl`, `meta`, `shift`) — rejected: its
@@ -256,7 +260,7 @@ the media design below tabulates.
 - Adding Emacs's Alt — rejected: keyboards seldom issue it, and no medium
   Seed targets reports it apart from Meta.
 
-### SEED-DRAFT-keymaps-D2 — Keys, chords and sequences
+### SEED-D47 — Keys, chords and sequences
 
 **Status:** Accepted
 **Context:** SEED-DRAFT-classiccms-D25 requires an abstract notation and
@@ -279,7 +283,7 @@ leaves its details to this document.
 - **A sequence** is a vector of keys and chords, pressed one after another,
   as Emacs represents key sequences (from general knowledge):
   `#((:control #\x) #\s)`. Holding one key while pressing another is not a
-  sequence or a chord; it is a held binding (SEED-DRAFT-keymaps-D10).
+  sequence or a chord; it is a held binding (SEED-D55).
 - **Other devices' controls** are named by keywords their vocabulary tables
   declare, such as a controller's `:grip-left`.
 - **The keys system reads and canonicalises the notation,** signalling an
@@ -293,9 +297,9 @@ leaves its details to this document.
 - Writing a Shift chord, `(:shift #\/)`, rather than the character it
   produces — rejected as the main form: which key produces `?` depends on
   the layout. Whether keys are named by what they produce or by where they
-  are is SEED-DRAFT-keymaps-O1.
+  are is SEED-O57.
 
-### SEED-DRAFT-keymaps-D3 — A virtual modifier for the platform's command key
+### SEED-D48 — A virtual modifier for the platform's command key
 
 **Status:** Accepted
 **Context:** The platforms disagree on the modifier for common commands:
@@ -311,7 +315,7 @@ it wherever a binding should follow the platform's convention.
 - No platform convention — rejected: editors already follow it, and Seed's
   bindings should agree with theirs.
 
-### SEED-DRAFT-keymaps-D4 — Four ranked modifier slots
+### SEED-D49 — Four ranked modifier slots
 
 **Status:** Accepted
 **Context:** Modes such as a spreadsheet's use modifiers with directions and
@@ -338,7 +342,7 @@ Table: The keyboard's default assignment of modifiers to slots.
 `:hyper` has no slot by default. By convention, `:alpha` with a direction
 extends a movement, as Shift extends a selection; modes are encouraged but
 not required to follow it. A person may reassign the slots
-(SEED-DRAFT-keymaps-D13).
+(SEED-D58).
 **Alternatives:**
 - Slots named by role, such as `:extend` or `:jump` — rejected: a role that
   suits one mode is wrong for another.
@@ -348,7 +352,7 @@ not required to follow it. A person may reassign the slots
   modes would be written for the keyboard first, and every other device
   would be an imitation of it.
 
-### SEED-DRAFT-keymaps-D5 — Vocabulary tables describe a device
+### SEED-D50 — Vocabulary tables describe a device
 
 **Status:** Accepted
 **Context:** SEED-DRAFT-classiccms-D24 has vocabulary tables translate a
@@ -367,8 +371,8 @@ what its device can supply.
   is the medium's, not the vocabulary's.
 - **Universal commands are required.** Every vocabulary must supply `:menu`
   and `:exit-mode`, which is checked when it is defined, so that every
-  device can reach every mode's operations (SEED-DRAFT-keymaps-D12) and
-  return to the default mode (SEED-DRAFT-keymaps-D9).
+  device can reach every mode's operations (SEED-D57) and
+  return to the default mode (SEED-D54).
 - **Translation.** A press of a control in the vocabulary gives its term,
   together with the slots of the modifiers held with it: Shift with Up on a
   keyboard is `(:alpha :up)`. A press that matches no direction, trigger or
@@ -377,7 +381,7 @@ what its device can supply.
 **Alternatives:** Modifier slots and commands bound in each mode — rejected:
 every mode would repeat them, and a device could lack a way back.
 
-### SEED-DRAFT-keymaps-D6 — Triggers name intentions
+### SEED-D51 — Triggers name intentions
 
 **Status:** Accepted
 **Context:** SEED-D39 lists what each trigger does by the modality at the
@@ -393,13 +397,13 @@ with the modality, on the server and in the client's walker: `:engage` fires an
 SEED-D39 tabulates. A mode may bind other operations to modified triggers.
 `:cancel` first cancels what is in progress at the point, such as a picked
 up item, and otherwise leaves the mode on top of the stack
-(SEED-DRAFT-keymaps-D9). `:section` moves between sections
-(SEED-DRAFT-keymaps-D19).
+(SEED-D54). `:section` moves between sections
+(SEED-D64).
 **Alternatives:** Trigger rows by modality, as an earlier draft of this
 document had — rejected: what a control does is part of what the control
 is, not of the keys that reach it.
 
-### SEED-DRAFT-keymaps-D7 — A mode's layout is two matrices
+### SEED-D52 — A mode's layout is two matrices
 
 **Status:** Accepted
 **Context:** The React-era navigational table repeated one operation four
@@ -419,12 +423,12 @@ functions.
 
 Matrices hold only the vocabulary, so a layout serves every device with
 enough slots. Keys only a keyboard has belong to key tables
-(SEED-DRAFT-keymaps-D8).
+(SEED-D53).
 **Alternatives:** One flat list of key and operation pairs — rejected: it
 loses the grid that makes a mode readable and the factoring that keeps it
 short.
 
-### SEED-DRAFT-keymaps-D8 — Key tables bind a keyboard's other keys
+### SEED-D53 — Key tables bind a keyboard's other keys
 
 **Status:** Accepted
 **Context:** Letter and other keys are specific to keyboards: "`c` enters
@@ -432,24 +436,24 @@ the clipboard mode, Shift-h the history mode" cannot be said with a game
 controller's directions and triggers. The React-era base spec used such
 keys, with combos like `"e h"` meaning `e` held while `h` is pressed.
 **Decision:** A key table binds keys and chords, in the notation of
-SEED-DRAFT-keymaps-D2 with keyboard modifiers, to operations — mostly to
+SEED-D47 with keyboard modifiers, to operations — mostly to
 entering modes. Its header names its columns: the operation, and whether
-the binding may be held (SEED-DRAFT-keymaps-D10). A key table applies in the
+the binding may be held (SEED-D55). A key table applies in the
 modes it names, or in every mode that is not an edit mode, and only on a
 device whose profile has a keyboard's keys. Every operation a key table
 binds is also declared by a mode, so that a device without keys reaches it
-through the menu (SEED-DRAFT-keymaps-D12).
+through the menu (SEED-D57).
 **Alternatives:** Letter keys as rows of a mode's matrices — rejected: the
 matrices would cease to be device-independent.
 
-### SEED-DRAFT-keymaps-D9 — Modes are kept on a stack
+### SEED-D54 — Modes are kept on a stack
 
 **Status:** Accepted
 **Context:** The React-era spec entered specialised behaviour — retracing,
 the clipboard, reader macros — through keys held with others. Seed's
 server owns the mode (SEED-D37).
 **Decision:** The server keeps a stack of modes for each section
-(SEED-DRAFT-keymaps-D18):
+(SEED-D63):
 
 - **The default mode** is the bottom of the stack, and depends on what the
   section holds: for a branch view such as the CMS, the form-tree mode.
@@ -457,13 +461,13 @@ server owns the mode (SEED-D37).
   entered from the retrace mode. Engaging a text field pushes its edit
   mode.
 - **`:cancel` pops** the mode on top, after cancelling anything in progress
-  in it (SEED-DRAFT-keymaps-D6).
+  in it (SEED-D51).
 - **`:exit-mode` empties the stack** back to the default mode, from any
   depth. On a keyboard it is `#\a` by default, in every mode but an edit
   mode, where letters are text.
 - **Section movement leaves stacks as they are:** moving to another section
   and back resumes the mode, and the point, that were left
-  (SEED-DRAFT-keymaps-D19).
+  (SEED-D64).
 
 **Alternatives:**
 - A single current mode, each mode's exit returning to the default —
@@ -472,7 +476,7 @@ server owns the mode (SEED-D37).
   document had for prefixes — rejected: retracing, the clipboard and
   history are worked in, not visited for one move.
 
-### SEED-DRAFT-keymaps-D10 — A binding may enter a mode while its control is held
+### SEED-D55 — A binding may enter a mode while its control is held
 
 **Status:** Accepted
 **Context:** The React-era combo `"e h"` meant `h` pressed while `e` is held:
@@ -490,14 +494,14 @@ holdable binding acts in two ways, told apart by the medium:
 
 Where the medium does not report releases, a holdable binding only latches.
 The tables need no key-up abstraction: one mode serves both, and only the
-rendering tells a tap from a hold (SEED-DRAFT-keymaps-O3).
+rendering tells a tap from a hold (SEED-O59).
 **Alternatives:**
 - Held keys as modifiers in the matrices — rejected: a held letter is
   keyboard-specific, and the matrices are not.
 - Latching only — rejected: the held form is the natural one on devices
   that report releases, and the one the React-era spec intended.
 
-### SEED-DRAFT-keymaps-D11 — Modes declare operations; layouts assign them
+### SEED-D56 — Modes declare operations; layouts assign them
 
 **Status:** Accepted
 **Context:** A mode's full range may need more modifiers than a device has:
@@ -524,7 +528,7 @@ Steam Input, declare actions apart from their bindings.
 where slots are missing — kept only as the fallback, since it cannot
 consolidate.
 
-### SEED-DRAFT-keymaps-D12 — Every operation is reachable through the mode's menu
+### SEED-D57 — Every operation is reachable through the mode's menu
 
 **Status:** Accepted
 **Context:** A layout for fewer slots, or a device without letter keys,
@@ -545,7 +549,7 @@ The menu remembers the place in each section, as the form's tree does
 rejected: a full menu also shows what the keys do, and does not change with
 the device.
 
-### SEED-DRAFT-keymaps-D13 — Tables are data, checked when they are defined
+### SEED-D58 — Tables are data, checked when they are defined
 
 **Status:** Accepted
 **Context:** SEED-DRAFT-classiccms-D24 requires each table to expand to
@@ -567,12 +571,12 @@ data with lookups in both directions.
 - **Extension.** A table may extend another, replacing the rows whose heads
   match and adding the rest, as a child theme's lens replaces its parent's
   for the same class and purpose (CLASSIC-0011). This is the mechanism for
-  configuration (SEED-DRAFT-keymaps-O5).
+  configuration (SEED-O61).
 
 **Alternatives:** Tables compiled into functions — rejected: a function can
 answer "what does this key do" but not "which keys do this".
 
-### SEED-DRAFT-keymaps-D14 — Each medium renders the tables; the browser binds them as data
+### SEED-D59 — Each medium renders the tables; the browser binds them as data
 
 **Status:** Accepted
 **Context:** SEED-D37 has `maple` render the declarations as Mousetrap
@@ -596,17 +600,17 @@ renders, with no generated script in its markup (SEED-D27, SEED-D31).
   gamepad interface or natively, does as the browser does, with its own
   vocabulary table.
 - **The editors.** An editor in edit mode receives a rendering of the
-  edit mode's layout in its own keymap's format (SEED-DRAFT-keymaps-D15).
+  edit mode's layout in its own keymap's format (SEED-D60).
 - **Timing and defaults.** Whether a binding fires on a key's going down or
   coming up, how a tap is told from a hold, and whether a binding prevents
   the medium's default, are decided by the rendering, not by the tables
-  (SEED-DRAFT-keymaps-O3).
+  (SEED-O59).
 
 **Alternatives:** Generating a JavaScript binding function for each key —
 rejected: it would put generated code back into the client, which SEED-D27
 removed.
 
-### SEED-DRAFT-keymaps-D15 — Editors keep their keymaps; Seed's edit-mode bindings join them at the lowest precedence
+### SEED-D60 — Editors keep their keymaps; Seed's edit-mode bindings join them at the lowest precedence
 
 **Status:** Accepted
 **Context:** In edit mode a text editor holds DOM focus and the keys
@@ -622,7 +626,7 @@ should reach the editors.
 **Decision:** Each editor keeps its own keymaps. Seed's edit mode — the
 anti trigger, whose `:cancel` pops the edit mode, the primary trigger of a
 field that submits itself (SEED-D35), and the cross trigger, whose
-`:section` moves to another section (SEED-DRAFT-keymaps-D20) — is rendered
+`:section` moves to another section (SEED-D65) — is rendered
 into the editor's
 native keymap and installed at the lowest precedence: in CodeMirror with
 `Prec.lowest`, in ProseMirror as its last keymap plugin. The editor's
@@ -642,7 +646,7 @@ proposes an answer to SEED-DRAFT-classiccms-O11.
   deferred: Seed would have to describe every editing command. Describing
   them for discovery, without replacing them, is in the roadmap.
 
-### SEED-DRAFT-keymaps-D16 — `:beta` with Up and Down reaches the control banks
+### SEED-D61 — `:beta` with Up and Down reaches the control banks
 
 **Status:** Accepted
 **Context:** A pane's primary bank, content and secondary bank are siblings
@@ -650,7 +654,7 @@ in the navigation tree (SEED-D38), so reaching a bank from deep in the
 content means moving up to the pane, then across (SEED-O56). The cross
 trigger moves between top-level spaces (SEED-D39), and the medium decides
 where a bank is placed (SEED-D45). `:alpha` with a direction conventionally
-extends a movement (SEED-DRAFT-keymaps-D4).
+extends a movement (SEED-D49).
 **Decision:** In the form-tree mode's layout, the `(:beta)` row of the
 directions matrix moves to a control bank: `:up` to the pane's primary
 bank, `:down` to its secondary bank, and either again returns the point to
@@ -667,7 +671,7 @@ proposes an answer to SEED-O56.
 - A key for each bank in a key table — rejected: a device without keys
   would reach the banks only through the menu, for a frequent move.
 
-### SEED-DRAFT-keymaps-D17 — Printable keys are optional
+### SEED-D62 — Printable keys are optional
 
 **Status:** Accepted
 **Context:** WCAG 2.1.4 requires that a shortcut using only printable
@@ -676,7 +680,7 @@ component that has focus. `hjkl` as directions, `#\a` for `:exit-mode` and
 the letter keys of key tables are such shortcuts.
 **Decision:** Every alias set or key-table row made only of printable
 characters can be turned off and remapped through the configuration of
-SEED-DRAFT-keymaps-D13; the keys system marks such rows when a table is
+SEED-D58; the keys system marks such rows when a table is
 defined, so that a medium can list them. Every operation they bind remains
 reachable without them, through the menu, and `:menu` itself has a
 non-printable binding on every keyboard: the Menu key, or Shift with F10.
@@ -686,7 +690,7 @@ are on by default, since they are how Seed's modes are worked.
 measure: Seed's bindings act on the point within a whole view, which is not
 plainly one focused component.
 
-### SEED-DRAFT-keymaps-D18 — Movement has two tiers: the point and the section
+### SEED-D63 — Movement has two tiers: the point and the section
 
 **Status:** Accepted
 **Context:** SEED-D37 distinguishes movement through a branch view's form
@@ -702,13 +706,13 @@ branch wanted, and presses Enter to toggle its display.
 
 - **Two tiers.** In the *point tier*, the directions move the point within
   the focused section, as its modes direct. In the *section tier*, they
-  move the focus between sections (SEED-DRAFT-keymaps-D19).
+  move the focus between sections (SEED-D64).
 - **Sections** are the top-level regions a portal lays out: each branch
   view on screen, the branch menu, the system menu, and any other major
   region the portal declares. A branch shown within another branch's view
-  is part of its host's point tier (SEED-DRAFT-keymaps-O7).
+  is part of its host's point tier (SEED-O63).
 - **Each section keeps its own point and its own stack of modes**
-  (SEED-DRAFT-keymaps-D9). The focused section is the one whose point and
+  (SEED-D54). The focused section is the one whose point and
   stack receive input; moving the focus away and back resumes both.
 - **The arrangement is declared.** A portal declares its sections and their
   arrangement as a small tree of rows and columns, drawn from its layout
@@ -729,7 +733,7 @@ branch wanted, and presses Enter to toggle its display.
   for the form's tree: it is browser-only, though sections are few and
   large enough that it would be less arbitrary.
 
-### SEED-DRAFT-keymaps-D19 — The cross trigger moves between sections, as a plane or a toggle
+### SEED-D64 — The cross trigger moves between sections, as a plane or a toggle
 
 **Status:** Accepted
 **Context:** Many programs use Tab to enter a special mode in which the
@@ -746,7 +750,7 @@ forms, which the portal chooses for its sections and a person may change:
   SEED-D38. `:engage`, or `:section` again, returns to the point tier in
   the newly focused section, at its own point and mode; `:cancel` returns
   the focus to the section it came from. The binding is holdable
-  (SEED-DRAFT-keymaps-D10): holding the cross trigger while pressing
+  (SEED-D55): holding the cross trigger while pressing
   directions moves between sections, and releasing it returns to the point
   tier.
 - **The toggle form.** `:section` moves the focus to the next section in the
@@ -755,7 +759,7 @@ forms, which the portal chooses for its sections and a person may change:
 
 The section plane is a mode table like any other, so its layout serves
 every device, and its menu lists the sections by name, so every section is
-reachable through the menu too (SEED-DRAFT-keymaps-D12).
+reachable through the menu too (SEED-D57).
 **Alternatives:**
 - A modifier slot with the directions for section movement — rejected in
   review: the slot would be spent in every mode, and Tab's role of entering
@@ -765,11 +769,11 @@ reachable through the menu too (SEED-DRAFT-keymaps-D12).
 - The toggle form alone — rejected: with many sections, stepping through
   them in order is slow, and loses their arrangement.
 
-### SEED-DRAFT-keymaps-D20 — An editor passes the cross trigger to Seed, and keeps its edit mode
+### SEED-D65 — An editor passes the cross trigger to Seed, and keeps its edit mode
 
 **Status:** Accepted
 **Context:** In edit mode only the bindings rendered into an editor's
-keymap reach Seed (SEED-DRAFT-keymaps-D15). CodeMirror leaves Tab unbound
+keymap reach Seed (SEED-D60). CodeMirror leaves Tab unbound
 unless `indentWithTab` is added, so without a binding of Seed's, Tab in the
 editor would fall through to the browser's own focus order.
 **Decision:** The edit mode's layout binds the cross trigger to `:section`,
@@ -777,12 +781,12 @@ rendered into the editor at the lowest precedence. Moving to another
 section leaves the edit mode on its section's stack; returning restores
 the editor's DOM focus, still in edit mode. An editor that binds Tab
 itself, as one with `indentWithTab` does, takes it first
-(SEED-DRAFT-keymaps-O12).
+(SEED-O68).
 **Alternatives:** Requiring `:cancel` before moving to another section —
 rejected: two presses for a frequent move, and the place in the text would
 be left behind.
 
-### SEED-DRAFT-keymaps-D21 — Overlays are modes on their section's stack
+### SEED-D66 — Overlays are modes on their section's stack
 
 **Status:** Accepted
 **Context:** The mode menu, dialogs, an editor's completion list and
@@ -793,16 +797,16 @@ onto the stack of the section they belong to. A modal overlay's layout
 leaves `:section` unbound, so the focus stays with it until it is closed;
 any overlay's `:cancel` closes it, so the keyboard is never trapped. An
 editor's own overlays, such as CodeMirror's completion list, belong to the
-editor, whose keymaps take keys before Seed's (SEED-DRAFT-keymaps-D15).
+editor, whose keymaps take keys before Seed's (SEED-D60).
 **Alternatives:** Overlays as sections — rejected: an overlay's lifetime is
 not a section's, and a dialog could be left unanswered behind the focus.
 
-### SEED-DRAFT-keymaps-D22 — Modifiers have three planes, and one rule resolves a press
+### SEED-D67 — Modifiers have three planes, and one rule resolves a press
 
 **Status:** Accepted
-**Context:** SEED-DRAFT-keymaps-D1 names a keyboard's modifiers as Emacs
+**Context:** SEED-D46 names a keyboard's modifiers as Emacs
 does, for key tables, layer tables and the keyboard's vocabulary;
-SEED-DRAFT-keymaps-D4 gives mode tables abstract slots. Writing keyboard
+SEED-D49 gives mode tables abstract slots. Writing keyboard
 chords in slots was considered in review and rejected as a false unity:
 platform conventions such as Ctrl-S are about particular keys, and would
 move with a person's slot assignments. Each plane needs a stated place,
@@ -814,8 +818,8 @@ Table: The three planes of modifiers.
 | Plane | Names | What it abstracts | Used by |
 |---|---|---|---|
 | Platform | Ctrl, Command, Option, Alt, Windows; the browser's `ctrlKey` and `metaKey`; CodeMirror's `Mod-` | Nothing: what each operating system and medium reports and labels | Renderers, and the display of keys to people |
-| Keyboard | `:shift`, `:control`, `:meta`, `:super`, `:hyper` (SEED-DRAFT-keymaps-D1), and the virtual `:mod` (SEED-DRAFT-keymaps-D3) | The differences between Mac, Windows and Linux keyboards | Key tables, layer tables, and the keyboard's vocabulary table |
-| Abstract | `:alpha` to `:epsilon` (SEED-DRAFT-keymaps-D4, SEED-DRAFT-keymaps-D23) | The differences between devices | Mode tables' matrices |
+| Keyboard | `:shift`, `:control`, `:meta`, `:super`, `:hyper` (SEED-D46), and the virtual `:mod` (SEED-D48) | The differences between Mac, Windows and Linux keyboards | Key tables, layer tables, and the keyboard's vocabulary table |
+| Abstract | `:alpha` to `:epsilon` (SEED-D49, SEED-D68) | The differences between devices | Mode tables' matrices |
 
 The keyboard's vocabulary table is the only bridge between the keyboard
 and abstract planes, through its slots; renderers are the only bridge
@@ -836,34 +840,34 @@ cannot see it. Showing a binding to a person passes back through the planes:
 `(:beta :up)` shows as "Ctrl+↑" on a PC and as "⌃↑" on a Mac. A key table
 binding a chord on a key that an enabled alias set has made a vocabulary
 control — such as `(:control #\h)` while `hjkl` is on — is a conflict, which
-SEED-DRAFT-keymaps-D13's checks report when the alias set is enabled. This
-refines SEED-DRAFT-keymaps-D1, SEED-DRAFT-keymaps-D4 and
-SEED-DRAFT-keymaps-D13.
+SEED-D58's checks report when the alias set is enabled. This
+refines SEED-D46, SEED-D49 and
+SEED-D58.
 **Alternatives:**
 - Keyboard chords written in slots — rejected in review: a false unity,
   which would move platform conventions with a person's slots.
 - Mode tables written in the keyboard's names — rejected by
-  SEED-DRAFT-keymaps-D4.
+  SEED-D49.
 
-### SEED-DRAFT-keymaps-D23 — A fifth slot, `:epsilon`, stands in for Hyper
+### SEED-D68 — A fifth slot, `:epsilon`, stands in for Hyper
 
 **Status:** Accepted
-**Context:** SEED-DRAFT-keymaps-D4 has four slots, and leaves Hyper without
+**Context:** SEED-D49 has four slots, and leaves Hyper without
 one. Some keyboards and media can issue Hyper: the kitty keyboard protocol
 reports it, under the X11 and Wayland keyboard rules that provide it.
 **Decision:** A fifth slot, `:epsilon`, ranks below `:delta`. The keyboard's
 default vocabulary assigns Hyper to it. A medium that cannot report Hyper —
 browsers do not, by MDN's account of Firefox — supplies four slots, so
-layouts needing `:epsilon` fall back as SEED-DRAFT-keymaps-D11 provides.
-This refines SEED-DRAFT-keymaps-D4.
+layouts needing `:epsilon` fall back as SEED-D56 provides.
+This refines SEED-D49.
 **Alternatives:** Leaving Hyper on the keyboard plane only — rejected: on a
 keyboard and medium that issue it, it is a fifth modifier a mode could use.
 
-### SEED-DRAFT-keymaps-D24 — The client runs each stack from a manifest, through a library of handlers
+### SEED-D69 — The client runs each stack from a manifest, through a library of handlers
 
 **Status:** Accepted
-**Context:** The server keeps the stacks of modes (SEED-DRAFT-keymaps-D9),
-and the browser binds the tables as data (SEED-DRAFT-keymaps-D14).
+**Context:** The server keeps the stacks of modes (SEED-D54),
+and the browser binds the tables as data (SEED-D59).
 Generating a handler for each mode on the server and sending its code would
 put generated script back into the client, which SEED-D27 removed. Some
 mode changes — entering a field's edit mode on Enter — must happen at once,
@@ -871,7 +875,7 @@ without waiting for the server.
 **Decision:**
 
 - **The manifest.** For each section, and for the screen
-  (SEED-DRAFT-keymaps-D26), the server serves a *mode manifest*: the stack's
+  (SEED-D71), the server serves a *mode manifest*: the stack's
   modes, bottom to top, each named, with its layout and its device's
   vocabulary as JSON. A change of stack is a new manifest, or an
   instruction to push or pop a mode by name.
@@ -885,7 +889,7 @@ without waiting for the server.
   walker's `:move`, `:bank`, `:engage` — or requests to the server for
   those that change server state. Only modes that behave otherwise have
   handlers of their own: a field's edit mode, the menu, the section plane,
-  and hint mode (SEED-DRAFT-keymaps-D27).
+  and hint mode (SEED-D72).
 - **Transparent and opaque modes.** A mode declares whether it passes the
   presses it does not bind down the stack (transparent, the default) or
   swallows them (opaque). A field's edit mode and hint mode are opaque.
@@ -895,17 +899,17 @@ without waiting for the server.
   server records it, and restores it after a refresh. Modes that change
   server state are pushed by the server.
 
-This refines SEED-DRAFT-keymaps-D9 and SEED-DRAFT-keymaps-D14.
+This refines SEED-D54 and SEED-D59.
 **Alternatives:**
 - Handlers generated on the server for each mode and sent as script —
   rejected: generated script in the client, and clumsy to send.
 - Every mode change made by the server — rejected: entering and leaving a
   field would wait on a round trip.
 
-### SEED-DRAFT-keymaps-D25 — A pane's control banks are a row of siblings to its work area
+### SEED-D70 — A pane's control banks are a row of siblings to its work area
 
 **Status:** Accepted
-**Context:** SEED-DRAFT-keymaps-D16 reaches a primary bank with `:beta` and
+**Context:** SEED-D61 reaches a primary bank with `:beta` and
 Up and a secondary bank with `:beta` and Down, following SEED-D45's two
 banks. Raised in review: some configurations have more than two banks, and
 some only one; the banks should be a variable number of siblings to the
@@ -914,18 +918,18 @@ main work area.
 banks and the work area — in the order the medium places them. `:beta` with
 Up moves the point to the previous sibling and `:beta` with Down to the
 next, one at a time; returning to the work area restores the point
-remembered there (SEED-DRAFT-keymaps-D26). With one bank, either press may
+remembered there (SEED-D71). With one bank, either press may
 reach it; with three or more, the row is walked. The operation is `:bank`
-with `:previous` or `:next`. This refines SEED-DRAFT-keymaps-D16; the Plan
+with `:previous` or `:next`. This refines SEED-D61; the Plan
 for the CMS refines SEED-D45 to match (SEED-DRAFT-classiccms-D27).
 **Alternatives:** A key for each of a fixed set of banks — rejected: the
 number of banks varies.
 
-### SEED-DRAFT-keymaps-D26 — The screen's stack and each pane's place are kept on `#main`
+### SEED-D71 — The screen's stack and each pane's place are kept on `#main`
 
 **Status:** Accepted
 **Context:** The section plane and hint mode range over the whole screen,
-not one section (SEED-DRAFT-keymaps-D19, SEED-DRAFT-keymaps-D27). Each pane's
+not one section (SEED-D64, SEED-D72). Each pane's
 point and last-visited memory (SEED-D34, SEED-D38) are held by the client
 between requests. A refresh replaces the contents of the portal's `#main`
 element — htmx's default swap — while `#main` itself and its Alpine data
@@ -947,7 +951,7 @@ refresh.
 **Alternatives:** Each pane's place in its own Alpine data — rejected: it is
 inside `#main`, and is lost at every refresh.
 
-### SEED-DRAFT-keymaps-D27 — Hint mode labels every visible stop
+### SEED-D72 — Hint mode labels every visible stop
 
 **Status:** Accepted
 **Context:** Browser extensions such as Vimium (from general knowledge)
@@ -960,20 +964,20 @@ need not guess what is interactable as such extensions must.
 **Decision:**
 
 - **Hint mode** is an opaque mode on the screen-level stack
-  (SEED-DRAFT-keymaps-D26), with a handler of its own
-  (SEED-DRAFT-keymaps-D24). Entering it labels every stop the medium judges
+  (SEED-D71), with a handler of its own
+  (SEED-D69). Entering it labels every stop the medium judges
   visible, in every visible section.
 - **The hint alphabet.** Each vocabulary table gains a sub-table naming its
   device's hint alphabet: a keyboard's home-row letters; a controller's face
   buttons other than the one that cancels, and perhaps its directional pad.
   Labels are prefix-free sequences in that alphabet, so typing one needs no
   timeout, and they are shown in the device's own glyphs, by the lookups of
-  SEED-DRAFT-keymaps-D13. Labels follow the projection's order, so a view
+  SEED-D58. Labels follow the projection's order, so a view
   gets the same labels each time it is shown.
 - **Completing a label moves the point** — and the focused section, if the
   stop is in another — to the stop, and then performs the hint's action:
   `:engage` for a plain hint, or nothing for a hint that only places the
-  point. The intentions keep acting at the point (SEED-DRAFT-keymaps-D6).
+  point. The intentions keep acting at the point (SEED-D51).
 - **Rendering.** Labels are drawn in a layer outside the swapped contents,
   hidden from assistive technology, which has its own ways to jump. Hint
   mode is local: the server learns only of the move and the action. Text
@@ -983,13 +987,13 @@ Hint mode is not part of the initial implementation.
 **Alternatives:** Hints on a section's stack — rejected: they range over
 every visible section.
 
-### SEED-DRAFT-keymaps-D28 — Tentative ARIA roles for navigation
+### SEED-D73 — Tentative ARIA roles for navigation
 
 **Status:** Accepted
 **Context:** SEED-D38 renders the projection with ARIA roles and a roving
 `tabindex` without naming the roles. Which roles serve screen readers best,
 and whether arrow navigation reaches the page in a reader's browse mode,
-can only be settled by trial (SEED-DRAFT-keymaps-O4).
+can only be settled by trial (SEED-O60).
 **Decision:** The initial implementation uses these roles, to be tried with
 NVDA and revised by what the trial shows:
 
@@ -1025,13 +1029,13 @@ Table: The terms of the vocabulary, and their defaults on a keyboard.
 |---|---|---|---|
 | Directions | `:left`, `:right` | Left, Right | Move to the previous or next branch of the tree (SEED-D38) |
 | | `:up`, `:down` | Up, Down | Change depth |
-| Triggers | `:primary` | Enter | `:engage` the node at the point (SEED-DRAFT-keymaps-D6) |
+| Triggers | `:primary` | Enter | `:engage` the node at the point (SEED-D51) |
 | | `:secondary` | Space | `:alternate`: act on a cycling control; pick an item up for a move |
-| | `:cross` | Tab | `:section`: move between sections (SEED-DRAFT-keymaps-D19) |
+| | `:cross` | Tab | `:section`: move between sections (SEED-D64) |
 | | `:anti` | Escape | `:cancel`: cancel, or leave the mode on top of the stack |
-| Slots | `:alpha`, `:beta`, `:gamma`, `:delta`, `:epsilon` | Shift, Control, Meta, Super, Hyper | Qualify a direction or trigger (SEED-DRAFT-keymaps-D4, SEED-DRAFT-keymaps-D23) |
-| Commands | `:menu` | Menu key; Shift with F10 | Open the current mode's menu (SEED-DRAFT-keymaps-D12) |
-| | `:exit-mode` | `a` | Return to the default mode (SEED-DRAFT-keymaps-D9) |
+| Slots | `:alpha`, `:beta`, `:gamma`, `:delta`, `:epsilon` | Shift, Control, Meta, Super, Hyper | Qualify a direction or trigger (SEED-D49, SEED-D68) |
+| Commands | `:menu` | Menu key; Shift with F10 | Open the current mode's menu (SEED-D57) |
+| | `:exit-mode` | `a` | Return to the default mode (SEED-D54) |
 
 The vocabulary is small enough for any device to supply: a game
 controller's directional pad, four face buttons, two grips and two system
@@ -1039,7 +1043,7 @@ buttons supply all of it but `:gamma` and `:delta`.
 
 ## The notation
 
-The notation (SEED-DRAFT-keymaps-D2, SEED-DRAFT-keymaps-D3) in examples:
+The notation (SEED-D47, SEED-D48) in examples:
 
 Table: Presses written in Seed's notation.
 
@@ -1111,8 +1115,8 @@ vocabulary, illustratively:
 ### Mode tables
 
 A mode table declares the mode's operations and its layouts
-(SEED-DRAFT-keymaps-D7, SEED-DRAFT-keymaps-D11). The form-tree mode of step
-8, with the bank row of SEED-DRAFT-keymaps-D16 as SEED-DRAFT-keymaps-D25
+(SEED-D52, SEED-D56). The form-tree mode of step
+8, with the bank row of SEED-D61 as SEED-D70
 refines it:
 
 ```lisp
@@ -1138,7 +1142,7 @@ refines it:
     (()        :engage   :alternate  :section   :cancel))))
 ```
 
-And a text field's edit mode, whose layout SEED-DRAFT-keymaps-D15 renders
+And a text field's edit mode, whose layout SEED-D60 renders
 into the editors:
 
 ```lisp
@@ -1191,12 +1195,12 @@ The React-era map had a column for each key's own shifted character, which
 it needed to build the browser library's key strings; with the shifted
 character left to the medium, that column is not needed, though whether a
 row names a key by what it produces or by where it is remains
-SEED-DRAFT-keymaps-O1. Layer tables are keyboard tables, like key tables.
+SEED-O57. Layer tables are keyboard tables, like key tables.
 
 ### What the macros expand to
 
 Each macro expands to the definition of a table object
-(SEED-DRAFT-keymaps-D13). Illustrative lookups:
+(SEED-D58). Illustrative lookups:
 
 Table: The lookups the tables provide, in both directions.
 
@@ -1210,17 +1214,17 @@ Table: The lookups the tables provide, in both directions.
 
 ## Modes and modalities
 
-The server owns the stack of modes (SEED-D37, SEED-DRAFT-keymaps-D9). At
+The server owns the stack of modes (SEED-D37, SEED-D54). At
 step 8 there are two: the form-tree mode, at the bottom, in which the point
 moves through the navigation projection (SEED-D38), and a field's edit
 mode, which `:engage` pushes on a text field and `:cancel` pops. The mode on
 top selects the layout; the point's modality decides what an intention
-does (SEED-DRAFT-keymaps-D6). Operations are names: the client's walker
+does (SEED-D51). Operations are names: the client's walker
 performs the moves within the form's tree, and the server the rest, as it
 performs actions (SEED-D29); pushing and popping modes are the server's.
 
 In the browser, the stacks reach the client as mode manifests
-(SEED-DRAFT-keymaps-D24): for each section, and for the screen, the modes
+(SEED-D69): for each section, and for the screen, the modes
 bottom to top with their layouts as JSON. A press goes to the handler of
 the mode on top, from a library written once in the client; most modes
 share one generic handler that looks the press up in the layout, and an
@@ -1235,12 +1239,12 @@ layouts, reachable on any device through the menu.
 
 ## Two tiers of movement
 
-Movement happens at two scales (SEED-DRAFT-keymaps-D18). In the point tier,
+Movement happens at two scales (SEED-D63). In the point tier,
 the directions move the point within the focused section, through whatever
 space the section's mode on top of its stack defines: a form's tree, a
 text editor's text, a spreadsheet's cells, a list of branches. In the
 section tier, they move the focus between sections. The cross trigger is
-the way between the tiers (SEED-DRAFT-keymaps-D19).
+the way between the tiers (SEED-D64).
 
 Table: The two forms of section movement.
 
@@ -1262,19 +1266,19 @@ working in, at its point and in its mode (Appendix D).
 
 Each section keeps its own point and stack, so section movement never loses
 work: a field left in edit mode is in edit mode on return
-(SEED-DRAFT-keymaps-D20), while an overlay such as a dialog holds the focus
-until it is closed (SEED-DRAFT-keymaps-D21). The portal declares the
+(SEED-D65), while an overlay such as a dialog holds the focus
+until it is closed (SEED-D66). The portal declares the
 sections and their arrangement, as a small tree from its layout; the
 browser renders each section as an ARIA landmark region. F6, which in many
 browsers and applications moves between major panes (from general
 knowledge), would be a natural alias for the cross trigger in the toggle
-form, though browsers use it themselves (SEED-DRAFT-keymaps-O2).
+form, though browsers use it themselves (SEED-O58).
 
 The tiers do not settle every case. Branches shown within other branches
-(SEED-DRAFT-keymaps-O7), sections with nothing to move to
-(SEED-DRAFT-keymaps-O8), sections hidden or scrolled out of view
-(SEED-DRAFT-keymaps-O9), the control banks (SEED-DRAFT-keymaps-O10), and
-movement that is continuous or made by pointing (SEED-DRAFT-keymaps-O11)
+(SEED-O63), sections with nothing to move to
+(SEED-O64), sections hidden or scrolled out of view
+(SEED-O65), the control banks (SEED-O66), and
+movement that is continuous or made by pointing (SEED-O67)
 remain open.
 
 ## Media
@@ -1299,14 +1303,14 @@ Control with some keys is indistinguishable from other keys.
 
 ### The browser
 
-`maple` renders the tables for Mousetrap (SEED-DRAFT-keymaps-D14). Mousetrap
+`maple` renders the tables for Mousetrap (SEED-D59). Mousetrap
 binds key strings such as `ctrl+up`, resolves `mod` by platform, ignores
 keys in inputs, selects, text areas and contenteditable elements, and can
 bind on key down, key up or key press. A holdable binding needs both its
 key's going down and its coming up, so the binder listens for both. The
 browser itself reserves some chords — the React-era APL map moved its
 characters off Meta-N, Meta-T and Meta-W for that reason
-(SEED-DRAFT-keymaps-O2).
+(SEED-O58).
 
 ### A terminal
 
@@ -1346,11 +1350,11 @@ knowledge), voices Emacs itself rather than reading its screen, with
 auditory icons and changes of voice for syntax, and is the nearest
 precedent. Its lessons carry over: a self-voicing medium competes with a
 person's own screen reader, so it should be chosen, with the ARIA roles of
-SEED-DRAFT-keymaps-D28 kept for those who use their own; any press must
+SEED-D73 kept for those who use their own; any press must
 interrupt speech at once; and a small set of sounds is easier to tell
 apart than a large one. In the browser it could use the Web Speech API and
 Web Audio; in Lisp, a native speech service. Its design belongs to a
-document of its own (SEED-DRAFT-keymaps-O13).
+document of its own (SEED-O69).
 
 ### Game controllers and other devices
 
@@ -1358,8 +1362,8 @@ A game controller supplies the vocabulary through its own vocabulary table:
 a directional pad, face buttons for the triggers, the grips or shoulder
 buttons free to act as slots, and system buttons for the universal
 commands. How many slots it has decides which of a mode's layouts it uses
-(SEED-DRAFT-keymaps-D11), and what it cannot reach directly it reaches
-through the menu (SEED-DRAFT-keymaps-D12). Controllers report releases, so
+(SEED-D56), and what it cannot reach directly it reaches
+through the menu (SEED-D57). Controllers report releases, so
 holdable bindings work fully, should a controller layout bind mode entry to
 a button. A switch-access device could supply the vocabulary by scanning,
 and speech input could name terms and operations directly. None of these
@@ -1408,7 +1412,7 @@ arrives (Roadmap).
 
 ### How Seed's keys reach the editors
 
-SEED-DRAFT-keymaps-D15 keeps each editor's keymaps and renders the edit
+SEED-D60 keeps each editor's keymaps and renders the edit
 mode's layout into them at the lowest precedence. Rendering means
 translating presses to the editor's key names, by the table under
 "Rendering the modifiers", and operations to commands that report them to
@@ -1420,27 +1424,27 @@ so that a person can ask what a key does in an editor as anywhere else.
 ## Configuration, discovery and accessibility
 
 - **Configuration.** A person's configuration enables alias sets, reassigns
-  slots and extends tables (SEED-DRAFT-keymaps-D13); where it is kept is
-  SEED-DRAFT-keymaps-O5. Printable bindings can be turned off and remapped
-  (SEED-DRAFT-keymaps-D17).
+  slots and extends tables (SEED-D58); where it is kept is
+  SEED-O61. Printable bindings can be turned off and remapped
+  (SEED-D62).
 - **Discovery.** The menu lists every operation of the current mode with
-  its keys (SEED-DRAFT-keymaps-D12), and the lookups from operations to
+  its keys (SEED-D57), and the lookups from operations to
   presses give every medium the keys for a control and the focused group's
   directions that SEED-D38 asks to be shown, in the medium's own names for
   keys and modifiers.
 - **Roles.** The projection is rendered with the tentative roles of
-  SEED-DRAFT-keymaps-D28, to be tried with NVDA.
+  SEED-D73, to be tried with NVDA.
 - **Accessibility.** Taking over Tab for the cross trigger must leave the
   page possible to leave by keyboard (SEED-D39). On Windows, screen readers
   in browse mode keep most keys from reaching the page, passing on only
   keys such as Enter, Space and Tab, unless the content has the role
   `application` or the reader is in focus mode (WCAG's understanding of
   2.1.4); whether Seed's arrow navigation reaches the page in browse mode is
-  SEED-DRAFT-keymaps-O4.
+  SEED-O60.
 
 ## Open Questions
 
-### SEED-DRAFT-keymaps-O1 — Keys by what they produce, or by where they are?
+### SEED-O57 — Keys by what they produce, or by where they are?
 
 The notation names a character key by the character it produces. On a
 layout other than QWERTY, `hjkl` are not in a row, and in a layer table the
@@ -1451,7 +1455,7 @@ character; the kitty protocol can report a key's base-layout key. Should
 alias sets, key tables and layer tables name physical keys, and the
 notation have a form for them?
 
-### SEED-DRAFT-keymaps-O2 — Controls a medium reserves
+### SEED-O58 — Controls a medium reserves
 
 Browsers keep some chords for themselves (Ctrl-W, Ctrl-T and Ctrl-N among
 them, as the React-era APL map found), operating systems keep others
@@ -1460,18 +1464,18 @@ consoles keep some controller buttons. Should each medium declare the
 presses it cannot deliver, and the keys system warn when a table binds
 one?
 
-### SEED-DRAFT-keymaps-O3 — When a binding fires, and taps from holds
+### SEED-O59 — When a binding fires, and taps from holds
 
 The React-era base spec bound Enter on its key's coming up, because a
 binding on its going down fired again in the view swapped in by the first
 press. Which event each rendering binds, how key repeat is treated (moving
 the point repeatedly is useful; firing a control repeatedly is not), how
 long a press must last to count as a hold rather than a tap
-(SEED-DRAFT-keymaps-D10), and what happens to a hold's other presses while
+(SEED-D55), and what happens to a hold's other presses while
 the server has not yet answered its mode change, remain to be settled for
 each medium.
 
-### SEED-DRAFT-keymaps-O4 — Screen readers' browse mode
+### SEED-O60 — Screen readers' browse mode
 
 In browse mode, Windows screen readers keep arrow keys from the page.
 Should Seed's views take the role `application`, which WCAG's understanding
@@ -1480,13 +1484,13 @@ presents the content, or rely on the tree roles of SEED-D38 to bring the
 reader into focus mode? This needs trying with NVDA and JAWS, and the
 answer may differ on macOS and Linux, where readers use modifiers instead.
 
-### SEED-DRAFT-keymaps-O5 — Where configuration lives
+### SEED-O61 — Where configuration lives
 
 A person's enabled alias sets, slot assignments and extended tables could
 be kept in the session, with a Classic account, or in a file of Lisp. How
 are they written, and how does a medium learn of a change?
 
-### SEED-DRAFT-keymaps-O6 — How a medium learns its device
+### SEED-O62 — How a medium learns its device
 
 A browser has a keyboard and may also have controllers, reported by its
 gamepad interface; a person may switch from one to the other mid-session.
@@ -1494,21 +1498,21 @@ Does a medium hold one active vocabulary, chosen by the last device used,
 or merge several, and how does a change of device change the layout in
 use?
 
-### SEED-DRAFT-keymaps-O7 — Branches within branches
+### SEED-O63 — Branches within branches
 
 A branch may be shown inside another branch's view, as a chart inside a
-document. SEED-DRAFT-keymaps-D18 treats it as part of its host's point
+document. SEED-D63 treats it as part of its host's point
 tier: the point moves into it as into any part of the host's tree. Does the
 inner branch then push its own modes onto the host section's stack, and
 where is its own point kept when the point leaves it?
 
-### SEED-DRAFT-keymaps-O8 — Sections without a point
+### SEED-O64 — Sections without a point
 
 A status bar, or a read-only preview, has nothing to move the point to.
 Should section movement skip such sections, or stop on them so that a
 reader can scroll them, with the directions scrolling in the point tier?
 
-### SEED-DRAFT-keymaps-O9 — Hidden and off-screen sections
+### SEED-O65 — Hidden and off-screen sections
 
 Section movement covers the sections on screen; a hidden branch is reached
 through the branch menu, as in the review's example. What of a section on
@@ -1517,15 +1521,15 @@ folded away for lack of space? Does moving to it bring it into view, and
 does a medium that shows one section at a time, as a phone's might, use
 the toggle form alone?
 
-### SEED-DRAFT-keymaps-O10 — The control banks' tier
+### SEED-O66 — The control banks' tier
 
-SEED-DRAFT-keymaps-D16 keeps a pane's control banks in its branch's point
+SEED-D61 keeps a pane's control banks in its branch's point
 tier, reached with `:beta` and Up or Down, since they act on that branch.
 A medium that places the banks in a status line, apart from the branch,
 may make them seem sections of their own. Should a medium be able to make
 them sections, and the `(:beta)` row then move the focus?
 
-### SEED-DRAFT-keymaps-O11 — Continuous movement and pointing
+### SEED-O67 — Continuous movement and pointing
 
 The vocabulary's directions are discrete. A drawing canvas (SEED-0014) or a
 controller's analog stick moves continuously, and a pointer's click sets
@@ -1533,16 +1537,16 @@ both the focused section and the point at once. How does continuous input
 enter the vocabulary, and how does a click update the server's sections and
 points as moves do?
 
-### SEED-DRAFT-keymaps-O12 — Editors that bind Tab
+### SEED-O68 — Editors that bind Tab
 
 An editor that indents with Tab, as a Lisp editor might with CodeMirror's
 `indentWithTab`, takes the cross trigger before Seed can
-(SEED-DRAFT-keymaps-D20). CodeMirror's own answer is a mode in which Tab
+(SEED-D65). CodeMirror's own answer is a mode in which Tab
 moves focus, toggled by Ctrl-m (Alt-Shift-m on macOS); it moves the
 browser's focus, not Seed's. Should such editors take `:section` from a
 modified cross trigger instead, and which?
 
-### SEED-DRAFT-keymaps-O13 — The aural medium's design
+### SEED-O69 — The aural medium's design
 
 The aural medium (under "Media") needs a document of its own: the set of
 earcons and what each marks, including forms wrapped in `fx`; how much of a
@@ -1559,16 +1563,16 @@ own screen reader.
    - the keys system: reading and canonicalising the notation; the
      keyboard's vocabulary, with five slots; the form-tree and edit modes,
      with their operations and a layout each; the resolution rule of
-     SEED-DRAFT-keymaps-D22; the checks and lookups; and tests;
+     SEED-D67; the checks and lookups; and tests;
    - the navigation projection's attributes, with the roles of
-     SEED-DRAFT-keymaps-D28, and the pane's banks as a row of siblings
-     (SEED-DRAFT-keymaps-D25);
+     SEED-D73, and the pane's banks as a row of siblings
+     (SEED-D70);
    - in the client: Mousetrap bound from the manifest's JSON; the generic
-     handler and the edit mode's handler (SEED-DRAFT-keymaps-D24); the
+     handler and the edit mode's handler (SEED-D69); the
      walker; each pane's place kept on `#main` and reported
-     (SEED-DRAFT-keymaps-D26);
+     (SEED-D71);
    - the edit mode's layout rendered into CodeMirror at the lowest
-     precedence (SEED-DRAFT-keymaps-D15), and into native fields by the
+     precedence (SEED-D60), and into native fields by the
      client's own key listener;
    - Space and the Menu key bound to an operation that announces that
      nothing is available yet; `a` bound to `:exit-mode`; Tab left to the
@@ -1577,14 +1581,14 @@ own screen reader.
    arrangement; each section's own point and stack; the toggle form, then
    the section plane, on the screen-level stack; sections rendered as
    landmark regions; the edit mode's `:section` binding
-   (SEED-DRAFT-keymaps-D18 to SEED-DRAFT-keymaps-D20). It needs the whole
+   (SEED-D63 to SEED-D65). It needs the whole
    portal's structure in the new vocabulary, so it follows the initial
    implementation.
 3. **The menu and discovery.** The XrossMediaBar-style menu
-   (SEED-DRAFT-keymaps-D12), replacing the Menu key's placeholder; showing
+   (SEED-D57), replacing the Menu key's placeholder; showing
    a control's keys and the focused group's directions; describing a key
    and a mode, as Emacs's `describe-key` and `describe-mode` do.
-4. **Hint mode** (SEED-DRAFT-keymaps-D27), with each vocabulary's hint
+4. **Hint mode** (SEED-D72), with each vocabulary's hint
    alphabet.
 5. **Sorting.** The `:sorting` default and the `:move` operation (SEED-D41),
    with Space picking an item up, at a later step of the CMS plan.
@@ -1593,13 +1597,13 @@ own screen reader.
    operations arrive.
 7. **Configuration.** Turning alias sets on and off, reassigning slots,
    choosing the form of section movement and extending tables, once
-   SEED-DRAFT-keymaps-O5 is settled.
+   SEED-O61 is settled.
 8. **Other devices.** A game controller through the browser's gamepad
    interface, with a two-slot vocabulary; and a terminal medium, reading
    legacy encodings and the kitty protocol, perhaps first inside the
    browser through xterm.js.
 9. **The aural medium,** designed in its own document
-   (SEED-DRAFT-keymaps-O13).
+   (SEED-O69).
 10. **Layer tables.** `defkeylayer`, and the APL map ported, for character
     input.
 11. **ProseMirror.** When `:provision-document` arrives:
@@ -1731,11 +1735,11 @@ the menu.
     ((:alpha)          :fill     _           _          _))))
 ```
 
-On the controller, the menu (SEED-DRAFT-keymaps-D12) has two sections,
+On the controller, the menu (SEED-D57) has two sections,
 Navigate and Cells, from the operations' groups; Extend to edge, Insert
 cells and Delete cells are reached there, and the bound operations are
 listed with their buttons. Without the two-slot layout, a two-slot device
-would use the three-slot layout without its `:gamma` rows (SEED-DRAFT-keymaps-D11):
+would use the three-slot layout without its `:gamma` rows (SEED-D56):
 shifting cells would be lost to the menu as well, and extending to the
 edge kept, which is the judgment the hand-written layout makes
 differently.
@@ -1762,7 +1766,7 @@ In the plane form, with the CMS's point on an article's title, in edit
 mode:
 
 1. Tab. The editor declines it, so Seed's binding at the lowest precedence
-   reports `:section` (SEED-DRAFT-keymaps-D20). The server enters the
+   reports `:section` (SEED-D65). The server enters the
    section plane, leaving the CMS's stack — the form-tree mode with the edit
    mode above it — as it is.
 2. Left. The focus moves to the branch menu, the CMS's neighbour in its row.

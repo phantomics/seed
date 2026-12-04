@@ -26,7 +26,7 @@ Table: Documents in the SEED namespace.
 | [SEED-0014](Survey.ProgrammaticDrawing.md) | Programmatic Drawing: Layers and Strokes as APL Effects | Survey | project | Accepted | — |
 | [SEED-0015](Plan.ClassicCMS.md) | The Classic CMS in the New Grammar: Development Plan | Plan | project | Accepted | — |
 | [SEED-0016](Log.ClassicCMS.md) | Classic CMS Development Log | Log | project | Accepted | — |
-| [SEED-DRAFT-keymaps](Arch.Keymaps.md) | The Keymapping Architecture | Architecture | project | Draft | — |
+| [SEED-0017](Arch.Keymaps.md) | The Keymapping Architecture | Architecture | project | Accepted | — |
 
 Table: Decision, open-question, and memo records in the SEED namespace.
 
@@ -77,6 +77,34 @@ Table: Decision, open-question, and memo records in the SEED namespace.
 | [SEED-D43](Log.ClassicCMS.md#seed-d43--the-branch-context-is-bound-dynamically-and-recorded-when-a-manifestation-is-built) | Decision | The branch context is bound dynamically and recorded when a manifestation is built | Accepted | SEED-0016 |
 | [SEED-D44](Log.ClassicCMS.md#seed-d44--at-step-2-regions-fall-back-to-a-refresh-of-the-whole-page) | Decision | At step 2, regions fall back to a refresh of the whole page | Accepted | SEED-0016 |
 | [SEED-D45](Plan.ClassicCMS.md#seed-d45--control-banks-hold-a-views-controls-that-are-not-tied-to-a-part-of-it) | Decision | Control banks hold a view's controls that are not tied to a part of it | Accepted | SEED-0015 |
+| [SEED-D46](Arch.Keymaps.md#seed-d46--keyboard-modifiers-are-named-as-emacs-names-them) | Decision | Keyboard modifiers are named as Emacs names them | Accepted | SEED-0017 |
+| [SEED-D47](Arch.Keymaps.md#seed-d47--keys-chords-and-sequences) | Decision | Keys, chords and sequences | Accepted | SEED-0017 |
+| [SEED-D48](Arch.Keymaps.md#seed-d48--a-virtual-modifier-for-the-platforms-command-key) | Decision | A virtual modifier for the platform's command key | Accepted | SEED-0017 |
+| [SEED-D49](Arch.Keymaps.md#seed-d49--four-ranked-modifier-slots) | Decision | Four ranked modifier slots | Accepted | SEED-0017 |
+| [SEED-D50](Arch.Keymaps.md#seed-d50--vocabulary-tables-describe-a-device) | Decision | Vocabulary tables describe a device | Accepted | SEED-0017 |
+| [SEED-D51](Arch.Keymaps.md#seed-d51--triggers-name-intentions) | Decision | Triggers name intentions | Accepted | SEED-0017 |
+| [SEED-D52](Arch.Keymaps.md#seed-d52--a-modes-layout-is-two-matrices) | Decision | A mode's layout is two matrices | Accepted | SEED-0017 |
+| [SEED-D53](Arch.Keymaps.md#seed-d53--key-tables-bind-a-keyboards-other-keys) | Decision | Key tables bind a keyboard's other keys | Accepted | SEED-0017 |
+| [SEED-D54](Arch.Keymaps.md#seed-d54--modes-are-kept-on-a-stack) | Decision | Modes are kept on a stack | Accepted | SEED-0017 |
+| [SEED-D55](Arch.Keymaps.md#seed-d55--a-binding-may-enter-a-mode-while-its-control-is-held) | Decision | A binding may enter a mode while its control is held | Accepted | SEED-0017 |
+| [SEED-D56](Arch.Keymaps.md#seed-d56--modes-declare-operations-layouts-assign-them) | Decision | Modes declare operations; layouts assign them | Accepted | SEED-0017 |
+| [SEED-D57](Arch.Keymaps.md#seed-d57--every-operation-is-reachable-through-the-modes-menu) | Decision | Every operation is reachable through the mode's menu | Accepted | SEED-0017 |
+| [SEED-D58](Arch.Keymaps.md#seed-d58--tables-are-data-checked-when-they-are-defined) | Decision | Tables are data, checked when they are defined | Accepted | SEED-0017 |
+| [SEED-D59](Arch.Keymaps.md#seed-d59--each-medium-renders-the-tables-the-browser-binds-them-as-data) | Decision | Each medium renders the tables; the browser binds them as data | Accepted | SEED-0017 |
+| [SEED-D60](Arch.Keymaps.md#seed-d60--editors-keep-their-keymaps-seeds-edit-mode-bindings-join-them-at-the-lowest-precedence) | Decision | Editors keep their keymaps; Seed's edit-mode bindings join them at the lowest precedence | Accepted | SEED-0017 |
+| [SEED-D61](Arch.Keymaps.md#seed-d61--beta-with-up-and-down-reaches-the-control-banks) | Decision | :beta with Up and Down reaches the control banks | Accepted | SEED-0017 |
+| [SEED-D62](Arch.Keymaps.md#seed-d62--printable-keys-are-optional) | Decision | Printable keys are optional | Accepted | SEED-0017 |
+| [SEED-D63](Arch.Keymaps.md#seed-d63--movement-has-two-tiers-the-point-and-the-section) | Decision | Movement has two tiers: the point and the section | Accepted | SEED-0017 |
+| [SEED-D64](Arch.Keymaps.md#seed-d64--the-cross-trigger-moves-between-sections-as-a-plane-or-a-toggle) | Decision | The cross trigger moves between sections, as a plane or a toggle | Accepted | SEED-0017 |
+| [SEED-D65](Arch.Keymaps.md#seed-d65--an-editor-passes-the-cross-trigger-to-seed-and-keeps-its-edit-mode) | Decision | An editor passes the cross trigger to Seed, and keeps its edit mode | Accepted | SEED-0017 |
+| [SEED-D66](Arch.Keymaps.md#seed-d66--overlays-are-modes-on-their-sections-stack) | Decision | Overlays are modes on their section's stack | Accepted | SEED-0017 |
+| [SEED-D67](Arch.Keymaps.md#seed-d67--modifiers-have-three-planes-and-one-rule-resolves-a-press) | Decision | Modifiers have three planes, and one rule resolves a press | Accepted | SEED-0017 |
+| [SEED-D68](Arch.Keymaps.md#seed-d68--a-fifth-slot-epsilon-stands-in-for-hyper) | Decision | A fifth slot, :epsilon, stands in for Hyper | Accepted | SEED-0017 |
+| [SEED-D69](Arch.Keymaps.md#seed-d69--the-client-runs-each-stack-from-a-manifest-through-a-library-of-handlers) | Decision | The client runs each stack from a manifest, through a library of handlers | Accepted | SEED-0017 |
+| [SEED-D70](Arch.Keymaps.md#seed-d70--a-panes-control-banks-are-a-row-of-siblings-to-its-work-area) | Decision | A pane's control banks are a row of siblings to its work area | Accepted | SEED-0017 |
+| [SEED-D71](Arch.Keymaps.md#seed-d71--the-screens-stack-and-each-panes-place-are-kept-on-main) | Decision | The screen's stack and each pane's place are kept on #main | Accepted | SEED-0017 |
+| [SEED-D72](Arch.Keymaps.md#seed-d72--hint-mode-labels-every-visible-stop) | Decision | Hint mode labels every visible stop | Accepted | SEED-0017 |
+| [SEED-D73](Arch.Keymaps.md#seed-d73--tentative-aria-roles-for-navigation) | Decision | Tentative ARIA roles for navigation | Accepted | SEED-0017 |
 | [SEED-DRAFT-classiccms-D19](Plan.ClassicCMS.md#seed-draft-classiccms-d19--the-bridge-generates-a-panels-fields-from-a-lens) | Decision | The bridge generates a panel's fields from a lens | Accepted | SEED-0015 |
 | [SEED-DRAFT-classiccms-D20](Plan.ClassicCMS.md#seed-draft-classiccms-d20--the-branch-says-which-slots-are-writable) | Decision | The branch says which slots are writable | Accepted | SEED-0015 |
 | [SEED-DRAFT-classiccms-D21](Plan.ClassicCMS.md#seed-draft-classiccms-d21--the-bridge-is-a-system-of-its-own) | Decision | The bridge is a system of its own | Accepted | SEED-0015 |
@@ -86,44 +114,16 @@ Table: Decision, open-question, and memo records in the SEED namespace.
 | [SEED-DRAFT-classiccms-D25](Plan.ClassicCMS.md#seed-draft-classiccms-d25--keys-are-written-in-an-abstract-notation) | Decision | Keys are written in an abstract notation | Accepted | SEED-0015 |
 | [SEED-DRAFT-classiccms-D26](Plan.ClassicCMS.md#seed-draft-classiccms-d26--keymaps-are-a-system-of-their-own) | Decision | Keymaps are a system of their own | Accepted | SEED-0015 |
 | [SEED-DRAFT-classiccms-D27](Plan.ClassicCMS.md#seed-draft-classiccms-d27--a-panes-control-banks-are-a-row-of-any-number) | Decision | A pane's control banks are a row of any number | Proposed | SEED-0015 |
-| [SEED-DRAFT-classiccmslog-D4](Log.ClassicCMS.md#seed-draft-classiccmslog-d4--a-manifestation-declares-its-context-only-where-it-changes) | Decision | A manifestation declares its context only where it changes | Proposed | SEED-0016 |
-| [SEED-DRAFT-classiccmslog-D5](Log.ClassicCMS.md#seed-draft-classiccmslog-d5--a-collection-states-its-record-with-record-beside-name) | Decision | A collection states its record with :record, beside :name | Proposed | SEED-0016 |
-| [SEED-DRAFT-classiccmslog-D6](Log.ClassicCMS.md#seed-draft-classiccmslog-d6--a-self-submitting-field-names-its-action-in-the-submitting-sub-form) | Decision | A self-submitting field names its action in the :submitting sub-form | Proposed | SEED-0016 |
-| [SEED-DRAFT-classiccmslog-D7](Log.ClassicCMS.md#seed-draft-classiccmslog-d7--the-envelope-is-read-by-a-stage-that-takes-the-views-forms) | Decision | The envelope is read by a stage that takes the view's forms | Proposed | SEED-0016 |
-| [SEED-DRAFT-classiccmslog-D8](Log.ClassicCMS.md#seed-draft-classiccmslog-d8--the-clients-requests-go-out-one-at-a-time) | Decision | The client's requests go out one at a time | Proposed | SEED-0016 |
-| [SEED-DRAFT-classiccmslog-D9](Log.ClassicCMS.md#seed-draft-classiccmslog-d9--constraints-on-entry-are-written-on-the-by-axis) | Decision | Constraints on entry are written on the BY axis | Proposed | SEED-0016 |
-| [SEED-DRAFT-classiccmslog-D10](Log.ClassicCMS.md#seed-draft-classiccmslog-d10--errors-are-annotations-the-medium-renders) | Decision | Errors are annotations the medium renders | Proposed | SEED-0016 |
-| [SEED-DRAFT-classiccmslog-D11](Log.ClassicCMS.md#seed-draft-classiccmslog-d11--a-submissions-fields-are-kept-as-drafts) | Decision | A submission's fields are kept as drafts | Proposed | SEED-0016 |
-| [SEED-DRAFT-classiccmslog-D12](Log.ClassicCMS.md#seed-draft-classiccmslog-d12--the-values-after-name-and-record-in-a-dx-form-are-evaluated) | Decision | The values after :name and :record in a dx form are evaluated | Proposed | SEED-0016 |
-| [SEED-DRAFT-classiccmslog-D13](Log.ClassicCMS.md#seed-draft-classiccmslog-d13--the-client-builds-the-same-in-any-image) | Decision | The client builds the same in any image | Proposed | SEED-0016 |
-| [SEED-DRAFT-keymaps-D1](Arch.Keymaps.md#seed-draft-keymaps-d1--keyboard-modifiers-are-named-as-emacs-names-them) | Decision | Keyboard modifiers are named as Emacs names them | Accepted | SEED-DRAFT-keymaps |
-| [SEED-DRAFT-keymaps-D2](Arch.Keymaps.md#seed-draft-keymaps-d2--keys-chords-and-sequences) | Decision | Keys, chords and sequences | Accepted | SEED-DRAFT-keymaps |
-| [SEED-DRAFT-keymaps-D3](Arch.Keymaps.md#seed-draft-keymaps-d3--a-virtual-modifier-for-the-platforms-command-key) | Decision | A virtual modifier for the platform's command key | Accepted | SEED-DRAFT-keymaps |
-| [SEED-DRAFT-keymaps-D4](Arch.Keymaps.md#seed-draft-keymaps-d4--four-ranked-modifier-slots) | Decision | Four ranked modifier slots | Accepted | SEED-DRAFT-keymaps |
-| [SEED-DRAFT-keymaps-D5](Arch.Keymaps.md#seed-draft-keymaps-d5--vocabulary-tables-describe-a-device) | Decision | Vocabulary tables describe a device | Accepted | SEED-DRAFT-keymaps |
-| [SEED-DRAFT-keymaps-D6](Arch.Keymaps.md#seed-draft-keymaps-d6--triggers-name-intentions) | Decision | Triggers name intentions | Accepted | SEED-DRAFT-keymaps |
-| [SEED-DRAFT-keymaps-D7](Arch.Keymaps.md#seed-draft-keymaps-d7--a-modes-layout-is-two-matrices) | Decision | A mode's layout is two matrices | Accepted | SEED-DRAFT-keymaps |
-| [SEED-DRAFT-keymaps-D8](Arch.Keymaps.md#seed-draft-keymaps-d8--key-tables-bind-a-keyboards-other-keys) | Decision | Key tables bind a keyboard's other keys | Accepted | SEED-DRAFT-keymaps |
-| [SEED-DRAFT-keymaps-D9](Arch.Keymaps.md#seed-draft-keymaps-d9--modes-are-kept-on-a-stack) | Decision | Modes are kept on a stack | Accepted | SEED-DRAFT-keymaps |
-| [SEED-DRAFT-keymaps-D10](Arch.Keymaps.md#seed-draft-keymaps-d10--a-binding-may-enter-a-mode-while-its-control-is-held) | Decision | A binding may enter a mode while its control is held | Accepted | SEED-DRAFT-keymaps |
-| [SEED-DRAFT-keymaps-D11](Arch.Keymaps.md#seed-draft-keymaps-d11--modes-declare-operations-layouts-assign-them) | Decision | Modes declare operations; layouts assign them | Accepted | SEED-DRAFT-keymaps |
-| [SEED-DRAFT-keymaps-D12](Arch.Keymaps.md#seed-draft-keymaps-d12--every-operation-is-reachable-through-the-modes-menu) | Decision | Every operation is reachable through the mode's menu | Accepted | SEED-DRAFT-keymaps |
-| [SEED-DRAFT-keymaps-D13](Arch.Keymaps.md#seed-draft-keymaps-d13--tables-are-data-checked-when-they-are-defined) | Decision | Tables are data, checked when they are defined | Accepted | SEED-DRAFT-keymaps |
-| [SEED-DRAFT-keymaps-D14](Arch.Keymaps.md#seed-draft-keymaps-d14--each-medium-renders-the-tables-the-browser-binds-them-as-data) | Decision | Each medium renders the tables; the browser binds them as data | Accepted | SEED-DRAFT-keymaps |
-| [SEED-DRAFT-keymaps-D15](Arch.Keymaps.md#seed-draft-keymaps-d15--editors-keep-their-keymaps-seeds-edit-mode-bindings-join-them-at-the-lowest-precedence) | Decision | Editors keep their keymaps; Seed's edit-mode bindings join them at the lowest precedence | Accepted | SEED-DRAFT-keymaps |
-| [SEED-DRAFT-keymaps-D16](Arch.Keymaps.md#seed-draft-keymaps-d16--beta-with-up-and-down-reaches-the-control-banks) | Decision | :beta with Up and Down reaches the control banks | Accepted | SEED-DRAFT-keymaps |
-| [SEED-DRAFT-keymaps-D17](Arch.Keymaps.md#seed-draft-keymaps-d17--printable-keys-are-optional) | Decision | Printable keys are optional | Accepted | SEED-DRAFT-keymaps |
-| [SEED-DRAFT-keymaps-D18](Arch.Keymaps.md#seed-draft-keymaps-d18--movement-has-two-tiers-the-point-and-the-section) | Decision | Movement has two tiers: the point and the section | Accepted | SEED-DRAFT-keymaps |
-| [SEED-DRAFT-keymaps-D19](Arch.Keymaps.md#seed-draft-keymaps-d19--the-cross-trigger-moves-between-sections-as-a-plane-or-a-toggle) | Decision | The cross trigger moves between sections, as a plane or a toggle | Accepted | SEED-DRAFT-keymaps |
-| [SEED-DRAFT-keymaps-D20](Arch.Keymaps.md#seed-draft-keymaps-d20--an-editor-passes-the-cross-trigger-to-seed-and-keeps-its-edit-mode) | Decision | An editor passes the cross trigger to Seed, and keeps its edit mode | Accepted | SEED-DRAFT-keymaps |
-| [SEED-DRAFT-keymaps-D21](Arch.Keymaps.md#seed-draft-keymaps-d21--overlays-are-modes-on-their-sections-stack) | Decision | Overlays are modes on their section's stack | Accepted | SEED-DRAFT-keymaps |
-| [SEED-DRAFT-keymaps-D22](Arch.Keymaps.md#seed-draft-keymaps-d22--modifiers-have-three-planes-and-one-rule-resolves-a-press) | Decision | Modifiers have three planes, and one rule resolves a press | Proposed | SEED-DRAFT-keymaps |
-| [SEED-DRAFT-keymaps-D23](Arch.Keymaps.md#seed-draft-keymaps-d23--a-fifth-slot-epsilon-stands-in-for-hyper) | Decision | A fifth slot, :epsilon, stands in for Hyper | Proposed | SEED-DRAFT-keymaps |
-| [SEED-DRAFT-keymaps-D24](Arch.Keymaps.md#seed-draft-keymaps-d24--the-client-runs-each-stack-from-a-manifest-through-a-library-of-handlers) | Decision | The client runs each stack from a manifest, through a library of handlers | Proposed | SEED-DRAFT-keymaps |
-| [SEED-DRAFT-keymaps-D25](Arch.Keymaps.md#seed-draft-keymaps-d25--a-panes-control-banks-are-a-row-of-siblings-to-its-work-area) | Decision | A pane's control banks are a row of siblings to its work area | Proposed | SEED-DRAFT-keymaps |
-| [SEED-DRAFT-keymaps-D26](Arch.Keymaps.md#seed-draft-keymaps-d26--the-screens-stack-and-each-panes-place-are-kept-on-main) | Decision | The screen's stack and each pane's place are kept on #main | Proposed | SEED-DRAFT-keymaps |
-| [SEED-DRAFT-keymaps-D27](Arch.Keymaps.md#seed-draft-keymaps-d27--hint-mode-labels-every-visible-stop) | Decision | Hint mode labels every visible stop | Proposed | SEED-DRAFT-keymaps |
-| [SEED-DRAFT-keymaps-D28](Arch.Keymaps.md#seed-draft-keymaps-d28--tentative-aria-roles-for-navigation) | Decision | Tentative ARIA roles for navigation | Proposed | SEED-DRAFT-keymaps |
+| [SEED-DRAFT-classiccmslog-D4](Log.ClassicCMS.md#seed-draft-classiccmslog-d4--a-manifestation-declares-its-context-only-where-it-changes) | Decision | A manifestation declares its context only where it changes | Implemented | SEED-0016 |
+| [SEED-DRAFT-classiccmslog-D5](Log.ClassicCMS.md#seed-draft-classiccmslog-d5--a-collection-states-its-record-with-record-beside-name) | Decision | A collection states its record with :record, beside :name | Implemented | SEED-0016 |
+| [SEED-DRAFT-classiccmslog-D6](Log.ClassicCMS.md#seed-draft-classiccmslog-d6--a-self-submitting-field-names-its-action-in-the-submitting-sub-form) | Decision | A self-submitting field names its action in the :submitting sub-form | Implemented | SEED-0016 |
+| [SEED-DRAFT-classiccmslog-D7](Log.ClassicCMS.md#seed-draft-classiccmslog-d7--the-envelope-is-read-by-a-stage-that-takes-the-views-forms) | Decision | The envelope is read by a stage that takes the view's forms | Implemented | SEED-0016 |
+| [SEED-DRAFT-classiccmslog-D8](Log.ClassicCMS.md#seed-draft-classiccmslog-d8--the-clients-requests-go-out-one-at-a-time) | Decision | The client's requests go out one at a time | Implemented | SEED-0016 |
+| [SEED-DRAFT-classiccmslog-D9](Log.ClassicCMS.md#seed-draft-classiccmslog-d9--constraints-on-entry-are-written-on-the-by-axis) | Decision | Constraints on entry are written on the BY axis | Implemented | SEED-0016 |
+| [SEED-DRAFT-classiccmslog-D10](Log.ClassicCMS.md#seed-draft-classiccmslog-d10--errors-are-annotations-the-medium-renders) | Decision | Errors are annotations the medium renders | Implemented | SEED-0016 |
+| [SEED-DRAFT-classiccmslog-D11](Log.ClassicCMS.md#seed-draft-classiccmslog-d11--a-submissions-fields-are-kept-as-drafts) | Decision | A submission's fields are kept as drafts | Implemented | SEED-0016 |
+| [SEED-DRAFT-classiccmslog-D12](Log.ClassicCMS.md#seed-draft-classiccmslog-d12--the-values-after-name-and-record-in-a-dx-form-are-evaluated) | Decision | The values after :name and :record in a dx form are evaluated | Implemented | SEED-0016 |
+| [SEED-DRAFT-classiccmslog-D13](Log.ClassicCMS.md#seed-draft-classiccmslog-d13--the-client-builds-the-same-in-any-image) | Decision | The client builds the same in any image | Implemented | SEED-0016 |
 | [SEED-O1](Survey.InterfaceModels.md#seed-o1--can-isasby-serve-as-a-narrow-waist-for-inter-domain-composition) | Open question | Can IS/AS/BY serve as a narrow waist for inter-domain composition? | — | SEED-0005 |
 | [SEED-O2](Survey.InterfaceModels.md#seed-o2--how-do-derived-interfaces-reach-hand-crafted-quality) | Open question | How do derived interfaces reach hand-crafted quality? | — | SEED-0005 |
 | [SEED-O3](Survey.InterfaceModels.md#seed-o3--which-media-should-be-targeted-after-the-web) | Open question | Which media should be targeted after the web? | — | SEED-0005 |
@@ -180,17 +180,17 @@ Table: Decision, open-question, and memo records in the SEED namespace.
 | [SEED-O54](Plan.ClassicCMS.md#seed-o54--naming-the-widget-modalities) | Open question | Naming the widget modalities | — | SEED-0015 |
 | [SEED-O55](Log.ClassicCMS.md#seed-o55--navigation-model) | Open question | Navigation model | — | SEED-0016 |
 | [SEED-O56](Plan.ClassicCMS.md#seed-o56--reaching-the-control-banks-by-keyboard) | Open question | Reaching the control banks by keyboard | — | SEED-0015 |
+| [SEED-O57](Arch.Keymaps.md#seed-o57--keys-by-what-they-produce-or-by-where-they-are) | Open question | Keys by what they produce, or by where they are? | — | SEED-0017 |
+| [SEED-O58](Arch.Keymaps.md#seed-o58--controls-a-medium-reserves) | Open question | Controls a medium reserves | — | SEED-0017 |
+| [SEED-O59](Arch.Keymaps.md#seed-o59--when-a-binding-fires-and-taps-from-holds) | Open question | When a binding fires, and taps from holds | — | SEED-0017 |
+| [SEED-O60](Arch.Keymaps.md#seed-o60--screen-readers-browse-mode) | Open question | Screen readers' browse mode | — | SEED-0017 |
+| [SEED-O61](Arch.Keymaps.md#seed-o61--where-configuration-lives) | Open question | Where configuration lives | — | SEED-0017 |
+| [SEED-O62](Arch.Keymaps.md#seed-o62--how-a-medium-learns-its-device) | Open question | How a medium learns its device | — | SEED-0017 |
+| [SEED-O63](Arch.Keymaps.md#seed-o63--branches-within-branches) | Open question | Branches within branches | — | SEED-0017 |
+| [SEED-O64](Arch.Keymaps.md#seed-o64--sections-without-a-point) | Open question | Sections without a point | — | SEED-0017 |
+| [SEED-O65](Arch.Keymaps.md#seed-o65--hidden-and-off-screen-sections) | Open question | Hidden and off-screen sections | — | SEED-0017 |
+| [SEED-O66](Arch.Keymaps.md#seed-o66--the-control-banks-tier) | Open question | The control banks' tier | — | SEED-0017 |
+| [SEED-O67](Arch.Keymaps.md#seed-o67--continuous-movement-and-pointing) | Open question | Continuous movement and pointing | — | SEED-0017 |
+| [SEED-O68](Arch.Keymaps.md#seed-o68--editors-that-bind-tab) | Open question | Editors that bind Tab | — | SEED-0017 |
+| [SEED-O69](Arch.Keymaps.md#seed-o69--the-aural-mediums-design) | Open question | The aural medium's design | — | SEED-0017 |
 | [SEED-DRAFT-classiccms-O11](Plan.ClassicCMS.md#seed-draft-classiccms-o11--how-do-keymaps-reach-the-text-editors) | Open question | How do keymaps reach the text editors? | — | SEED-0015 |
-| [SEED-DRAFT-keymaps-O1](Arch.Keymaps.md#seed-draft-keymaps-o1--keys-by-what-they-produce-or-by-where-they-are) | Open question | Keys by what they produce, or by where they are? | — | SEED-DRAFT-keymaps |
-| [SEED-DRAFT-keymaps-O2](Arch.Keymaps.md#seed-draft-keymaps-o2--controls-a-medium-reserves) | Open question | Controls a medium reserves | — | SEED-DRAFT-keymaps |
-| [SEED-DRAFT-keymaps-O3](Arch.Keymaps.md#seed-draft-keymaps-o3--when-a-binding-fires-and-taps-from-holds) | Open question | When a binding fires, and taps from holds | — | SEED-DRAFT-keymaps |
-| [SEED-DRAFT-keymaps-O4](Arch.Keymaps.md#seed-draft-keymaps-o4--screen-readers-browse-mode) | Open question | Screen readers' browse mode | — | SEED-DRAFT-keymaps |
-| [SEED-DRAFT-keymaps-O5](Arch.Keymaps.md#seed-draft-keymaps-o5--where-configuration-lives) | Open question | Where configuration lives | — | SEED-DRAFT-keymaps |
-| [SEED-DRAFT-keymaps-O6](Arch.Keymaps.md#seed-draft-keymaps-o6--how-a-medium-learns-its-device) | Open question | How a medium learns its device | — | SEED-DRAFT-keymaps |
-| [SEED-DRAFT-keymaps-O7](Arch.Keymaps.md#seed-draft-keymaps-o7--branches-within-branches) | Open question | Branches within branches | — | SEED-DRAFT-keymaps |
-| [SEED-DRAFT-keymaps-O8](Arch.Keymaps.md#seed-draft-keymaps-o8--sections-without-a-point) | Open question | Sections without a point | — | SEED-DRAFT-keymaps |
-| [SEED-DRAFT-keymaps-O9](Arch.Keymaps.md#seed-draft-keymaps-o9--hidden-and-off-screen-sections) | Open question | Hidden and off-screen sections | — | SEED-DRAFT-keymaps |
-| [SEED-DRAFT-keymaps-O10](Arch.Keymaps.md#seed-draft-keymaps-o10--the-control-banks-tier) | Open question | The control banks' tier | — | SEED-DRAFT-keymaps |
-| [SEED-DRAFT-keymaps-O11](Arch.Keymaps.md#seed-draft-keymaps-o11--continuous-movement-and-pointing) | Open question | Continuous movement and pointing | — | SEED-DRAFT-keymaps |
-| [SEED-DRAFT-keymaps-O12](Arch.Keymaps.md#seed-draft-keymaps-o12--editors-that-bind-tab) | Open question | Editors that bind Tab | — | SEED-DRAFT-keymaps |
-| [SEED-DRAFT-keymaps-O13](Arch.Keymaps.md#seed-draft-keymaps-o13--the-aural-mediums-design) | Open question | The aural medium's design | — | SEED-DRAFT-keymaps |

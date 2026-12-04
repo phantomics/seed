@@ -9,7 +9,7 @@ status:        Accepted
 authors:
   - Andrew Sengul
 approved-by:   Andrew Sengul
-reviewed:      2026-11-16
+reviewed:      2026-12-03
 provenance:
   assistant:   claude-opus-4-6
 relates-to:
@@ -17,7 +17,7 @@ relates-to:
   - SEED-0011
   - SEED-0003
   - SEED-0004
-  - SEED-DRAFT-keymaps
+  - SEED-0017
 decisions:
   - SEED-D42
   - SEED-D43
@@ -1802,60 +1802,60 @@ Its Roadmap begins step 8 with that document.
 
 ### The Arch document on keymapping
 
-`doc/Arch.Keymaps.md` (SEED-DRAFT-keymaps), a Draft written alongside this
+`doc/Arch.Keymaps.md` (SEED-0017), a Draft written alongside this
 entry, specifies Seed's keymapping across devices and media. It proposes
 twenty-one records and leaves twelve questions open. Its design:
 
 - **The vocabulary** that every device supplies is four directions, four
   triggers, four ranked modifier slots — `:alpha`, `:beta`, `:gamma` and
   `:delta` — and two universal commands, `:menu` and `:exit-mode`
-  (SEED-DRAFT-keymaps-D4, SEED-DRAFT-keymaps-D5). A keyboard assigns Shift,
+  (SEED-D49, SEED-D50). A keyboard assigns Shift,
   Control, Meta and Super to the slots, by default in that order; a game
   controller might have only two.
 - **Keyboard modifiers** are named as Emacs names them — Shift, Control,
   Meta, Super and Hyper — with Alt (Option) issuing Meta and the Windows
-  logo key (Command) issuing Super (SEED-DRAFT-keymaps-D1). **The
+  logo key (Command) issuing Super (SEED-D46). **The
   notation** writes keys as keywords or characters, chords as lists and
-  sequences as vectors (SEED-DRAFT-keymaps-D2), with a virtual `:mod` for
-  the platform's command key (SEED-DRAFT-keymaps-D3).
+  sequences as vectors (SEED-D47), with a virtual `:mod` for
+  the platform's command key (SEED-D48).
 - **Mode tables** declare a mode's operations once, and lay them out in
   matrices whose columns are the directions or the triggers and whose rows
   are slot sets, with a layout for each number of slots a device may have
-  (SEED-DRAFT-keymaps-D7, SEED-DRAFT-keymaps-D11). The triggers' cells name
+  (SEED-D52, SEED-D56). The triggers' cells name
   intentions — `:engage`, `:alternate`, `:section`, `:cancel` — whose
-  effect the modality at the point decides (SEED-DRAFT-keymaps-D6).
+  effect the modality at the point decides (SEED-D51).
 - **Key tables** bind keys only a keyboard has, mostly to enter modes
-  (SEED-DRAFT-keymaps-D8). **Modes are kept on a stack:** entering pushes,
+  (SEED-D53). **Modes are kept on a stack:** entering pushes,
   from any mode; `:cancel` pops; and `:exit-mode`, `a` on a keyboard,
-  returns to the default mode (SEED-DRAFT-keymaps-D9). A binding may be
+  returns to the default mode (SEED-D54). A binding may be
   holdable, entering its mode only while its control is held, on media that
-  report releases (SEED-DRAFT-keymaps-D10).
-- **Movement has two tiers** (SEED-DRAFT-keymaps-D18): the point tier,
+  report releases (SEED-D55).
+- **Movement has two tiers** (SEED-D63): the point tier,
   within the focused section — a branch view, the branch menu, the system
   menu — and the section tier, between sections. Each section keeps its own
   point and mode stack. The cross trigger moves between sections in one of
   two forms the portal chooses: a *section plane*, in which the directions
   move the focus, entered by tapping or holding Tab; or a *toggle*, in which
   Tab steps to the next section, for interfaces with few sections, as
-  MAME's (SEED-DRAFT-keymaps-D19). An editor passes the cross trigger to
-  Seed and keeps its edit mode (SEED-DRAFT-keymaps-D20), and overlays such
-  as dialogs are modes on their section's stack (SEED-DRAFT-keymaps-D21).
+  MAME's (SEED-D64). An editor passes the cross trigger to
+  Seed and keeps its edit mode (SEED-D65), and overlays such
+  as dialogs are modes on their section's stack (SEED-D66).
 - **Every operation is reachable** through its mode's menu, laid out as
   PlayStation's XrossMediaBar, with sections from the operations' groups
-  (SEED-DRAFT-keymaps-D12).
+  (SEED-D57).
 - **Tables are data,** checked when defined and looked up both ways, and may
-  extend one another for configuration (SEED-DRAFT-keymaps-D13). **The
+  extend one another for configuration (SEED-D58). **The
   browser** binds them as data through one generic binder, and a terminal
-  medium reads them directly (SEED-DRAFT-keymaps-D14).
+  medium reads them directly (SEED-D59).
 - **The editors** keep their own keymaps, and Seed's edit-mode bindings are
-  rendered into them at the lowest precedence (SEED-DRAFT-keymaps-D15). This
+  rendered into them at the lowest precedence (SEED-D60). This
   proposes an answer to SEED-DRAFT-classiccms-O11, which stays in the Plan.
 - **The control banks** are reached with the second slot and Up or Down,
-  Control with Up or Down on a keyboard (SEED-DRAFT-keymaps-D16). This
+  Control with Up or Down on a keyboard (SEED-D61). This
   proposes an answer to SEED-O56, which stays in the Plan.
 - **Printable bindings,** such as `hjkl` and `a`, can be turned off and
   remapped, as WCAG 2.1.4 requires, and what they bind stays reachable
-  through the menu (SEED-DRAFT-keymaps-D17).
+  through the menu (SEED-D62).
 
 The document's first draft was revised in review before this entry:
 
@@ -1926,56 +1926,56 @@ interfaces configure.
 ## Update 2026-12-04 — Amendments before step 8
 
 The records of the Plan's revision of 2026-11-27 and of the Arch document on
-keymapping (SEED-DRAFT-keymaps), committed at `887ab7c`, were approved,
+keymapping (SEED-0017), committed at `887ab7c`, were approved,
 after which a further review settled what step 8 would build. No code
 changed.
 
 ### The review
 
-- **Keyboard modifiers.** SEED-DRAFT-keymaps-D1, naming a keyboard's
+- **Keyboard modifiers.** SEED-D46, naming a keyboard's
   modifiers as Emacs does, was at first marked superseded by the abstract
-  slots of SEED-DRAFT-keymaps-D4, then restored: writing keyboard chords in
+  slots of SEED-D49, then restored: writing keyboard chords in
   slots would be a false unity, moving platform conventions such as Ctrl-S
   with a person's slot assignments. The modifiers are instead named on
   three planes — the platform's, the keyboard's and the abstract slots' —
   with one rule deciding which plane a press is read on
-  (SEED-DRAFT-keymaps-D22). A fifth slot, `:epsilon`, stands in for Hyper
-  (SEED-DRAFT-keymaps-D23).
+  (SEED-D67). A fifth slot, `:epsilon`, stands in for Hyper
+  (SEED-D68).
 - **The mode manifest.** The server keeps the stacks of modes and serves
   each as a manifest, which the client runs through a library of handlers
   written once in its code: a generic handler for most modes, which acts on
   a press or passes it down the stack, and handlers of their own for a few.
   Some modes, such as a field's edit mode, are pushed by the client without
-  waiting for the server, and reported (SEED-DRAFT-keymaps-D24).
+  waiting for the server, and reported (SEED-D69).
 - **The control banks** are a variable number of siblings to a pane's work
   area, not two fixed banks, reached by stepping along the row
-  (SEED-DRAFT-keymaps-D25, SEED-DRAFT-classiccms-D27). The old-grammar
+  (SEED-D70, SEED-DRAFT-classiccms-D27). The old-grammar
   secondary bank is left out of navigation until it is rebuilt in the new
   grammar.
 - **Each pane's place,** its focus and last-visited memory, is kept in the
   Alpine data of the portal's `#main` element, which a refresh leaves in
   place, with the screen-level stack for modes that range over the whole
-  screen (SEED-DRAFT-keymaps-D26). Kept on the pane's own element, it would
+  screen (SEED-D71). Kept on the pane's own element, it would
   be lost at every refresh, which replaces everything inside `#main`.
 - **Hint mode,** after browser extensions such as Vimium, labels every
   visible stop with a short code in the device's hint alphabet — letters on
   a keyboard, button sequences on a controller — typed to move the point
-  there (SEED-DRAFT-keymaps-D27). It exercised the model, showing the need
+  there (SEED-D72). It exercised the model, showing the need
   for the screen-level stack, for opaque modes, and for moving the point
   before acting. It is not in the initial implementation.
 - **Roles.** Tentative ARIA roles are recorded for the initial
-  implementation, to be tried with NVDA (SEED-DRAFT-keymaps-D28).
+  implementation, to be tried with NVDA (SEED-D73).
 - **An aural medium** — reading Lisp code by ear, with short sounds chosen
   by each item's IS before its name, and a distinct sound for forms wrapped
   in `fx` — was raised as a test of Seed's independence of medium and of
   accessibility at once. It is recorded in the Arch document's media
   viewpoint and roadmap, with its design left to a document of its own
-  (SEED-DRAFT-keymaps-O13).
+  (SEED-O69).
 
 ### The documents
 
-The Arch document gains SEED-DRAFT-keymaps-D22 to SEED-DRAFT-keymaps-D28
-and SEED-DRAFT-keymaps-O13, its examples follow the banks' new operation,
+The Arch document gains SEED-D67 to SEED-D73
+and SEED-O69, its examples follow the banks' new operation,
 and its roadmap begins with the initial implementation. The Plan's revision
 of 2026-12-04 adds SEED-DRAFT-classiccms-D27, refining SEED-D45, and
 details step 8 in four parts:
