@@ -124,6 +124,17 @@
   (with-output-to-string (stream)
     (pla.browser.maple::build-script-misc stream)))
 
+(defun tracked-editor-interface-path ()
+  "The CodeMirror interface's tracked cm-app.js, from which its bundle is
+   built."
+  (asdf:system-relative-pathname
+   :seed.client.test "../portals/portal.demo1/ui-browser/npm-interfaces/codemirror/cm-app.js"))
+
+(defun build-editor-interface ()
+  "The CodeMirror interface's cm-app.js, as the current source builds it."
+  (with-output-to-string (stream)
+    (pla.browser.maple::build-script-cmirror stream)))
+
 (defun write-fixtures ()
   "Render the views and build the client into test/client/fixtures/, for the
    jsdom tests."

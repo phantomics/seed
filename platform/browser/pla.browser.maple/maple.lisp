@@ -512,8 +512,9 @@
   (build-script-element
    :stream stream
    :imports `(((minimal-setup -editor-view) "codemirror")
-              ((highlight-active-line line-numbers highlight-active-line-gutter) "@codemirror/view")
-              ((-extension -editor-state -compartment -facet) "@codemirror/state")
+              ((highlight-active-line line-numbers highlight-active-line-gutter keymap)
+               "@codemirror/view")
+              ((-extension -editor-state -compartment -facet -prec) "@codemirror/state")
               ((close-brackets close-brackets-keymap) "@codemirror/autocomplete")
               ((bracket-matching fold-gutter) "@codemirror/language")
               ((python) "@codemirror/lang-python")
@@ -532,8 +533,11 @@
                      (setf (@ global python) python
                            (@ global create-codemirror)
                            ;; MODE names the editor's language: "markdown", or
-                           ;; Lisp by default (SEED-D30).
-                           (lambda (target data mode)
+                           ;; Lisp by default (SEED-D30).  OPTIONS may carry KEYS,
+                           ;; Seed's bindings for the edit mode, installed at the
+                           ;; lowest precedence, so that the editor's own commands
+                           ;; take each key first (SEED-D60).
+                           (lambda (target data mode options)
                              (let* ((language (new -compartment))
                                     (tab-size (new -compartment))
                                     (state
@@ -549,7 +553,13 @@
                                                                                   (-lisp))))
                                                                    (chain tab-size
                                                                           (of (chain -editor-state
-                                                                                     tab-size (of 4)))))
+                                                                                     tab-size (of 4))))
+                                                                   (if (and options (@ options keys))
+                                                                       (chain -prec
+                                                                              (lowest
+                                                                               (chain keymap
+                                                                                      (of (@ options keys)))))
+                                                                       (list)))
                                                              ))))
                                     (view (new (-editor-view (create state state
                                                                      parent target

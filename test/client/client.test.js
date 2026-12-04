@@ -3,7 +3,9 @@
 // Tests of Seed's browser client (int.js), the client side of SEED-0015's
 // control protocol: gathering collections, sending drafts, the request
 // queue, self-submitting fields, focus, the editor component and list
-// edits.
+// edits; and of what the client's keyboard navigation builds on: Mousetrap,
+// and the CodeMirror editor taking Seed's keys at the lowest precedence
+// (SEED-DRAFT-keymaps-D15).
 //
 // Each test loads a fresh jsdom page with the portal's own htmx and Alpine,
 // lets Alpine start, then loads the client — the order of the browser,
@@ -26,6 +28,8 @@ const { JSDOM, VirtualConsole } = require('jsdom');
 
 const FIXTURES = path.join(__dirname, 'fixtures');
 const STATIC = path.resolve(__dirname, '../../portals/portal.demo1/ui-browser/static');
+const CODEMIRROR = path.resolve(__dirname,
+  '../../portals/portal.demo1/ui-browser/npm-interfaces/codemirror/build/iface.bundle.js');
 
 function readOrExplain(file, how) {
   try { return fs.readFileSync(file, 'utf8'); }
@@ -38,6 +42,8 @@ const sources = {
   client: readOrExplain(path.join(FIXTURES, 'int.js'), GENERATED),
   htmx: readOrExplain(path.join(STATIC, 'htmx.min.js'), 'the portal\'s static files are needed'),
   alpine: readOrExplain(path.join(STATIC, 'alpine.js'), 'the portal\'s static files are needed'),
+  mousetrap: readOrExplain(path.join(STATIC, 'mousetrap.min.js'), 'the portal\'s static files are needed'),
+  codemirror: readOrExplain(CODEMIRROR, 'the CodeMirror interface\'s build is needed'),
 };
 
 const tick = (ms = 0) => new Promise(resolve => setTimeout(resolve, ms));
@@ -88,6 +94,7 @@ async function openPage({ views = {}, reply, hold = false } = {}) {
   run('var __PS_MV_REG; window.seedData = {};');
   run(sources.htmx);
   run(sources.alpine);
+  run(sources.mousetrap);                 // as the page loads them, in ext.js
   await tick();                            // Alpine starts here, before the client loads
   run(`window.createCodemirror = function (target, text, mode) {
          var view = { text: text, mode: mode,
@@ -373,4 +380,70 @@ test('an edit from inside a list field reports the list field as the focus', asy
   page.$('[data-seed-list-op="extend"]').click();
   await page.settle();
   assert.strictEqual(page.last().focus, 'tags');
+});
+
+// What keyboard navigation builds on (step 8a of SEED-0015).
+
+test('Mousetrap is loaded, and hears keys pressed in the page', async (t) => {
+  const page = await openPage({ views: { frame: 'form' } });
+  t.after(page.close);
+  let heard = 0;
+  page.w.Mousetrap.bind('ctrl+up', () => { heard += 1; });
+  page.d.body.dispatchEvent(new page.w.KeyboardEvent('keydown',
+    { key: 'ArrowUp', keyCode: 38, which: 38, ctrlKey: true, bubbles: true }));
+  assert.strictEqual(heard, 1);
+});
+
+// A page with the real CodeMirror editor, as the portal builds it.  jsdom
+// does no layout, so the measurements CodeMirror makes are stubbed.
+function openEditorPage() {
+  const dom = new JSDOM('<!DOCTYPE html><body><div id="editor"></div></body>',
+                        { runScripts: 'dangerously', pretendToBeVisual: true });
+  const w = dom.window, d = w.document;
+  const none = () => ({ length: 0, item: () => null, [Symbol.iterator]: function* () {} });
+  w.Range.prototype.getClientRects = none;
+  w.Range.prototype.getBoundingClientRect = () => ({ left: 0, right: 0, top: 0, bottom: 0, width: 0, height: 0 });
+  const s = d.createElement('script'); s.textContent = sources.codemirror; d.head.appendChild(s);
+  return { w, d, target: d.getElementById('editor'), close: () => w.close() };
+}
+
+// Press KEY in the editor VIEW, as a keydown CodeMirror's keymaps receive.
+function press(page, view, key, keyCode) {
+  const event = new page.w.KeyboardEvent('keydown', { key, keyCode, bubbles: true, cancelable: true });
+  view.contentDOM.dispatchEvent(event);
+  return event;
+}
+
+test('the editor takes a key first, and Seed\'s binding for it runs only when the editor declines it', (t) => {
+  const page = openEditorPage();
+  t.after(page.close);
+  let left = 0;
+  const view = page.w.createCodemirror(page.target, '(a b c)', 'lisp',
+    { keys: [{ key: 'Escape', run: () => { left += 1; return true; } }] });
+  view.dispatch({ selection: { anchor: 0, head: 3 } });
+  press(page, view, 'Escape', 27);
+  assert.strictEqual(left, 0, 'the first Escape collapses the selection');
+  assert.ok(view.state.selection.main.empty);
+  press(page, view, 'Escape', 27);
+  assert.strictEqual(left, 1, 'the second Escape reaches Seed');
+});
+
+test('a key the editor leaves unbound reaches Seed\'s binding', (t) => {
+  const page = openEditorPage();
+  t.after(page.close);
+  let crossed = 0;
+  const view = page.w.createCodemirror(page.target, 'text', 'markdown',
+    { keys: [{ key: 'Tab', run: () => { crossed += 1; return true; } }] });
+  const event = press(page, view, 'Tab', 9);
+  assert.strictEqual(crossed, 1);
+  assert.ok(event.defaultPrevented);
+});
+
+test('without Seed\'s keys, the editor is as before', (t) => {
+  const page = openEditorPage();
+  t.after(page.close);
+  const view = page.w.createCodemirror(page.target, 'Body', 'markdown');
+  assert.strictEqual(view.state.doc.toString(), 'Body');
+  assert.strictEqual(press(page, view, 'Escape', 27).defaultPrevented, false);
+  assert.strictEqual(press(page, view, 'Tab', 9).defaultPrevented, false);
 });

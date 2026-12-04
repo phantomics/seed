@@ -17,6 +17,16 @@
 build expression, (portal.demo1::portal-browser-faculties :int-js)"
       (uiop:native-namestring (tracked-client-path))))
 
+(def-test tracked-editor-interface-is-current ()
+  "The CodeMirror interface's tracked cm-app.js, from which its bundle is
+   built, is the one the current source generates."
+  (is (string= (build-editor-interface)
+               (uiop:read-file-string (tracked-editor-interface-path)))
+      "~a differs from a fresh build: regenerate it with the portal's build
+expression, (portal.demo1::portal-browser-faculties :cmirror), then rebuild its
+bundle with webpack and ext.js with (portal.demo1::portal-browser-faculties :ext-js)"
+      (uiop:native-namestring (tracked-editor-interface-path))))
+
 (def-test client-build-is-deterministic ()
   "The client builds the same in any image: Parenscript's numbering of the
    variables it renames does not depend on what it compiled before."
