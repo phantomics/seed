@@ -1804,7 +1804,7 @@ Its Roadmap begins step 8 with that document.
 
 `doc/Arch.Keymaps.md` (SEED-DRAFT-keymaps), a Draft written alongside this
 entry, specifies Seed's keymapping across devices and media. It proposes
-seventeen records and leaves six questions open. Its design:
+twenty-one records and leaves twelve questions open. Its design:
 
 - **The vocabulary** that every device supplies is four directions, four
   triggers, four ranked modifier slots — `:alpha`, `:beta`, `:gamma` and
@@ -1822,7 +1822,7 @@ seventeen records and leaves six questions open. Its design:
   matrices whose columns are the directions or the triggers and whose rows
   are slot sets, with a layout for each number of slots a device may have
   (SEED-DRAFT-keymaps-D7, SEED-DRAFT-keymaps-D11). The triggers' cells name
-  intentions — `:engage`, `:alternate`, `:next-space`, `:cancel` — whose
+  intentions — `:engage`, `:alternate`, `:section`, `:cancel` — whose
   effect the modality at the point decides (SEED-DRAFT-keymaps-D6).
 - **Key tables** bind keys only a keyboard has, mostly to enter modes
   (SEED-DRAFT-keymaps-D8). **Modes are kept on a stack:** entering pushes,
@@ -1830,6 +1830,16 @@ seventeen records and leaves six questions open. Its design:
   returns to the default mode (SEED-DRAFT-keymaps-D9). A binding may be
   holdable, entering its mode only while its control is held, on media that
   report releases (SEED-DRAFT-keymaps-D10).
+- **Movement has two tiers** (SEED-DRAFT-keymaps-D18): the point tier,
+  within the focused section — a branch view, the branch menu, the system
+  menu — and the section tier, between sections. Each section keeps its own
+  point and mode stack. The cross trigger moves between sections in one of
+  two forms the portal chooses: a *section plane*, in which the directions
+  move the focus, entered by tapping or holding Tab; or a *toggle*, in which
+  Tab steps to the next section, for interfaces with few sections, as
+  MAME's (SEED-DRAFT-keymaps-D19). An editor passes the cross trigger to
+  Seed and keeps its edit mode (SEED-DRAFT-keymaps-D20), and overlays such
+  as dialogs are modes on their section's stack (SEED-DRAFT-keymaps-D21).
 - **Every operation is reachable** through its mode's menu, laid out as
   PlayStation's XrossMediaBar, with sections from the operations' groups
   (SEED-DRAFT-keymaps-D12).
@@ -1864,6 +1874,12 @@ The document's first draft was revised in review before this entry:
   on a stack, entered by keys that may also be held.
 - The triggers' rows by modality gave way to intentions, and the menu was
   added as the fallback for whatever a device cannot reach directly.
+- The two tiers of movement were raised in review, with the plane and
+  toggle forms of section movement after Tab's role in programs such as
+  Ultima VI and MAME. The cases they leave open — branches within branches,
+  sections without a point, hidden sections, the control banks' tier,
+  continuous movement and pointing, and editors that bind Tab — are the
+  document's open questions.
 
 The Plan's SEED-DRAFT-classiccms-D24 now lists key tables among the kinds
 of table, and describes vocabulary and mode tables as the Arch document

@@ -112,6 +112,10 @@ Table: Decision, open-question, and memo records in the SEED namespace.
 | [SEED-DRAFT-keymaps-D15](Arch.Keymaps.md#seed-draft-keymaps-d15--editors-keep-their-keymaps-seeds-edit-mode-bindings-join-them-at-the-lowest-precedence) | Decision | Editors keep their keymaps; Seed's edit-mode bindings join them at the lowest precedence | Proposed | SEED-DRAFT-keymaps |
 | [SEED-DRAFT-keymaps-D16](Arch.Keymaps.md#seed-draft-keymaps-d16--beta-with-up-and-down-reaches-the-control-banks) | Decision | :beta with Up and Down reaches the control banks | Proposed | SEED-DRAFT-keymaps |
 | [SEED-DRAFT-keymaps-D17](Arch.Keymaps.md#seed-draft-keymaps-d17--printable-keys-are-optional) | Decision | Printable keys are optional | Proposed | SEED-DRAFT-keymaps |
+| [SEED-DRAFT-keymaps-D18](Arch.Keymaps.md#seed-draft-keymaps-d18--movement-has-two-tiers-the-point-and-the-section) | Decision | Movement has two tiers: the point and the section | Proposed | SEED-DRAFT-keymaps |
+| [SEED-DRAFT-keymaps-D19](Arch.Keymaps.md#seed-draft-keymaps-d19--the-cross-trigger-moves-between-sections-as-a-plane-or-a-toggle) | Decision | The cross trigger moves between sections, as a plane or a toggle | Proposed | SEED-DRAFT-keymaps |
+| [SEED-DRAFT-keymaps-D20](Arch.Keymaps.md#seed-draft-keymaps-d20--an-editor-passes-the-cross-trigger-to-seed-and-keeps-its-edit-mode) | Decision | An editor passes the cross trigger to Seed, and keeps its edit mode | Proposed | SEED-DRAFT-keymaps |
+| [SEED-DRAFT-keymaps-D21](Arch.Keymaps.md#seed-draft-keymaps-d21--overlays-are-modes-on-their-sections-stack) | Decision | Overlays are modes on their section's stack | Proposed | SEED-DRAFT-keymaps |
 | [SEED-O1](Survey.InterfaceModels.md#seed-o1--can-isasby-serve-as-a-narrow-waist-for-inter-domain-composition) | Open question | Can IS/AS/BY serve as a narrow waist for inter-domain composition? | — | SEED-0005 |
 | [SEED-O2](Survey.InterfaceModels.md#seed-o2--how-do-derived-interfaces-reach-hand-crafted-quality) | Open question | How do derived interfaces reach hand-crafted quality? | — | SEED-0005 |
 | [SEED-O3](Survey.InterfaceModels.md#seed-o3--which-media-should-be-targeted-after-the-web) | Open question | Which media should be targeted after the web? | — | SEED-0005 |
@@ -175,3 +179,9 @@ Table: Decision, open-question, and memo records in the SEED namespace.
 | [SEED-DRAFT-keymaps-O4](Arch.Keymaps.md#seed-draft-keymaps-o4--screen-readers-browse-mode) | Open question | Screen readers' browse mode | — | SEED-DRAFT-keymaps |
 | [SEED-DRAFT-keymaps-O5](Arch.Keymaps.md#seed-draft-keymaps-o5--where-configuration-lives) | Open question | Where configuration lives | — | SEED-DRAFT-keymaps |
 | [SEED-DRAFT-keymaps-O6](Arch.Keymaps.md#seed-draft-keymaps-o6--how-a-medium-learns-its-device) | Open question | How a medium learns its device | — | SEED-DRAFT-keymaps |
+| [SEED-DRAFT-keymaps-O7](Arch.Keymaps.md#seed-draft-keymaps-o7--branches-within-branches) | Open question | Branches within branches | — | SEED-DRAFT-keymaps |
+| [SEED-DRAFT-keymaps-O8](Arch.Keymaps.md#seed-draft-keymaps-o8--sections-without-a-point) | Open question | Sections without a point | — | SEED-DRAFT-keymaps |
+| [SEED-DRAFT-keymaps-O9](Arch.Keymaps.md#seed-draft-keymaps-o9--hidden-and-off-screen-sections) | Open question | Hidden and off-screen sections | — | SEED-DRAFT-keymaps |
+| [SEED-DRAFT-keymaps-O10](Arch.Keymaps.md#seed-draft-keymaps-o10--the-control-banks-tier) | Open question | The control banks' tier | — | SEED-DRAFT-keymaps |
+| [SEED-DRAFT-keymaps-O11](Arch.Keymaps.md#seed-draft-keymaps-o11--continuous-movement-and-pointing) | Open question | Continuous movement and pointing | — | SEED-DRAFT-keymaps |
+| [SEED-DRAFT-keymaps-O12](Arch.Keymaps.md#seed-draft-keymaps-o12--editors-that-bind-tab) | Open question | Editors that bind Tab | — | SEED-DRAFT-keymaps |
