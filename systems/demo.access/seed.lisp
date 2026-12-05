@@ -137,8 +137,9 @@
 
 (defun cms-article-row (article index)
   "A row of the article list: ARTICLE's headline, state and date, and a
-   control to edit it, carrying its INDEX."
-  (dx (:as :article-row (:layout :horizontal :even))
+   control to edit it, carrying its INDEX.  The row's record is the index,
+   which keys it in the navigation projection (SEED-D40)."
+  (dx (:as :article-row (:layout :horizontal :even) :record index)
       (dx (:as :headline :by :observing) (or (headline article) "(untitled)"))
       (dx (:as :state :by :observing) (or (current-state article) "draft"))
       (dx (:as :date :by :observing) (cms-date (date-created article)))

@@ -240,7 +240,9 @@
             :initform nil
             :initarg  :record
             :documentation "For a collection, the record it edits — an article's index,
-                           later its URI.  Nested collections without one inherit it.")
+                           later its URI.  Nested collections without one inherit it.
+                           For a row of a list of records, the record it shows, which
+                           keys it in the navigation projection (SEED-D40).")
    (%collections :accessor mfn-collections
                  :initform nil
                  :documentation "For a field, every collection it belongs to, innermost
@@ -836,22 +838,177 @@
       (list* (first tree) (append (seed.modulate::context-attributes context) (rest tree)))
       tree))
 
+;;; The navigation projection (SEED-D38, SEED-D40) is marked on the tree as
+;;; it is rendered, after the Tier-1 defaults have added their controls.
+;;; Stops are fields, widgets and controls; groups are nodes holding two or
+;;; more stops; a node holding one stop collapses into it, and the stop
+;;; takes its key.  Toolbars, list fields and the root of each rendered tree
+;;; are groups even with one stop, so that a client finds a pane's row of
+;;; banks and work area among its outermost marked elements (SEED-D70).
+;;; Anything not a manifestation, such as an old-grammar region, is left
+;;; unmarked, so that navigation does not enter it.
+
+(defvar *nav-root* nil
+  "True while generating the root of a rendered tree.")
+
+(defvar *nav-parent* nil
+  "The manifestation whose members are being generated, for positional
+   keys.")
+
+(defvar *nav-collapsed-key* nil
+  "The key of the outermost node collapsed into the single stop it holds,
+   for that stop to take.")
+
+(defparameter +stop-modalities+ '(:entering :choosing :cycling :activating :submitting)
+  "Modalities that make an atom a stop (SEED-D38).")
+
+(defun ensure-defaults (medium m)
+  "Apply M's Tier-1 defaults, once."
+  (unless (mfn-defaults-applied m)
+    (apply-modality-defaults medium m)
+    (setf (mfn-defaults-applied m) t)))
+
+(defun nav-stop-p (m)
+  "True if M is a stop: a widget, or an atom whose modality is interactive."
+  (and (typep m 'manifestation)
+       (not (list-field-p m))
+       (or (and (provisioning-modality (mfn-by m)) t)
+           (and (typep m 'mfn-atom) (intersection +stop-modalities+ (mfn-by m)) t))))
+
+(defun nav-field-p (m)
+  "True if M is a stop whose wrapper takes focus, a field or a widget, which
+   a person edits after entering it (SEED-D39)."
+  (and (nav-stop-p m)
+       (or (provisioning-modality (mfn-by m))
+           (intersection '(:entering :choosing) (mfn-by m)))
+       t))
+
+(defun toolbar-p (m)
+  (and (typep m 'mfn-sequence) (member :controls (mfn-as m)) t))
+
+(defun nav-stop-count (medium m)
+  "How many stops M holds, itself included."
+  (cond ((not (typep m 'manifestation)) 0)
+        (t (ensure-defaults medium m)
+           (cond ((list-field-p m) 2)
+                 ((nav-stop-p m) 1)
+                 (t (+ (loop :for control :in (mfn-controls m)
+                             :sum (nav-stop-count medium control))
+                       (if (typep m '(or mfn-sequence mfn-container))
+                           (loop :for member :in (mfn-members m)
+                                 :sum (nav-stop-count medium member))
+                           0)))))))
+
+(defun nav-kind (medium m)
+  "What M is in the projection: :STOP, :GROUP, :COLLAPSED into the one stop
+   it holds, or NIL."
+  (cond ((nav-stop-p m) :stop)
+        ((list-field-p m) :group)
+        (t (let ((count (nav-stop-count medium m)))
+             (cond ((zerop count) nil)
+                   ((or (>= count 2) (toolbar-p m) *nav-root*) :group)
+                   (t :collapsed))))))
+
+(defun nav-key (m)
+  "M's navigation key (SEED-D40): its name; else its record, as the rows of
+   a list of records carry; else a control's action; else its position
+   among its parent's members, written with #."
+  (let ((value (mfn-value m))
+        (position (and *nav-parent* (typep *nav-parent* '(or mfn-sequence mfn-container))
+                       (position m (mfn-members *nav-parent*)))))
+    (cond ((mfn-name m) (lisp->camel-case (mfn-name m)))
+          ((mfn-record m) (princ-to-string (mfn-record m)))
+          ((and (typep m 'mfn-atom)
+                (intersection '(:activating :submitting) (mfn-by m))
+                (consp value) (getf value :action))
+           (string-downcase (string (getf value :action))))
+          (position (format nil "#~d" position)))))
+
+(defun tree-parts (tree)
+  "The tag, attributes and children of a Spinneret element TREE."
+  (let ((rest (rest tree)) (attributes nil))
+    (loop :while (and rest (keywordp (first rest)) (rest rest))
+          :do (push (first rest) attributes)
+              (push (second rest) attributes)
+              (setf rest (cddr rest)))
+    (values (first tree) (nreverse attributes) rest)))
+
+(defun tree-has-id-p (tree id)
+  "True if an element of TREE has the id ID."
+  (and (consp tree)
+       (or (and (keywordp (first tree))
+                (equal id (multiple-value-bind (tag attributes) (tree-parts tree)
+                            (declare (ignore tag))
+                            (getf attributes :id))))
+           (some (lambda (child) (tree-has-id-p child id))
+                 (if (keywordp (first tree))
+                     (nth-value 2 (tree-parts tree))
+                     tree)))))
+
+(defun nav-hint-id (m)
+  (and (mfn-name m) (format nil "seed-hint-~a" (lisp->camel-case (mfn-name m)))))
+
+(defun nav-hint (id)
+  "The element describing how to edit a field, read by assistive technology
+   and hidden from view."
+  `(:span :class "is-sr-only" :id ,id "Press Enter to edit."))
+
+(defun nav-annotate (tree kind key m)
+  "TREE, M's rendering, with the attributes marking it as a stop or group of
+   KIND with KEY, and the roles and focus of SEED-D73: a group takes the
+   role group unless it has a role; a field's wrapper is focusable from
+   script, a group labelled by the field's label and described by how to
+   edit it."
+  (if (not (and (consp tree) (keywordp (first tree))))
+      tree
+      (multiple-value-bind (tag attributes children) (tree-parts tree)
+        (let* ((field (and (eq kind :stop) (nav-field-p m)))
+               (label-id (field-label-id m))
+               (hint-id (and field (nav-hint-id m)))
+               (added
+                 (append (list :data-nav (string-downcase (string kind)))
+                         (and key (list :data-nav-key key))
+                         (and (or (eq kind :group) field)
+                              (not (getf attributes :role))
+                              (list :role "group"))
+                         (and field (list :tabindex "-1"))
+                         (and field
+                              (if (and label-id (tree-has-id-p tree label-id))
+                                  (list :aria-labelledby label-id)
+                                  (and (not (getf attributes :aria-label))
+                                       (list :aria-label (field-label m)))))
+                         (and hint-id (list :aria-describedby hint-id))
+                         (and (eq kind :group) (mfn-label m)
+                              (not (getf attributes :aria-label))
+                              (not (getf attributes :aria-labelledby))
+                              (list :aria-label (mfn-label m))))))
+          `(,tag ,@added ,@attributes ,@children ,@(and hint-id (list (nav-hint hint-id))))))))
+
 (defmethod generate :around ((medium seed.modulate::uim-web) (m manifestation))
   ;; The root of a rendered tree resolves the tree's membership first.
   (unless *membership-resolved*
     (return-from generate
-      (let ((*membership-resolved* t))
+      (let ((*membership-resolved* t) (*nav-root* t))
         (resolve-membership m)
         (generate medium m))))
-  (unless (mfn-defaults-applied m)
-    (apply-modality-defaults medium m)
-    (setf (mfn-defaults-applied m) t))
-  (let ((context (mfn-context m)))
-    (if (and context (not (equal context seed.modulate::*rendered-context*)))
-        (declare-context (let ((seed.modulate::*rendered-context* context))
-                           (call-next-method))
-                         context)
-        (call-next-method))))
+  (ensure-defaults medium m)
+  (let* ((kind (nav-kind medium m))
+         (key (case kind
+                (:stop (or *nav-collapsed-key* (nav-key m)))
+                (:group (nav-key m))))
+         (tree (let ((*nav-root* nil)
+                     (*nav-parent* m)
+                     (*nav-collapsed-key* (and (eq kind :collapsed)
+                                               (or *nav-collapsed-key* (nav-key m))))
+                     (context (mfn-context m)))
+                 (if (and context (not (equal context seed.modulate::*rendered-context*)))
+                     (declare-context (let ((seed.modulate::*rendered-context* context))
+                                        (call-next-method))
+                                      context)
+                     (call-next-method)))))
+    (if (member kind '(:stop :group))
+        (nav-annotate tree kind key m)
+        tree)))
 
 ;;; ===================================================================
 ;;; SECTION: Provisioning — generate methods for BY :provision-* modalities
@@ -1245,17 +1402,28 @@
                                        ,@(when (member :reducing by)
                                            `((:button :type "button"
                                                       :class "button mfn-control remove"
+                                                      :data-nav "stop"
+                                                      :data-nav-key ,(format nil "item-~a" item)
                                                       :data-seed-list-op "reduce"
                                                       :data-seed-list-index ,(princ-to-string index)
                                                       :aria-label ,(format nil "Remove ~a" item)
                                                       "×"))))))
            ,@(when (member :extending by)
-               `((:span :class "mfn-list-entry"
-                        (:input :class "input" :type "text" :data-seed-list-entry "true"
-                                :aria-label ,(format nil "New item for ~a" label))
-                        (:button :type "button" :class "button mfn-control add"
-                                 :data-seed-list-op "extend"
-                                 "Add"))))
+               (let ((hint-id (and (nav-hint-id m) (format nil "~a-entry" (nav-hint-id m)))))
+                 `((:span :class "mfn-list-entry"
+                          ;; The entry's wrapper is its stop, as a field's is (SEED-D39).
+                          (:span :class "mfn-list-entry-field"
+                                 :data-nav "stop" :data-nav-key "entry"
+                                 :role "group" :tabindex "-1"
+                                 :aria-label ,(format nil "New item for ~a" label)
+                                 ,@(and hint-id (list :aria-describedby hint-id))
+                                 (:input :class "input" :type "text" :data-seed-list-entry "true"
+                                         :aria-label ,(format nil "New item for ~a" label))
+                                 ,@(and hint-id (list (nav-hint hint-id))))
+                          (:button :type "button" :class "button mfn-control add"
+                                   :data-nav "stop" :data-nav-key "add"
+                                   :data-seed-list-op "extend"
+                                   "Add")))))
            ,@(error-message m))))
 
 (defmethod generate ((medium seed.modulate::uim-web) (m mfn-sequence))

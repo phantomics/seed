@@ -23,6 +23,7 @@
 (def-suite m2-validation :in modulate2 :description "Validating submissions; reporting and rendering errors")
 (def-suite m2-labels     :in modulate2 :description "Labels declared beside names, and rendered with their fields")
 (def-suite m2-lists      :in modulate2 :description "List fields: rendering, values, and edits applied to drafts")
+(def-suite m2-navigation :in modulate2 :description "The navigation projection: stops, groups and their keys")
 
 ;;; -----------------------------------------------------------------------
 ;;; Helpers
@@ -134,6 +135,30 @@
       (when list-edit
         (setf (gethash "list" table) (object list-edit)))
       (com.inuoe.jzon:stringify table))))
+
+(defun nav-elements (tree)
+  "Every element of TREE the navigation projection marks, in order."
+  (find-trees tree (lambda (n) (tree-attr n :data-nav))))
+
+(defun nav-element (tree key)
+  "The element of TREE marked with the navigation key KEY."
+  (find-tree tree (lambda (n) (equal key (tree-attr n :data-nav-key)))))
+
+(defun nav-children (element)
+  "The marked elements nearest below ELEMENT: its children in the
+   projection."
+  (let ((found))
+    (labels ((walk (node)
+               (cond ((and (consp node) (keywordp (first node)))
+                      (if (tree-attr node :data-nav)
+                          (push node found)
+                          (mapc #'walk (tree-children node))))
+                     ((consp node) (mapc #'walk node)))))
+      (mapc #'walk (tree-children element)))
+    (nreverse found)))
+
+(defun nav-keys (elements)
+  (mapcar (lambda (n) (tree-attr n :data-nav-key)) elements))
 
 (defun label-of (tree element)
   "The text of the element of TREE that labels ELEMENT through its

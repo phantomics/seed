@@ -17,6 +17,7 @@
 (def-suite cms-create  :in cms :description "Creating an article through the article form")
 (def-suite cms-edit    :in cms :description "Editing an article through the article form")
 (def-suite cms-meta    :in cms :description "The metadata panel: an article's categories and properties")
+(def-suite cms-navigation :in cms :description "The CMS's views in the navigation projection")
 
 ;;; -----------------------------------------------------------------------
 ;;; Fixtures

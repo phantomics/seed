@@ -13,6 +13,7 @@
                (:file "helpers-m2")
                (:file "test-modulate2")
                (:file "test-collections")
-               (:file "test-lists"))
+               (:file "test-lists")
+               (:file "test-navigation"))
   :perform (test-op (o s)
              (uiop:symbol-call :seed.modulate2.test :run-all-tests)))

@@ -489,3 +489,71 @@
     (let ((session (make-session)))
       (open-edit session 1)
       (is (getf (update-meta session 9 '("news")) :error)))))
+
+;;; =======================================================================
+;;; The navigation projection
+;;; =======================================================================
+
+(in-suite cms-navigation)
+
+(defun nav-children (element)
+  "The marked elements nearest below ELEMENT: its children in the
+   navigation projection."
+  (let ((found))
+    (labels ((walk (node)
+               (cond ((and (consp node) (keywordp (first node)))
+                      (if (tree-attr node :data-nav)
+                          (push node found)
+                          (mapc #'walk (tree-children node))))
+                     ((consp node) (mapc #'walk node)))))
+      (mapc #'walk (tree-children element)))
+    (nreverse found)))
+
+(defun groups-have-distinct-keys-p (tree)
+  "True if, within every group of TREE, the children's navigation keys are
+   distinct."
+  (every (lambda (group)
+           (let ((keys (mapcar (lambda (n) (tree-attr n :data-nav-key)) (nav-children group))))
+             (= (length keys) (length (remove-duplicates keys :test #'equal)))))
+         (find-trees tree (lambda (n) (equal "group" (tree-attr n :data-nav))))))
+
+(def-test list-rows-keyed-by-their-index ()
+  "Each article's row in the list is reached at its edit control, keyed by
+   the article's index, as edit-article counts it (SEED-D40)."
+  (with-clean-blog
+    (write-test-article "Older")                   ; index 2
+    (write-test-article "Newer")                   ; index 1
+    (let* ((tree (view-tree (seed.branch.demo.access::cms-list-view)))
+           (stops (nav-children tree)))
+      (is (equal "group" (tree-attr tree :data-nav)))
+      (is (equal '("1" "2") (mapcar (lambda (n) (tree-attr n :data-nav-key)) stops)))
+      (is (every (lambda (n) (equal "edit" (tree-attr n :data-action))) stops)))))
+
+(def-test views-have-distinct-keys ()
+  "In the list, create and edit views, every group's children have
+   distinct keys, so that a key names one place."
+  (with-clean-blog
+    (write-test-article "Tagged" "Body" '("news" "lisp"))
+    (write-test-article "Plain")
+    (let ((session (make-session)))
+      (is-true (groups-have-distinct-keys-p (view-tree (seed.branch.demo.access::cms-list-view))))
+      (is-true (groups-have-distinct-keys-p (create-view-tree)))
+      (open-edit session 2)
+      (is-true (groups-have-distinct-keys-p (edit-view-tree session))))))
+
+(def-test edit-view-in-the-projection ()
+  "The edit view's form is a group whose stops include the title, the body
+   and the metadata panel's categories, and whose controls are a toolbar."
+  (with-clean-blog
+    (write-test-article "Tagged" "Body" '("news"))
+    (let ((session (make-session)))
+      (open-edit session 1)
+      (let* ((tree (edit-view-tree session))
+             (form (first (find-trees tree (lambda (n) (equal "article" (tree-attr n :data-nav-key))))))
+             (keys (mapcar (lambda (n) (tree-attr n :data-nav-key)) (nav-children form))))
+        (is (equal "group" (tree-attr form :data-nav)))
+        (is (member "title" keys :test #'equal))
+        (is (member "body" keys :test #'equal))
+        (is (member "meta" keys :test #'equal))
+        (is (find-trees tree (lambda (n) (and (equal "toolbar" (tree-attr n :role))
+                                              (equal "group" (tree-attr n :data-nav))))))))))
