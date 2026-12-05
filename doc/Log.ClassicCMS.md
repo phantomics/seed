@@ -49,7 +49,8 @@ step 3 (collections), the client test harness, step 4 (the create view)
 step 5 (the article list) and step 6 (the edit view) in the updates of
 2026-11-20; step 7, the metadata panel, in three parts, in the updates of
 2026-11-22 and 2026-11-26; and the preparation of step 8, keyboard
-navigation, in the updates of 2026-11-28 and 2026-12-04.
+navigation, in the updates of 2026-11-28 and 2026-12-04; and step 8's
+parts in the updates that follow them.
 
 
 ## Problem
@@ -1989,11 +1990,107 @@ Sorting becomes step 9; section movement, the mode menu and hint mode
 follow the plan.
 
 
+## Update 2026-12-04 — Step 8a: CodeMirror's preparation
+
+Landed at `17ea41e`. The CodeMirror interface's dependencies are now all
+declared, so that a clean install rebuilds the editor that ships; the
+editor can take Seed's edit-mode bindings at the lowest precedence
+(SEED-D60); and the client's test harness loads Mousetrap. Nothing yet
+passes the editor Seed's bindings; 8d will.
+
+### The interface's dependencies
+
+Two packages in the interface's `node_modules` held files that its
+`package.json` did not account for, and that any `npm install` or
+`npm ci` there would have replaced:
+
+- **`@codemirror/lang-lisp`** was a manual copy of the `dist` of
+  `npm-interfaces/llezer`, whose package is named `codemirror-lang-lisp`.
+  It is now declared as a dependency on an archive of exactly the files
+  that were installed —
+  `portals/portal.demo1/ui-browser/npm-interfaces/codemirror/vendor/codemirror-lang-lisp-0.1.0.tgz@17ea41e`,
+  5 KB, built with fixed timestamps and ownership so that it packs the same
+  each time — under the name `cm-app.js` imports. Depending on
+  `../llezer` directly was tried and rejected: npm packs a directory
+  dependency by running its `prepare` script, a rollup rebuild, even with
+  `--ignore-scripts`, and `llezer`'s working tree holds uncommitted
+  changes to its source, so the rebuild could change the editor. A rebuild
+  of `llezer`'s `dist` must now be packed into a new archive.
+- **`@codemirror/autocomplete`** 6.11.0 had been patched by hand in
+  November 2023: one line of its bracket-closing state moved, so that
+  bracket positions are mapped through each change before the selection
+  is checked. The patched files are byte for byte those of the published
+  6.11.1, which carries the same fix. The interface now requires
+  `^6.11.1`, locked at 6.11.1.
+
+The interface's `package.json` and `package-lock.json` record both
+(`portals/portal.demo1/ui-browser/npm-interfaces/codemirror/package.json@17ea41e`).
+After a clean `npm ci`, webpack rebuilt the tracked bundle byte for byte,
+its embedded source maps included, before any change to the editor; built
+in another directory, the bundle's source maps differ by the hashes
+webpack derives from paths, and nothing else. The portal's
+`ui-browser/package.json` lost the trailing comma that made it invalid
+JSON.
+
+### The editor takes Seed's keys
+
+`cm-app.js` is generated from Lisp, by
+`platform/browser/pla.browser.maple/maple.lisp:build-script-cmirror@17ea41e`,
+which was confirmed to reproduce the tracked file before it was changed.
+`createCodemirror` now takes an optional fourth argument, `options`, whose
+`keys` — CodeMirror key bindings — are installed with `Prec.lowest`, so
+that the editor's own commands take each key first and Seed's binding runs
+only when they decline it (SEED-D60). Without it, the editor is as before.
+The file, the bundle and the portal's `build/ext.js` were regenerated in
+turn; before the change, each regenerated identical to its tracked copy,
+and after it, the bundle and `ext.js` differ only in the `cm-app.js`
+module.
+
+### The test harness
+
+The client's jsdom page loads the portal's Mousetrap after htmx and Alpine,
+in the order `ext.js` does. Three new tests run the real CodeMirror bundle
+in jsdom, with CodeMirror's layout measurements stubbed, since jsdom does
+no layout: with a selection, the first Escape collapses it and only the
+second reaches Seed's binding; Tab, which the editor leaves unbound,
+reaches Seed's binding; and without Seed's keys the editor behaves as
+before. A new build check confirms that the tracked `cm-app.js` is what its
+generator writes (`test/helpers-client.lisp:build-editor-interface@17ea41e`);
+run against the file as it was before the change, it fails.
+
+### Verification
+
+Table: Test results at `17ea41e`.
+
+| Suite | Tests | Checks | Result |
+|---|---|---|---|
+| `seed.client.test` | 4, running 28 jsdom tests (4 new) | 4 (1 new) | All pass |
+
+The other suites were not rerun: the only Lisp change is in the generator
+of `cm-app.js`, and the check that `int.js` matches a fresh build passed.
+
+### Files
+
+Table: Files changed in step 8a, at `17ea41e`.
+
+| File | Status | Notes |
+|---|---|---|
+| `platform/browser/pla.browser.maple/maple.lisp` | Modified | `build-script-cmirror`: the `options` argument and its keys at `Prec.lowest` |
+| `portals/portal.demo1/ui-browser/npm-interfaces/codemirror/cm-app.js` | Modified | Regenerated |
+| `portals/portal.demo1/ui-browser/npm-interfaces/codemirror/build/iface.bundle.js` | Modified | Rebuilt |
+| `portals/portal.demo1/ui-browser/build/ext.js` | Modified | Regenerated |
+| `portals/portal.demo1/ui-browser/npm-interfaces/codemirror/package.json`, `package-lock.json` | Modified | `lang-lisp` declared; `autocomplete` at 6.11.1 |
+| `portals/portal.demo1/ui-browser/npm-interfaces/codemirror/vendor/codemirror-lang-lisp-0.1.0.tgz` | New | The `lang-lisp` archive |
+| `portals/portal.demo1/ui-browser/package.json` | Modified | The trailing comma removed |
+| `test/client/client.test.js` | Modified | Mousetrap loaded; 4 new tests |
+| `test/helpers-client.lisp`, `test/test-client.lisp` | Modified | The build check for `cm-app.js` |
+
+
 ## Outstanding Work
 
-- Step 8 of SEED-0015, keyboard navigation, in four parts as the Plan's
-  revision of 2026-12-04 details it, beginning with 8a, CodeMirror's
-  preparation; then step 9, sorting.
+- Step 8 of SEED-0015, keyboard navigation: 8b, the keys system; 8c, the
+  navigation projection; 8d, the client and the server's memory. Then step
+  9, sorting.
 - Correct Seed's ProseMirror bootstrap and add `prosemirror-keymap`, when
   `:provision-document` arrives.
 - Show an article's author by name in the metadata panel, through a

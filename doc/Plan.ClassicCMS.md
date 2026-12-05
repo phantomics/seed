@@ -1774,7 +1774,7 @@ Each step is recorded in a Log (SEED-0016) as it lands.
    the revision of 2026-12-04 as that document's initial implementation:
    point navigation and a field's edit mode, without sorting or section
    movement. In four parts, each committed and logged on its own:
-   - **8a — CodeMirror's preparation.** `@codemirror/lang-lisp` declared in
+   - **8a — CodeMirror's preparation,** done at `17ea41e`. `@codemirror/lang-lisp` declared in
      the CodeMirror npm interface, so that `npm install` keeps it, and the
      trailing comma in `ui-browser/package.json` corrected;
      `createCodemirror` taking extra extensions, so that the edit mode's
