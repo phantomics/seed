@@ -522,6 +522,21 @@
         (is (equal '(("@1/article" . "title")) (getf place :visited)))
         (is (equal '("field-editing") (getf place :modes)))))))
 
+(def-test envelope-empty-modes-clear ()
+  "A request reporting an empty list of local modes clears those stored: the
+   client has left them."
+  (let ((session (make-session)))
+    (in-cms ()
+      (adapt session (envelope :focus "@1/article/title" :modes #("field-editing"))))
+    (in-cms ()
+      (adapt session (envelope :focus "@1/article/title" :modes #()))
+      (is (null (getf (reported-place) :modes))))
+    (in-cms ()
+      (adapt session (envelope :focus "@1/article/title"))
+      (let ((place (com.inuoe.jzon:parse
+                    (tree-attr (generate (make-web-medium) (article-form)) :data-seed-place))))
+        (is (equalp #() (gethash "modes" place)))))))
+
 (def-test envelope-place-checked ()
   "A place whose visited map is not an object of strings, whose modes are
    not a list of names, or which is too large, is rejected, and nothing is
@@ -610,14 +625,13 @@
       (is (equal "Unsaved" (title-value 3)))
       (is (equal "" (title-value 5))))))
 
-(def-test render-focus-mark ()
-  "The field the server holds the focus on is marked, for the client to
-   focus after the swap."
+(def-test focus-not-marked-on-fields ()
+  "No field is marked as holding the focus: the pane's place, rendered on
+   the view's root, has replaced the mark (SEED-D71)."
   (in-cms ()
     (adapt (make-session) (envelope :drafts '(("title" . "T")) :focus "title"))
     (let ((tree (generate (make-web-medium) (article-form))))
-      (is (equal "true" (tree-attr (find-tree tree (tagged :input)) :data-seed-focus)))
-      (is (null (tree-attr (find-tree tree (tagged :select)) :data-seed-focus))))))
+      (is (null (find-tree tree (lambda (node) (tree-attr node :data-seed-focus))))))))
 
 (def-test envelope-submitted-fields-kept-as-drafts ()
   "A submission's fields are kept as drafts, so that a form whose submission

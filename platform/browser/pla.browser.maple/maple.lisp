@@ -204,7 +204,10 @@
                           :x-data (ps (create ;; domain (create system (lisp (string portal-sym))
                                               ;;                branch "VIEW")
                                               mode   (create system (lisp (string portal-sym))
-                                                             branch "VIEW"))))
+                                                             branch "VIEW")
+                                              ;; Each pane's place, kept by the client
+                                              ;; across refreshes (SEED-D71).
+                                              nav    (create places (create) active nil))))
                     (:script :src "./build/ext.js")
                     (:script :src "./build/int.js"))))))
 
@@ -248,6 +251,12 @@
                 :padding "calc(.15em - 1px) calc(.75em - 1px);")
 
       `(.input :border-width 2px 0)
+
+      ;; The point of keyboard navigation, and the group whose children Left
+      ;; and Right move among (SEED-D38).
+      `(.seed-point :outline "2px solid #268bd2" :outline-offset 2px)
+
+      `(.seed-point-group :outline "1px dashed #93a1a1" :outline-offset 4px)
 
       `(.select (select :border-width 0 0 2px 0))
 
@@ -855,22 +864,23 @@
         (setf (getprop seed-pending (seed-path context)) (create))
         drafts))
 
-    ;; The field the focus is in, by name, or null.
-    (defun seed-focus ()
-      (let ((field (and (@ document active-element)
-                        (chain document active-element (closest "[data-seed-field]")))))
-        (if field (@ field dataset seed-field) nil)))
-
-    ;; The envelope every request posts (SEED-D26).
+    ;; The envelope every request posts (SEED-D26), with the place of the
+    ;; branch's pane, when the client keeps one (SEED-D71).
     (defun seed-make-envelope (context action args target collection fields)
-      (create action     (or action nil)
-              args       (or args (create))
-              target     (or target nil)
-              collection (or collection nil)
-              fields     (or fields (create))
-              drafts     (seed-take-drafts context fields)
-              focus      (seed-focus)
-              state      (create)))
+      (let ((envelope (create action     (or action nil)
+                              args       (or args (create))
+                              target     (or target nil)
+                              collection (or collection nil)
+                              fields     (or fields (create))
+                              drafts     (seed-take-drafts context fields)
+                              focus      nil
+                              state      (create)))
+            (place (seed-nav-kept-place (seed-path context))))
+        (when place
+          (setf (@ envelope focus) (or (@ place focus) nil)
+                (@ envelope visited) (seed-nav-reported-visited place context)
+                (@ envelope modes) (chain (@ place modes) (slice))))
+        envelope))
 
     ;; The envelope for activating a control or a self-submitting field, or
     ;; null when the collection it submits has no fields here.
@@ -973,22 +983,6 @@
                          (chain event (prevent-default))
                          (seed-activate control))))))))
 
-    ;; Enter in a field that submits itself activates it; Enter in a list
-    ;; field's entry adds its text.
-    (chain document
-           (add-event-listener
-            "keydown"
-            (lambda (event)
-              (when (and (= "Enter" (@ event key)) (@ event target matches))
-                (cond ((chain event target (matches "input[data-seed-submits]"))
-                       (chain event (prevent-default))
-                       (seed-activate (@ event target)))
-                      ((chain event target (matches "[data-seed-list-entry]"))
-                       (chain event (prevent-default))
-                       (let ((add (chain event target (closest "[data-seed-field]")
-                                         (query-selector "[data-seed-list-op=\"extend\"]"))))
-                         (when add (seed-edit-list add)))))))))
-
     ;; A field's draft is sent when it, or an input inside it, changes.  A
     ;; list field's entry is not part of its value, so its changes are not.
     (chain document
@@ -999,20 +993,621 @@
                                 (not (chain event target (matches "[data-seed-list-entry]")))
                                 (chain event target (closest "[data-seed-field]")))))
                 (when field
-                  (seed-send-draft field))))))
+                  (seed-send-draft field))))))))
 
-    ;; After a swap, focus the field the server holds the focus on — for a
-    ;; list field, its entry.
+;; Keyboard navigation (SEED-D38, SEED-D39, SEED-D69 to SEED-D71).  #main
+;; carries the keyboard's manifest — its vocabulary, the modes with their
+;; layouts, and Mousetrap's combos — which the client binds as data; the
+;; server's navigation projection marks stops and groups with data-nav and
+;; data-nav-key.  A pane is the root of a branch's view; its row is its
+;; outermost marked elements, the control banks and the work area
+;; (SEED-D70).  Each pane's place — its focus, the path of keys from its row
+;; down to the point, with each row member written by its place, as
+;; "@1/meta/status"; its visited map, from each group's path to the key of
+;; its child last visited; and its local modes — is kept in #main's Alpine
+;; data, which a refresh does not replace, and reported with each request.
+;; DOM focus is the point: a press goes to the modes of the point's pane,
+;; top first, and focus moved by other means moves the point.
+
+(enter-js-element *misc-js* :seed-navigation-defs
+  (progn
+    (defvar seed-keys nil)
+
+    (defun seed-load-keys ()
+      (let* ((main (chain document (get-element-by-id "main")))
+             (text (and main (@ main dataset seed-keys))))
+        (setf seed-keys (if text (chain -j-s-o-n (parse text)) nil))))
+
+    (defun seed-mode (name)
+      (and seed-keys
+           (chain seed-keys modes (find (lambda (mode) (= (@ mode name) name))))))
+
+    ;; The client's navigation state, in #main's Alpine data: each pane's
+    ;; place, by its branch's path, and the path of the pane holding the
+    ;; point.
+    (defun seed-nav-state ()
+      (let* ((main (chain document (get-element-by-id "main")))
+             (data (and main (getprop main "_x_dataStack") (chain -alpine ($data main)))))
+        (if (and data (@ data nav))
+            (@ data nav)
+            (progn (unless (@ window seed-nav)
+                     (setf (@ window seed-nav) (create places (create) active nil)))
+                   (@ window seed-nav)))))
+
+    (defun seed-nav-kept-place (path)
+      (or (getprop (@ (seed-nav-state) places) path) nil))
+
+    (defun seed-nav-place (pane)
+      (let ((path (seed-pane-path pane)))
+        (unless (seed-nav-kept-place path)
+          (setf (getprop (@ (seed-nav-state) places) path)
+                (create focus nil visited (create) modes (list))))
+        (seed-nav-kept-place path)))
+
+    ;; The pane an element is in, or null.
+    (defun seed-pane (element)
+      (if (and element (@ element closest)) (seed-view-root element) nil))
+
+    (defun seed-pane-path (pane)
+      (seed-path (create system (@ pane dataset seed-system)
+                         branch (@ pane dataset seed-branch))))
+
+    ;; The navigation projection, read from the marks.
+
+    (defun seed-nav-group-p (element)
+      (= "group" (@ element dataset nav)))
+
+    (defun seed-nav-parent (element pane)
+      (let ((parent (and (@ element parent-element)
+                         (chain element parent-element (closest "[data-nav]")))))
+        (if (and parent (chain pane (contains parent))) parent nil)))
+
+    (defun seed-nav-row (pane)
+      (let ((marked (chain -array (from (chain pane (query-selector-all "[data-nav]"))))))
+        (when (chain pane (matches "[data-nav]"))
+          (chain marked (unshift pane)))
+        (chain marked (filter (lambda (element) (not (seed-nav-parent element pane)))))))
+
+    (defun seed-nav-children (group pane)
+      (chain -array (from (chain group (query-selector-all "[data-nav]")))
+             (filter (lambda (element) (= group (seed-nav-parent element pane))))))
+
+    (defun seed-nav-path (element pane)
+      (let ((keys (list)) (node element) (parent nil))
+        (loop :while (setf parent (seed-nav-parent node pane))
+              :do (progn (chain keys (unshift (@ node dataset nav-key)))
+                         (setf node parent)))
+        (chain keys (unshift (+ "@" (chain (seed-nav-row pane) (index-of node)))))
+        (chain keys (join "/"))))
+
+    ;; The element a path names in a pane: as NODE, the deepest element found
+    ;; along it, and as EXACT, whether that is the element named.
+    (defun seed-nav-resolve (path pane)
+      (let* ((keys (chain (or path "") (split "/")))
+             (head (aref keys 0))
+             (node (and (= "@" (chain head (char-at 0)))
+                        (aref (seed-nav-row pane) (parse-int (chain head (slice 1)) 10))))
+             (exact (if node t false)))
+        (when node
+          (loop :for i :from 1 :below (length keys)
+                :do (when exact
+                      (let ((child (chain (seed-nav-children node pane)
+                                          (find (lambda (child)
+                                                  (= (@ child dataset nav-key) (aref keys i)))))))
+                        (if child (setf node child) (setf exact false))))))
+        (create node (or node nil) exact exact)))
+
+    ;; The walker (SEED-D38).
+
+    (defun seed-nav-visited-child (group pane place)
+      (let* ((children (seed-nav-children group pane))
+             (key (getprop (@ place visited) (seed-nav-path group pane))))
+        (or (and key (chain children (find (lambda (child) (= (@ child dataset nav-key) key)))))
+            (aref children 0)
+            nil)))
+
+    ;; Go down from NODE, to the child last visited or else the first, by
+    ;; DEPTH levels, or until a stop.
+    (defun seed-nav-descend (node pane place depth)
+      (let ((child nil) (level 0))
+        (loop :while (and (seed-nav-group-p node)
+                          (or (undefp depth) (< level depth))
+                          (setf child (seed-nav-visited-child node pane place)))
+              :do (progn (setf node child) (incf level)))
+        node))
+
+    ;; The next or previous branch: the nearest ancestor with a child after
+    ;; or before the one holding NODE; into that child, to NODE's depth below
+    ;; the ancestor, or as deep as the branch goes.
+    (defun seed-nav-sideways (node pane place step)
+      (let ((current node) (parent nil) (depth 0) (found nil))
+        (loop :while (and (not found) (setf parent (seed-nav-parent current pane)))
+              :do (let* ((siblings (seed-nav-children parent pane))
+                         (index (+ step (chain siblings (index-of current)))))
+                    (incf depth)
+                    (if (and (>= index 0) (< index (length siblings)))
+                        (setf found (seed-nav-descend (aref siblings index) pane place (- depth 1)))
+                        (setf current parent))))
+        found))
+
+    (defun seed-nav-step (node pane place direction)
+      (cond ((= direction "up") (seed-nav-parent node pane))
+            ((= direction "down")
+             (and (seed-nav-group-p node) (seed-nav-visited-child node pane place)))
+            (t (seed-nav-sideways node pane place (if (= direction "right") 1 -1)))))
+
+    ;; The point.
+
+    (defun seed-nav-record (pane place node)
+      (setf (@ place focus) (seed-nav-path node pane))
+      (let ((parent nil))
+        (loop :while (setf parent (seed-nav-parent node pane))
+              :do (progn (setf (getprop (@ place visited) (seed-nav-path parent pane))
+                               (@ node dataset nav-key))
+                         (setf node parent)))))
+
+    ;; Where focus moved from script is not to move the point, as when a
+    ;; place is restored to a stand-in, focus is moved quietly.
+    (defvar seed-nav-quiet false)
+
+    (defun seed-nav-focus (element quiet)
+      (setf seed-nav-quiet quiet)
+      (chain element (focus))
+      (setf seed-nav-quiet false))
+
+    (defun seed-nav-control-p (stop)
+      (chain stop (matches "button, a, [data-action], [data-seed-list-op]")))
+
+    ;; The element a field's edit mode focuses: its input, choice or text area.
+    (defun seed-nav-field-input (stop)
+      (if (seed-nav-control-p stop)
+          nil
+          (chain stop (query-selector "input:not([type=hidden]), select, textarea"))))
+
+    ;; A stop's editor component (SEED-D32), if it is one.
+    (defun seed-nav-widget (stop)
+      (let ((data (and (getprop stop "_x_dataStack") (chain -alpine ($data stop)))))
+        (if (and data (@ data editor) (@ data editor focus)) (@ data editor) nil)))
+
+    ;; Enter a field's edit mode: focus its input, or its editor if the
+    ;; editor is ready.  True if it has one to focus.
+    (defun seed-nav-edit (stop quiet)
+      (let ((input (seed-nav-field-input stop))
+            (widget (seed-nav-widget stop)))
+        (cond (widget (setf seed-nav-quiet quiet)
+                      (let ((focused (chain widget (focus))))
+                        (setf seed-nav-quiet false)
+                        focused))
+              (input (seed-nav-focus input quiet) t)
+              (t false))))
+
+    (defun seed-nav-editing-p (element)
+      (if (and element (@ element matches)
+               (or (chain element (matches "input, select, textarea"))
+                   (chain element (closest ".cm-editor"))
+                   (@ element is-content-editable)))
+          t false))
+
+    ;; Elements focused as stand-ins for a place not found, by pane path,
+    ;; kept out of Alpine's data since they are elements.
+    (defvar seed-nav-stand-ins (create))
+
+    ;; Make the point follow DOM focus: the marked element holding focus
+    ;; becomes the point, and focus in a field's input, choice or editor
+    ;; puts it in its edit mode, which focus anywhere else leaves (SEED-D69).
+    (defun seed-nav-follow (target)
+      (let* ((state (seed-nav-state))
+             (pane (seed-pane target))
+             (node (and pane (chain target (closest "[data-nav]")))))
+        (if (and node (chain pane (contains node)))
+            (let ((place (seed-nav-place pane))
+                  (path (seed-pane-path pane)))
+              (seed-nav-record pane place node)
+              (setf (@ place modes)
+                    (chain (@ place modes) (filter (lambda (mode) (not (= mode "field-editing"))))))
+              (when (and (= "stop" (@ node dataset nav)) (seed-nav-editing-p target))
+                (chain (@ place modes) (push "field-editing")))
+              (delete (getprop seed-nav-stand-ins path))
+              (setf (@ state active) path)
+              (seed-nav-mark pane))
+            (let ((place (and (@ state active) (seed-nav-kept-place (@ state active)))))
+              (when (and place (chain (@ place modes) (includes "field-editing")))
+                (setf (@ place modes)
+                      (chain (@ place modes)
+                             (filter (lambda (mode) (not (= mode "field-editing")))))))))))
+
+    ;; The roving tabindex (SEED-D38): every marked element is focusable
+    ;; from script, and each member of the pane's row has one tab stop — the
+    ;; point, or the place it would return to — so that Tab, left to the
+    ;; browser, reaches each bank and the work area once.  Fields' own
+    ;; inputs are reached through their edit mode.  The point, and the group
+    ;; whose children Left and Right move among, are marked for display.
+    (defun seed-nav-mark (pane)
+      (let* ((state (seed-nav-state))
+             (path (seed-pane-path pane))
+             (place (seed-nav-kept-place path))
+             (resolved (and place (@ place focus) (seed-nav-resolve (@ place focus) pane)))
+             (point (and resolved (@ resolved exact) (@ resolved node))))
+        (chain pane (query-selector-all ".seed-point, .seed-point-group")
+               (for-each (lambda (element)
+                           (chain element class-list (remove "seed-point" "seed-point-group")))))
+        (chain pane (query-selector-all (+ "[data-nav], [data-nav=stop] input, [data-nav=stop] select,"
+                                           " [data-nav=stop] textarea, [data-nav=stop] .cm-content"))
+               (for-each (lambda (element) (chain element (set-attribute "tabindex" "-1")))))
+        (when (chain pane (matches "[data-nav]"))
+          (chain pane (set-attribute "tabindex" "-1")))
+        (chain (seed-nav-row pane)
+               (for-each (lambda (member)
+                           (chain (if (and point (chain member (contains point)))
+                                      point
+                                      (seed-nav-descend member pane
+                                                        (or place (create visited (create)))))
+                                  (set-attribute "tabindex" "0")))))
+        (when (and point (= path (@ state active)))
+          (chain point class-list (add "seed-point"))
+          (let ((group (seed-nav-parent point pane)))
+            (when group (chain group class-list (add "seed-point-group")))))))
+
+    ;; Restore a pane's point after a swap: to the element its place names,
+    ;; in its edit mode if it was in one; or, if that is gone, to a stand-in,
+    ;; the first stop of the place's row member, and try again at the next
+    ;; swap, since the view may still be arriving.
+    (defun seed-nav-restore (pane)
+      (let* ((path (seed-pane-path pane))
+             (place (seed-nav-place pane))
+             (resolved (seed-nav-resolve (or (@ place focus) "@0") pane))
+             (node (@ resolved node))
+             (editing (chain (@ place modes) (includes "field-editing"))))
+        (setf (@ (seed-nav-state) active) path)
+        (when node
+          (cond ((not (@ resolved exact))
+                 (let ((stand-in (seed-nav-descend (chain (seed-nav-row pane)
+                                                          (find (lambda (member)
+                                                                  (chain member (contains node)))))
+                                                   pane (create visited (create)))))
+                   (seed-nav-focus stand-in t)
+                   (setf (getprop seed-nav-stand-ins path) stand-in)))
+                ((and editing (= "stop" (@ node dataset nav)) (seed-nav-edit node false))
+                 (delete (getprop seed-nav-stand-ins path)))
+                ((and editing (= "stop" (@ node dataset nav))
+                      (not (seed-nav-control-p node)) (not (seed-nav-field-input node)))
+                 ;; An editor not yet ready, or not yet started: wait for it,
+                 ;; on its stop.
+                 (seed-nav-focus node t)
+                 (setf (getprop seed-nav-stand-ins path) node))
+                (t (delete (getprop seed-nav-stand-ins path))
+                   (seed-nav-focus node false))))
+        (seed-nav-mark pane)))
+
+    (defun seed-nav-focus-lost-p ()
+      (let ((active (@ document active-element)))
+        (or (not active) (= active (@ document body))
+            (not (chain document body (contains active))))))
+
+    ;; After a swap: adopt the place a view carries for a pane the client
+    ;; keeps none for, as after a reload (SEED-D71); renew the tabindex of
+    ;; every pane; and restore the point of the pane holding it, if the swap
+    ;; took DOM focus away, or a stand-in holds it.
+    (defun seed-nav-settle ()
+      (let ((state (seed-nav-state)) (panes (list)))
+        (chain document (query-selector-all "[data-nav]")
+               (for-each (lambda (element)
+                           (let ((pane (seed-pane element)))
+                             (when (and pane (not (chain panes (includes pane))))
+                               (chain panes (push pane)))))))
+        (chain panes
+               (for-each
+                (lambda (pane)
+                  (let* ((path (seed-pane-path pane))
+                         (carrier (if (chain pane (matches "[data-seed-place]"))
+                                      pane
+                                      (chain pane (query-selector "[data-seed-place]")))))
+                    (when (and carrier (not (seed-nav-kept-place path)))
+                      (let ((carried (chain -j-s-o-n (parse (@ carrier dataset seed-place)))))
+                        (setf (getprop (@ state places) path)
+                              (create focus (or (@ carried focus) nil)
+                                      visited (or (@ carried visited) (create))
+                                      modes (or (@ carried modes) (list))))
+                        (unless (@ state active)
+                          (setf (@ state active) path))))
+                    (seed-nav-mark pane)
+                    (when (and (= path (@ state active))
+                               (or (seed-nav-focus-lost-p)
+                                   (= (@ document active-element)
+                                      (getprop seed-nav-stand-ins path))))
+                      (seed-nav-restore pane)))))))
+      nil)
+
+    ;; An editor that has become ready: its content leaves the tab order,
+    ;; and a restored edit mode waiting on it is entered.
+    (defun seed-nav-widget-ready (element)
+      (let ((pane (seed-pane element)))
+        (when pane
+          (seed-nav-mark pane)
+          (when (and (= element (getprop seed-nav-stand-ins (seed-pane-path pane)))
+                     (= element (@ document active-element)))
+            (seed-nav-restore pane)))))
+
+    ;; The visited map a request reports: the entries naming groups present
+    ;; in the pane (SEED-D71).
+    (defun seed-nav-reported-visited (place context)
+      (let* ((element (chain document
+                             (query-selector (+ "[data-seed-system=\"" (@ context system) "\"]"
+                                                "[data-seed-branch=\"" (@ context branch) "\"]"))))
+             (pane (and element (seed-view-root element)))
+             (visited (create)))
+        (chain -object (keys (@ place visited))
+               (for-each (lambda (path)
+                           (when (or (not pane) (@ (seed-nav-resolve path pane) exact))
+                             (setf (getprop visited path) (getprop (@ place visited) path))))))
+        visited))
+
+    ;; Announcements, in a live region outside #main, which swaps do not
+    ;; replace.  A repeated message is changed slightly, so that it is read
+    ;; again.
+    (defun seed-announce (text)
+      (let ((region (chain document (get-element-by-id "seed-announce"))))
+        (unless region
+          (setf region (chain document (create-element "div")))
+          (chain region (set-attribute "id" "seed-announce"))
+          (chain region (set-attribute "role" "status"))
+          (chain region (set-attribute "aria-live" "polite"))
+          (chain region class-list (add "is-sr-only"))
+          (chain document body (append-child region)))
+        (setf (@ region text-content)
+              (if (= (@ region text-content) text)
+                  (+ text (chain -string (from-char-code 160)))
+                  text))))
+
+    ;; The library of operations (SEED-D69), by name, or by mode and name
+    ;; where a mode's differs.  Each takes the press's context — its pane,
+    ;; place, point and target — and the cell's arguments, and returns true
+    ;; if it acted.
+    (defvar seed-nav-operations (create))
+
+    (setf (getprop seed-nav-operations "move")
+          (lambda (context args)
+            (let ((target (seed-nav-step (@ context point) (@ context pane) (@ context place)
+                                         (aref args 0))))
+              (when target (seed-nav-focus target false))
+              t))
+
+          (getprop seed-nav-operations "bank")
+          (lambda (context args)
+            (let* ((pane (@ context pane))
+                   (row (seed-nav-row pane))
+                   (count (length row))
+                   (index (chain row (find-index (lambda (member)
+                                                   (chain member (contains (@ context point))))))))
+              (when (> count 1)
+                (seed-nav-focus (seed-nav-descend (aref row (mod (+ index count
+                                                                    (if (= (aref args 0) "next") 1 -1))
+                                                                 count))
+                                                  pane (@ context place))
+                                false))
+              t))
+
+          (getprop seed-nav-operations "engage")
+          (lambda (context)
+            (let ((point (@ context point)))
+              (cond ((seed-nav-group-p point)
+                     (let ((child (seed-nav-visited-child point (@ context pane) (@ context place))))
+                       (when child (seed-nav-focus child false))
+                       t))
+                    ((seed-nav-control-p point)
+                     (chain point (click))
+                     t)
+                    (t (seed-nav-edit point false)))))
+
+          (getprop seed-nav-operations "alternate")
+          (lambda ()
+            (seed-announce "Nothing else is available here yet.")
+            t)
+
+          ;; At the bottom of the stack there is nothing to cancel.
+          (getprop seed-nav-operations "cancel")
+          (lambda () false)
+
+          ;; Enter in a field that submits itself submits it (SEED-D35); in a
+          ;; list field's entry, it adds the entry's text.
+          (getprop seed-nav-operations "field-editing:submit")
+          (lambda (context)
+            (let ((target (@ context target)))
+              (cond ((chain target (matches "input[data-seed-submits]"))
+                     (seed-activate target)
+                     t)
+                    ((chain target (matches "[data-seed-list-entry]"))
+                     (let ((add (chain target (closest "[data-seed-field]")
+                                       (query-selector "[data-seed-list-op=\"extend\"]"))))
+                       (when add (seed-edit-list add))
+                       t))
+                    (t false))))
+
+          (getprop seed-nav-operations "field-editing:cancel")
+          (lambda (context)
+            (seed-nav-focus (@ context point) false)
+            t))
+
+    ;; The commands every mode answers, below the stack (SEED-D50): the
+    ;; menu, a placeholder until the menu is built, and leaving every local
+    ;; mode.
+    (defvar seed-menu-pressed false)
+
+    (defun seed-nav-universal (term context)
+      (let ((name (aref term (- (length term) 1))))
+        (cond ((and (= name "exit-mode") (= 1 (length term)))
+               (if (> (length (@ context place modes)) 0)
+                   (progn (setf (@ context place modes) (list))
+                          (seed-nav-focus (@ context point) false)
+                          t)
+                   false))
+              ((= name "menu")
+               (seed-announce "No menu is available yet.")
+               ;; The browser's own menu, which the key also opens, is held back.
+               (setf seed-menu-pressed t)
+               (set-timeout (lambda () (setf seed-menu-pressed false)) 1000)
+               t)
+              (t false))))
+
+    ;; The cell a mode's layout gives a term: its slots, then its name.
+    (defun seed-nav-cell (mode term)
+      (let ((name (aref term (- (length term) 1)))
+            (slots (chain term (slice 0 -1) (sort) (join " "))))
+        (chain mode cells (find (lambda (cell)
+                                  (and (= (@ cell term) name)
+                                       (= slots (chain cell slots (slice) (sort) (join " ")))))))))
+
+    ;; The generic handler: a press goes to the modes of the point's pane,
+    ;; top first; a mode whose layout has a cell for it performs the cell's
+    ;; operation, an opaque mode swallows it, and a transparent one passes
+    ;; it down.  True if Seed acted, so that the press is consumed.
+    (defun seed-nav-press (term target)
+      (let* ((pane (seed-pane target))
+             (node (and pane (chain target (closest "[data-nav]")))))
+        (if (not (and seed-keys node (chain pane (contains node))))
+            false
+            (progn
+              (seed-nav-follow target)
+              (let* ((place (seed-nav-place pane))
+                     (stack (list (seed-mode "form-tree")))
+                     (context (create pane pane place place point node target target))
+                     (result nil) (done false) (index 0))
+                (chain (@ place modes) (for-each (lambda (name)
+                                                   (when (seed-mode name)
+                                                     (chain stack (push (seed-mode name)))))))
+                (setf index (- (length stack) 1))
+                (loop :while (and (not done) (>= index 0))
+                      :do (let* ((mode (aref stack index))
+                                 (cell (seed-nav-cell mode term))
+                                 (operation
+                                   (and cell
+                                        (or (getprop seed-nav-operations
+                                                     (+ (@ mode name) ":" (@ cell operation)))
+                                            (getprop seed-nav-operations (@ cell operation))))))
+                            (cond (cell (setf result (if (and operation
+                                                              (funcall operation context
+                                                                       (@ cell arguments)))
+                                                         t false)
+                                              done t))
+                                  ((@ mode opaque) (setf result false done t)))
+                            (decf index)))
+                (if done result (seed-nav-universal term context)))))))
+
+    ;; Mousetrap binds every combo but those typed into fields, which it
+    ;; ignores, as it ignores the editors (SEED-D39); a press something has
+    ;; already handled, as an editor's own keymap does, is left to it
+    ;; (SEED-D60).
+    (defun seed-nav-bind ()
+      (when (and seed-keys (@ window -mousetrap))
+        (chain seed-keys combos
+               (for-each (lambda (combo)
+                           (chain -mousetrap
+                                  (bind (@ combo combo)
+                                        (lambda (event)
+                                          (if (and (not (@ event default-prevented))
+                                                   (seed-nav-press (@ combo term) (@ event target)))
+                                              false t))
+                                        "keydown")))))))
+
+    ;; In native fields, the client's own listener reads presses as
+    ;; Mousetrap would, and gives them to the same handler, where the edit
+    ;; mode takes its own and swallows the rest (SEED-D59).
+    (defvar seed-key-names
+      (create "ArrowLeft" "left" "ArrowRight" "right" "ArrowUp" "up" "ArrowDown" "down"
+              "Enter" "enter" "Escape" "esc" "Tab" "tab" " " "space" "Backspace" "backspace"
+              "Delete" "del" "Insert" "ins" "Home" "home" "End" "end"
+              "PageUp" "pageup" "PageDown" "pagedown" "+" "plus"))
+
+    (defun seed-nav-term (event)
+      (let* ((key (or (@ event key) ""))
+             (name (or (getprop seed-key-names key)
+                       (and (= 1 (length key)) (chain key (to-lower-case)))
+                       (and (chain (new (-reg-exp "^F[0-9]+$")) (test key))
+                            (chain key (to-lower-case)))))
+             (modifiers (list)))
+        (when (@ event shift-key) (chain modifiers (push "shift")))
+        (when (@ event ctrl-key) (chain modifiers (push "ctrl")))
+        (when (@ event alt-key) (chain modifiers (push "alt")))
+        (when (@ event meta-key) (chain modifiers (push "meta")))
+        (let* ((combo (chain modifiers (concat (list name)) (join "+")))
+               (found (and name seed-keys
+                           (chain seed-keys combos (find (lambda (entry) (= (@ entry combo) combo)))))))
+          (if found (@ found term) nil))))
+
     (chain document
            (add-event-listener
-            "htmx:afterSettle"
+            "keydown"
             (lambda (event)
-              (let* ((marked (chain document (query-selector "[data-seed-focus]")))
-                     (field (and marked
-                                 (or (chain marked (query-selector "[data-seed-list-entry]"))
-                                     marked))))
-                (when (and field (not (= field (@ document active-element))))
-                  (chain field (focus)))))))))
+              (let ((target (@ event target)))
+                (when (and (not (@ event default-prevented)) (@ target matches)
+                           (chain target (matches "input, select, textarea")))
+                  (let ((term (seed-nav-term event)))
+                    (when (and term (seed-nav-press term target))
+                      (chain event (prevent-default)))))))))
+
+    ;; The Menu key, which Mousetrap reads as a modifier, is caught by name.
+    (chain document
+           (add-event-listener
+            "keydown"
+            (lambda (event)
+              (when (and (= "ContextMenu" (@ event key)) (not (@ event default-prevented))
+                         (seed-nav-press (list "menu") (@ event target)))
+                (chain event (prevent-default))))))
+
+    (chain document
+           (add-event-listener
+            "contextmenu"
+            (lambda (event)
+              (when seed-menu-pressed
+                (setf seed-menu-pressed false)
+                (chain event (prevent-default))))))
+
+    ;; The edit mode's bindings for an editor, in its own key names, to be
+    ;; installed at the lowest precedence (SEED-D60).
+    (defvar seed-editor-key-names
+      (create "esc" "Escape" "enter" "Enter" "tab" "Tab" "space" "Space"
+              "left" "ArrowLeft" "right" "ArrowRight" "up" "ArrowUp" "down" "ArrowDown"
+              "backspace" "Backspace" "del" "Delete" "ins" "Insert" "home" "Home" "end" "End"
+              "pageup" "PageUp" "pagedown" "PageDown" "plus" "+"))
+
+    (defvar seed-editor-modifiers
+      (create "shift" "Shift" "ctrl" "Ctrl" "alt" "Alt" "meta" "Meta" "mod" "Mod"))
+
+    (defun seed-editor-keys (element)
+      (let ((mode (seed-mode "field-editing")) (keys (list)))
+        (when mode
+          (chain seed-keys combos
+                 (for-each
+                  (lambda (combo)
+                    (when (seed-nav-cell mode (@ combo term))
+                      (let ((parts (chain combo combo (split "+"))))
+                        (chain keys
+                               (push (create key (chain parts
+                                                        (map (lambda (part index)
+                                                               (if (< index (- (length parts) 1))
+                                                                   (getprop seed-editor-modifiers part)
+                                                                   (or (getprop seed-editor-key-names part)
+                                                                       part))))
+                                                        (join "-"))
+                                             run (lambda ()
+                                                   (seed-nav-press (@ combo term)
+                                                                   (or (@ document active-element)
+                                                                       element))))))))))))
+        keys))
+
+    (chain document
+           (add-event-listener
+            "focusin"
+            (lambda (event)
+              (unless seed-nav-quiet
+                (seed-nav-follow (@ event target))))))
+
+    (chain document
+           (add-event-listener "htmx:afterSettle" (lambda () (seed-nav-settle))))
+
+    (seed-load-keys)
+    (seed-nav-bind)
+    (seed-nav-settle)))
 
 ;; Widget behaviour, written once and registered as Alpine components
 ;; (SEED-D32).  Alpine has started by the time this script runs, so the
@@ -1032,23 +1627,28 @@
     ;; The text editor: loads its text from the branch its parameters name,
     ;; through that branch's text protocol, or from its own data-content, in
     ;; the language its parameters name;
-    ;; reports its value to form gathering; and sends its draft after a
-    ;; pause in typing.  The CodeMirror view is kept out of Alpine's
-    ;; reactive state.
+    ;; reports its value to form gathering; sends its draft after a pause in
+    ;; typing; takes focus for its edit mode, whose bindings it is given at
+    ;; the lowest precedence (SEED-D60).  The CodeMirror view is kept out of
+    ;; Alpine's reactive state.
     (chain -alpine
            (data "seedEditor"
                  (lambda ()
                    (let ((view nil) (initial "") (timer nil))
                      (create
                       editor (create value (lambda ()
-                                             (if view (chain view state doc (to-string)) initial)))
+                                             (if view (chain view state doc (to-string)) initial))
+                                     focus (lambda ()
+                                             (if view (progn (chain view (focus)) t) false)))
                       init (lambda ()
                              (let* ((element (@ this $el))
                                     (params (seed-params element))
                                     (start (lambda (text)
                                              (setf initial (or text "")
-                                                   view (create-codemirror element initial
-                                                                           (@ params language)))
+                                                   view (create-codemirror
+                                                         element initial (@ params language)
+                                                         (create keys (seed-editor-keys element))))
+                                             (seed-nav-widget-ready element)
                                              (when (@ element dataset seed-field)
                                                (chain element
                                                       (add-event-listener

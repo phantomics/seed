@@ -1171,8 +1171,7 @@
   "The attributes by which the client gathers and submits collections, for a
    field or a :submitting node M: the field's name and every collection it
    belongs to; the collection a node submits; a self-submitting field's
-   action; aria-required for a :required field; and the mark of the field
-   the server holds the focus on."
+   action; and aria-required for a :required field."
   (let ((field-p (mfn-collections m)))
     (append
      (when field-p
@@ -1184,9 +1183,7 @@
      (when (and field-p (mfn-submits m))
        (list :data-action (string-downcase (string (getf (mfn-submits m) :action)))))
      (when (and field-p (member :required (mfn-by m)))
-       (list :aria-required "true"))
-     (when (and field-p (equal (reported-focus) (lisp->camel-case (mfn-name m))))
-       (list :data-seed-focus "true")))))
+       (list :aria-required "true")))))
 
 (defun field-error-id (m)
   (format nil "seed-error-~a" (lisp->camel-case (mfn-name m))))
@@ -1820,9 +1817,10 @@
   (and (stringp value) (<= (length value) limit)))
 
 (defun envelope-place (envelope)
-  "The place ENVELOPE reports, as four values: its focus, its visited map
-   as an alist, whether it reports one, and its local modes, a list, NIL
-   when it reports none.  Reject a place that is malformed or too large."
+  "The place ENVELOPE reports, as five values: its focus, its visited map
+   as an alist, whether it reports one, its local modes, a list, and
+   whether it reports them, an empty list clearing them.  Reject a place
+   that is malformed or too large."
   (let ((focus (json-value (gethash "focus" envelope)))
         (visited (gethash "visited" envelope))
         (modes (gethash "modes" envelope)))
@@ -1845,7 +1843,8 @@
     (values focus
             (and visited (json-alist visited))
             (and visited t)
-            (and modes (coerce modes 'list)))))
+            (and modes (coerce modes 'list))
+            (and modes t))))
 
 (defun receive-envelope (envelope state view-fn)
   "Store the drafts and focus ENVELOPE reports, and apply its edit of a list
@@ -1869,12 +1868,12 @@
          (drafts (if (hash-table-p list-edit)
                      (apply-list-edit drafts fields list-edit)
                      drafts)))
-    (multiple-value-bind (focus visited visited-p modes) (envelope-place envelope)
+    (multiple-value-bind (focus visited visited-p modes modes-p) (envelope-place envelope)
       (setf (getf seed.generate:*reported-state* :drafts) drafts
             (getf seed.generate:*reported-state* :focus) focus)
       (when visited-p
         (setf (getf seed.generate:*reported-state* :visited) visited))
-      (when modes
+      (when modes-p
         (setf (getf seed.generate:*reported-state* :modes) modes)))
     (save-reported-state)
     (if (null action)

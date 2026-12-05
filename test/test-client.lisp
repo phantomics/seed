@@ -44,6 +44,16 @@ expression, (portal.demo1::portal-browser-faculties :index)"
     (is (equal '("form-tree" "field-editing")
                (map 'list (lambda (m) (gethash "name" m)) (gethash "modes" manifest))))))
 
+(def-test page-keeps-places-on-main ()
+  "The page's #main carries the Alpine data in which the client keeps each
+   pane's place, which a refresh, replacing #main's contents, does not lose
+   (SEED-D71)."
+  (let* ((page (build-page))
+         (data (search "x-data=" page :start2 (search "id=main" page)))
+         (end (search ">" page :start2 data)))
+    (is (search "nav :" page :start2 data :end2 end))
+    (is (search "places :" page :start2 data :end2 end))))
+
 (def-test keys-rendered-for-mousetrap ()
   "The manifest's combos are Mousetrap's key strings, each with the term
    and slots it gives: the vocabulary's controls alone, and with the

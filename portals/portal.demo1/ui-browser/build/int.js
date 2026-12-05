@@ -91,21 +91,24 @@ function seedTakeDrafts(context, except) {
     __PS_MV_REG = [];
     return drafts;
 };
-function seedFocus() {
-    var field = document.activeElement && document.activeElement.closest('[data-seed-field]');
-    return field ? field.dataset.seedField : null;
-};
 function seedMakeEnvelope(context, action, args, target, collection, fields) {
+    var envelope = { action : action || null,
+                     args : args || {  },
+                     target : target || null,
+                     collection : collection || null,
+                     fields : fields || {  },
+                     drafts : seedTakeDrafts(context, fields),
+                     focus : null,
+                     state : {  }
+                   };
+    var place = seedNavKeptPlace(seedPath(context));
+    if (place) {
+        envelope.focus = place.focus || null;
+        envelope.visited = seedNavReportedVisited(place, context);
+        envelope.modes = place.modes.slice();
+    };
     __PS_MV_REG = [];
-    return { action : action || null,
-             args : args || {  },
-             target : target || null,
-             collection : collection || null,
-             fields : fields || {  },
-             drafts : seedTakeDrafts(context, fields),
-             focus : seedFocus(),
-             state : {  }
-           };
+    return envelope;
 };
 function seedEnvelope(control, context) {
     var args1 = control.dataset.args;
@@ -200,30 +203,634 @@ document.addEventListener('click', function (event) {
         };
     };
 });
-document.addEventListener('keydown', function (event) {
-    if ('Enter' === event.key && event.target.matches) {
-        if (event.target.matches('input[data-seed-submits]')) {
-            event.preventDefault();
-            __PS_MV_REG = [];
-            return seedActivate(event.target);
-        } else if (event.target.matches('[data-seed-list-entry]')) {
-            event.preventDefault();
-            var add = event.target.closest('[data-seed-field]').querySelector('[data-seed-list-op=\"extend\"]');
-            __PS_MV_REG = [];
-            return add ? seedEditList(add) : null;
-        };
-    };
-});
 document.addEventListener('change', function (event) {
     var field = event.target.closest && !event.target.matches('[data-seed-list-entry]') && event.target.closest('[data-seed-field]');
     __PS_MV_REG = [];
     return field ? seedSendDraft(field) : null;
 });
-document.addEventListener('htmx:afterSettle', function (event) {
-    var marked = document.querySelector('[data-seed-focus]');
-    var field = marked && (marked.querySelector('[data-seed-list-entry]') || marked);
-    return field && field !== document.activeElement ? field.focus() : null;
+if ('undefined' === typeof seedKeys) {
+    var seedKeys = null;
+};
+function seedLoadKeys() {
+    var main = document.getElementById('main');
+    var text = main && main.dataset.seedKeys;
+    return seedKeys = text ? JSON.parse(text) : null;
+};
+function seedMode(name) {
+    return seedKeys && seedKeys.modes.find(function (mode) {
+        return mode.name === name;
+    });
+};
+function seedNavState() {
+    var main = document.getElementById('main');
+    var data = main && main['_x_dataStack'] && Alpine.$data(main);
+    if (data && data.nav) {
+        return data.nav;
+    } else {
+        if (!window.seedNav) {
+            window.seedNav = { places : {  }, active : null };
+        };
+        return window.seedNav;
+    };
+};
+function seedNavKeptPlace(path) {
+    __PS_MV_REG = [];
+    return seedNavState().places[path] || null;
+};
+function seedNavPlace(pane) {
+    var path = seedPanePath(pane);
+    if (!seedNavKeptPlace(path)) {
+        seedNavState().places[path] = { focus : null,
+                                     visited : {  },
+                                     modes : []
+                                   };
+    };
+    __PS_MV_REG = [];
+    return seedNavKeptPlace(path);
+};
+function seedPane(element) {
+    __PS_MV_REG = [];
+    return element && element.closest ? seedViewRoot(element) : null;
+};
+function seedPanePath(pane) {
+    __PS_MV_REG = [];
+    return seedPath({ system : pane.dataset.seedSystem, branch : pane.dataset.seedBranch });
+};
+function seedNavGroupP(element) {
+    return 'group' === element.dataset.nav;
+};
+function seedNavParent(element, pane) {
+    var parent = element.parentElement && element.parentElement.closest('[data-nav]');
+    return parent && pane.contains(parent) ? parent : null;
+};
+function seedNavRow(pane) {
+    var marked = Array.from(pane.querySelectorAll('[data-nav]'));
+    if (pane.matches('[data-nav]')) {
+        marked.unshift(pane);
+    };
+    return marked.filter(function (element) {
+        __PS_MV_REG = [];
+        return !seedNavParent(element, pane);
+    });
+};
+function seedNavChildren(group, pane) {
+    return Array.from(group.querySelectorAll('[data-nav]')).filter(function (element) {
+        __PS_MV_REG = [];
+        return group === seedNavParent(element, pane);
+    });
+};
+function seedNavPath(element, pane) {
+    var keys = [];
+    var node = element;
+    var parent = null;
+    while (parent = seedNavParent(node, pane)) {
+        keys.unshift(node.dataset.navKey);
+        node = parent;
+    };
+    keys.unshift('@' + seedNavRow(pane).indexOf(node));
+    __PS_MV_REG = [];
+    return keys.join('/');
+};
+function seedNavResolve(path, pane) {
+    var keys = (path || '').split('/');
+    var head = keys[0];
+    var node = '@' === head.charAt(0) && seedNavRow(pane)[parseInt(head.slice(1), 10)];
+    var exact = node ? true : false;
+    if (node) {
+        var _js2 = keys.length;
+        for (var i = 1; i < _js2; i += 1) {
+            if (exact) {
+                var child3 = seedNavChildren(node, pane).find(function (child) {
+                    return child.dataset.navKey === keys[i];
+                });
+                if (child3) {
+                    node = child3;
+                } else {
+                    exact = false;
+                };
+            };
+        };
+    };
+    __PS_MV_REG = [];
+    return { node : node || null, exact : exact };
+};
+function seedNavVisitedChild(group, pane, place) {
+    var children = seedNavChildren(group, pane);
+    var key = place.visited[seedNavPath(group, pane)];
+    __PS_MV_REG = [];
+    return key && children.find(function (child) {
+        return child.dataset.navKey === key;
+    }) || children[0] || null;
+};
+function seedNavDescend(node, pane, place, depth) {
+    var child = null;
+    var level = 0;
+    while (seedNavGroupP(node) && ('undefined' === typeof(depth) || level < depth) && (child = seedNavVisitedChild(node, pane, place))) {
+        node = child;
+        ++level;
+    };
+    __PS_MV_REG = [];
+    return node;
+};
+function seedNavSideways(node, pane, place, step) {
+    var current = node;
+    var parent = null;
+    var depth = 0;
+    var found = null;
+    while (!found && (parent = seedNavParent(current, pane))) {
+        var siblings = seedNavChildren(parent, pane);
+        var index = step + siblings.indexOf(current);
+        ++depth;
+        if (index >= 0 && index < siblings.length) {
+            found = seedNavDescend(siblings[index], pane, place, depth - 1);
+        } else {
+            current = parent;
+        };
+    };
+    __PS_MV_REG = [];
+    return found;
+};
+function seedNavStep(node, pane, place, direction) {
+    if (direction === 'up') {
+        __PS_MV_REG = [];
+        return seedNavParent(node, pane);
+    } else if (direction === 'down') {
+        __PS_MV_REG = [];
+        return seedNavGroupP(node) && seedNavVisitedChild(node, pane, place);
+    } else {
+        __PS_MV_REG = [];
+        return seedNavSideways(node, pane, place, direction === 'right' ? 1 : -1);
+    };
+};
+function seedNavRecord(pane, place, node) {
+    place.focus = seedNavPath(node, pane);
+    var parent = null;
+    while (parent = seedNavParent(node, pane)) {
+        place.visited[seedNavPath(parent, pane)] = node.dataset.navKey;
+        node = parent;
+    };
+};
+if ('undefined' === typeof seedNavQuiet) {
+    var seedNavQuiet = false;
+};
+function seedNavFocus(element, quiet) {
+    seedNavQuiet = quiet;
+    element.focus();
+    return seedNavQuiet = false;
+};
+function seedNavControlP(stop) {
+    return stop.matches('button, a, [data-action], [data-seed-list-op]');
+};
+function seedNavFieldInput(stop) {
+    __PS_MV_REG = [];
+    return seedNavControlP(stop) ? null : stop.querySelector('input:not([type=hidden]), select, textarea');
+};
+function seedNavWidget(stop) {
+    var data = stop['_x_dataStack'] && Alpine.$data(stop);
+    return data && data.editor && data.editor.focus ? data.editor : null;
+};
+function seedNavEdit(stop, quiet) {
+    var input = seedNavFieldInput(stop);
+    var widget = seedNavWidget(stop);
+    if (widget) {
+        seedNavQuiet = quiet;
+        var focused = widget.focus();
+        seedNavQuiet = false;
+        __PS_MV_REG = [];
+        return focused;
+    } else if (input) {
+        seedNavFocus(input, quiet);
+        __PS_MV_REG = [];
+        return true;
+    } else {
+        __PS_MV_REG = [];
+        return false;
+    };
+};
+function seedNavEditingP(element) {
+    return element && element.matches && (element.matches('input, select, textarea') || element.closest('.cm-editor') || element.isContentEditable) ? true : false;
+};
+if ('undefined' === typeof seedNavStandIns) {
+    var seedNavStandIns = {  };
+};
+function seedNavFollow(target) {
+    var state = seedNavState();
+    var pane = seedPane(target);
+    var node = pane && target.closest('[data-nav]');
+    if (node && pane.contains(node)) {
+        var place = seedNavPlace(pane);
+        var path = seedPanePath(pane);
+        seedNavRecord(pane, place, node);
+        place.modes = place.modes.filter(function (mode) {
+            return mode !== 'field-editing';
+        });
+        if ('stop' === node.dataset.nav && seedNavEditingP(target)) {
+            place.modes.push('field-editing');
+        };
+        delete seedNavStandIns[path];
+        state.active = path;
+        __PS_MV_REG = [];
+        return seedNavMark(pane);
+    } else {
+        var place3 = state.active && seedNavKeptPlace(state.active);
+        __PS_MV_REG = [];
+        return place3 && place3.modes.includes('field-editing') ? (place3.modes = place3.modes.filter(function (mode) {
+            return mode !== 'field-editing';
+        })) : null;
+    };
+};
+function seedNavMark(pane) {
+    var state = seedNavState();
+    var path = seedPanePath(pane);
+    var place = seedNavKeptPlace(path);
+    var resolved = place && place.focus && seedNavResolve(place.focus, pane);
+    var point = resolved && resolved.exact && resolved.node;
+    pane.querySelectorAll('.seed-point, .seed-point-group').forEach(function (element) {
+        return element.classList.remove('seed-point', 'seed-point-group');
+    });
+    pane.querySelectorAll('[data-nav], [data-nav=stop] input, [data-nav=stop] select,' + ' [data-nav=stop] textarea, [data-nav=stop] .cm-content').forEach(function (element) {
+        return element.setAttribute('tabindex', '-1');
+    });
+    if (pane.matches('[data-nav]')) {
+        pane.setAttribute('tabindex', '-1');
+    };
+    seedNavRow(pane).forEach(function (member) {
+        __PS_MV_REG = [];
+        return (point && member.contains(point) ? point : seedNavDescend(member, pane, place || { visited : {  } })).setAttribute('tabindex', '0');
+    });
+    if (point && path === state.active) {
+        point.classList.add('seed-point');
+        var group = seedNavParent(point, pane);
+        __PS_MV_REG = [];
+        return group ? group.classList.add('seed-point-group') : null;
+    };
+};
+function seedNavRestore(pane) {
+    var path = seedPanePath(pane);
+    var place = seedNavPlace(pane);
+    var resolved = seedNavResolve(place.focus || '@0', pane);
+    var node4 = resolved.node;
+    var editing = place.modes.includes('field-editing');
+    seedNavState().active = path;
+    if (node4) {
+        if (!resolved.exact) {
+            var standIn = seedNavDescend(seedNavRow(pane).find(function (member) {
+                return member.contains(node4);
+            }), pane, { visited : {  } });
+            seedNavFocus(standIn, true);
+            seedNavStandIns[path] = standIn;
+        } else if (editing && 'stop' === node4.dataset.nav && seedNavEdit(node4, false)) {
+            delete seedNavStandIns[path];
+        } else if (editing && 'stop' === node4.dataset.nav && !seedNavControlP(node4) && !seedNavFieldInput(node4)) {
+            seedNavFocus(node4, true);
+            seedNavStandIns[path] = node4;
+        } else {
+            delete seedNavStandIns[path];
+            seedNavFocus(node4, false);
+        };
+    };
+    __PS_MV_REG = [];
+    return seedNavMark(pane);
+};
+function seedNavFocusLostP() {
+    var active = document.activeElement;
+    return !active || active === document.body || !document.body.contains(active);
+};
+function seedNavSettle() {
+    var state = seedNavState();
+    var panes = [];
+    document.querySelectorAll('[data-nav]').forEach(function (element) {
+        var pane = seedPane(element);
+        __PS_MV_REG = [];
+        return pane && !panes.includes(pane) ? panes.push(pane) : null;
+    });
+    panes.forEach(function (pane) {
+        var path = seedPanePath(pane);
+        var carrier = pane.matches('[data-seed-place]') ? pane : pane.querySelector('[data-seed-place]');
+        if (carrier && !seedNavKeptPlace(path)) {
+            var carried = JSON.parse(carrier.dataset.seedPlace);
+            state.places[path] = { focus : carried.focus || null,
+                                visited : carried.visited || {  },
+                                modes : carried.modes || []
+                              };
+            if (!state.active) {
+                state.active = path;
+            };
+        };
+        seedNavMark(pane);
+        __PS_MV_REG = [];
+        return path === state.active && (seedNavFocusLostP() || document.activeElement === seedNavStandIns[path]) ? seedNavRestore(pane) : null;
+    });
+    __PS_MV_REG = [];
+    return null;
+};
+function seedNavWidgetReady(element) {
+    var pane = seedPane(element);
+    if (pane) {
+        seedNavMark(pane);
+        __PS_MV_REG = [];
+        return element === seedNavStandIns[seedPanePath(pane)] && element === document.activeElement ? seedNavRestore(pane) : null;
+    };
+};
+function seedNavReportedVisited(place, context) {
+    var element = document.querySelector('[data-seed-system=\"' + context.system + '\"]' + '[data-seed-branch=\"' + context.branch + '\"]');
+    var pane = element && seedViewRoot(element);
+    var visited = {  };
+    Object.keys(place.visited).forEach(function (path) {
+        __PS_MV_REG = [];
+        return !pane || seedNavResolve(path, pane).exact ? (visited[path] = place.visited[path]) : null;
+    });
+    __PS_MV_REG = [];
+    return visited;
+};
+function seedAnnounce(text) {
+    var region = document.getElementById('seed-announce');
+    if (!region) {
+        region = document.createElement('div');
+        region.setAttribute('id', 'seed-announce');
+        region.setAttribute('role', 'status');
+        region.setAttribute('aria-live', 'polite');
+        region.classList.add('is-sr-only');
+        document.body.appendChild(region);
+    };
+    return region.textContent = region.textContent === text ? text + String.fromCharCode(160) : text;
+};
+if ('undefined' === typeof seedNavOperations) {
+    var seedNavOperations = {  };
+};
+seedNavOperations['move'] = function (context, args) {
+    var target = seedNavStep(context.point, context.pane, context.place, args[0]);
+    if (target) {
+        seedNavFocus(target, false);
+    };
+    __PS_MV_REG = [];
+    return true;
+};
+seedNavOperations['bank'] = function (context, args) {
+    var pane5 = context.pane;
+    var row = seedNavRow(pane5);
+    var count = row.length;
+    var index = row.findIndex(function (member) {
+        return member.contains(context.point);
+    });
+    if (count > 1) {
+        seedNavFocus(seedNavDescend(row[((index + count + (args[0] === 'next' ? 1 : -1)) % count + count) % count], pane5, context.place), false);
+    };
+    __PS_MV_REG = [];
+    return true;
+};
+seedNavOperations['engage'] = function (context) {
+    var point6 = context.point;
+    if (seedNavGroupP(point6)) {
+        var child = seedNavVisitedChild(point6, context.pane, context.place);
+        if (child) {
+            seedNavFocus(child, false);
+        };
+        __PS_MV_REG = [];
+        return true;
+    } else if (seedNavControlP(point6)) {
+        point6.click();
+        __PS_MV_REG = [];
+        return true;
+    } else {
+        __PS_MV_REG = [];
+        return seedNavEdit(point6, false);
+    };
+};
+seedNavOperations['alternate'] = function () {
+    seedAnnounce('Nothing else is available here yet.');
+    __PS_MV_REG = [];
+    return true;
+};
+seedNavOperations['cancel'] = function () {
+    return false;
+};
+seedNavOperations['field-editing:submit'] = function (context) {
+    var target7 = context.target;
+    if (target7.matches('input[data-seed-submits]')) {
+        seedActivate(target7);
+        __PS_MV_REG = [];
+        return true;
+    } else if (target7.matches('[data-seed-list-entry]')) {
+        var add = target7.closest('[data-seed-field]').querySelector('[data-seed-list-op=\"extend\"]');
+        if (add) {
+            seedEditList(add);
+        };
+        __PS_MV_REG = [];
+        return true;
+    } else {
+        __PS_MV_REG = [];
+        return false;
+    };
+};
+seedNavOperations['field-editing:cancel'] = function (context) {
+    seedNavFocus(context.point, false);
+    __PS_MV_REG = [];
+    return true;
+};
+if ('undefined' === typeof seedMenuPressed) {
+    var seedMenuPressed = false;
+};
+function seedNavUniversal(term, context) {
+    var name = term[term.length - 1];
+    if (name === 'exit-mode' && 1 === term.length) {
+        if (context.place.modes.length > 0) {
+            context.place.modes = [];
+            seedNavFocus(context.point, false);
+            __PS_MV_REG = [];
+            return true;
+        } else {
+            __PS_MV_REG = [];
+            return false;
+        };
+    } else if (name === 'menu') {
+        seedAnnounce('No menu is available yet.');
+        seedMenuPressed = true;
+        setTimeout(function () {
+            return seedMenuPressed = false;
+        }, 1000);
+        __PS_MV_REG = [];
+        return true;
+    } else {
+        __PS_MV_REG = [];
+        return false;
+    };
+};
+function seedNavCell(mode, term) {
+    var name = term[term.length - 1];
+    var slots = term.slice(0, -1).sort().join(' ');
+    return mode.cells.find(function (cell) {
+        return cell.term === name && slots === cell.slots.slice().sort().join(' ');
+    });
+};
+function seedNavPress(term, target) {
+    var pane = seedPane(target);
+    var node = pane && target.closest('[data-nav]');
+    if (!(seedKeys && node && pane.contains(node))) {
+        __PS_MV_REG = [];
+        return false;
+    } else {
+        seedNavFollow(target);
+        var place = seedNavPlace(pane);
+        var stack = [seedMode('form-tree')];
+        var context = { pane : pane,
+                        place : place,
+                        point : node,
+                        target : target
+                      };
+        var result = null;
+        var done = false;
+        var index = 0;
+        place.modes.forEach(function (name) {
+            __PS_MV_REG = [];
+            return seedMode(name) ? stack.push(seedMode(name)) : null;
+        });
+        index = stack.length - 1;
+        while (!done && index >= 0) {
+            var mode = stack[index];
+            var cell = seedNavCell(mode, term);
+            var operation8 = cell && (seedNavOperations[mode.name + ':' + cell.operation] || seedNavOperations[cell.operation]);
+            if (cell) {
+                result = operation8 && operation8(context, cell.arguments) ? true : false;
+                done = true;
+            } else if (mode.opaque) {
+                result = false;
+                done = true;
+            };
+            --index;
+        };
+        __PS_MV_REG = [];
+        return done ? result : seedNavUniversal(term, context);
+    };
+};
+function seedNavBind() {
+    if (seedKeys && window.Mousetrap) {
+        return seedKeys.combos.forEach(function (combo) {
+            return Mousetrap.bind(combo.combo, function (event) {
+                __PS_MV_REG = [];
+                return !event.defaultPrevented && seedNavPress(combo.term, event.target) ? false : true;
+            }, 'keydown');
+        });
+    };
+};
+if ('undefined' === typeof seedKeyNames) {
+    var seedKeyNames = { 'ArrowLeft' : 'left',
+                         'ArrowRight' : 'right',
+                         'ArrowUp' : 'up',
+                         'ArrowDown' : 'down',
+                         'Enter' : 'enter',
+                         'Escape' : 'esc',
+                         'Tab' : 'tab',
+                         ' ' : 'space',
+                         'Backspace' : 'backspace',
+                         'Delete' : 'del',
+                         'Insert' : 'ins',
+                         'Home' : 'home',
+                         'End' : 'end',
+                         'PageUp' : 'pageup',
+                         'PageDown' : 'pagedown',
+                         '+' : 'plus'
+                       };
+};
+function seedNavTerm(event) {
+    var key8 = event.key || '';
+    var name = seedKeyNames[key8] || 1 === key8.length && key8.toLowerCase() || (new RegExp('^F[0-9]+$')).test(key8) && key8.toLowerCase();
+    var modifiers = [];
+    if (event.shiftKey) {
+        modifiers.push('shift');
+    };
+    if (event.ctrlKey) {
+        modifiers.push('ctrl');
+    };
+    if (event.altKey) {
+        modifiers.push('alt');
+    };
+    if (event.metaKey) {
+        modifiers.push('meta');
+    };
+    var combo = modifiers.concat([name]).join('+');
+    var found = name && seedKeys && seedKeys.combos.find(function (entry) {
+        return entry.combo === combo;
+    });
+    __PS_MV_REG = [];
+    return found ? found.term : null;
+};
+document.addEventListener('keydown', function (event) {
+    var target9 = event.target;
+    if (!event.defaultPrevented && target9.matches && target9.matches('input, select, textarea')) {
+        var term = seedNavTerm(event);
+        __PS_MV_REG = [];
+        return term && seedNavPress(term, target9) ? event.preventDefault() : null;
+    };
 });
+document.addEventListener('keydown', function (event) {
+    __PS_MV_REG = [];
+    return 'ContextMenu' === event.key && !event.defaultPrevented && seedNavPress(['menu'], event.target) ? event.preventDefault() : null;
+});
+document.addEventListener('contextmenu', function (event) {
+    if (seedMenuPressed) {
+        seedMenuPressed = false;
+        return event.preventDefault();
+    };
+});
+if ('undefined' === typeof seedEditorKeyNames) {
+    var seedEditorKeyNames = { 'esc' : 'Escape',
+                               'enter' : 'Enter',
+                               'tab' : 'Tab',
+                               'space' : 'Space',
+                               'left' : 'ArrowLeft',
+                               'right' : 'ArrowRight',
+                               'up' : 'ArrowUp',
+                               'down' : 'ArrowDown',
+                               'backspace' : 'Backspace',
+                               'del' : 'Delete',
+                               'ins' : 'Insert',
+                               'home' : 'Home',
+                               'end' : 'End',
+                               'pageup' : 'PageUp',
+                               'pagedown' : 'PageDown',
+                               'plus' : '+'
+                             };
+};
+if ('undefined' === typeof seedEditorModifiers) {
+    var seedEditorModifiers = { 'shift' : 'Shift',
+                                'ctrl' : 'Ctrl',
+                                'alt' : 'Alt',
+                                'meta' : 'Meta',
+                                'mod' : 'Mod'
+                              };
+};
+function seedEditorKeys(element) {
+    var mode = seedMode('field-editing');
+    var keys = [];
+    if (mode) {
+        seedKeys.combos.forEach(function (combo) {
+            if (seedNavCell(mode, combo.term)) {
+                var parts = combo.combo.split('+');
+                __PS_MV_REG = [];
+                return keys.push({ key : parts.map(function (part, index) {
+                    return index < parts.length - 1 ? seedEditorModifiers[part] : seedEditorKeyNames[part] || part;
+                }).join('-'), run : function () {
+                    __PS_MV_REG = [];
+                    return seedNavPress(combo.term, document.activeElement || element);
+                } });
+            };
+        });
+    };
+    __PS_MV_REG = [];
+    return keys;
+};
+document.addEventListener('focusin', function (event) {
+    __PS_MV_REG = [];
+    return !seedNavQuiet ? seedNavFollow(event.target) : null;
+});
+document.addEventListener('htmx:afterSettle', function () {
+    __PS_MV_REG = [];
+    return seedNavSettle();
+});
+seedLoadKeys();
+seedNavBind();
+seedNavSettle();
 function seedParams(element) {
     var text = element.dataset.seedParams;
     return text ? JSON.parse(text) : {  };
@@ -237,12 +844,20 @@ Alpine.data('seedEditor', function () {
     var timer = null;
     return { editor : { value : function () {
         return view ? view.state.doc.toString() : initial;
+    }, focus : function () {
+        if (view) {
+            view.focus();
+            return true;
+        } else {
+            return false;
+        };
     } }, init : function () {
         var element = this.$el;
         var params = seedParams(element);
         var start = function (text) {
             initial = text || '';
-            view = createCodemirror(element, initial, params.language);
+            view = createCodemirror(element, initial, params.language, { keys : seedEditorKeys(element) });
+            seedNavWidgetReady(element);
             __PS_MV_REG = [];
             return element.dataset.seedField ? element.addEventListener('keyup', function () {
                 clearTimeout(timer);
@@ -302,10 +917,10 @@ function initializeDraggable(element, mode, inSeries) {
         };
     });
     if (handleContainer) {
-        var _js2 = handleContainer.childNodes;
-        var _js4 = _js2.length;
-        for (var _js3 = 0; _js3 < _js4; _js3 += 1) {
-            var n = _js2[_js3];
+        var _js10 = handleContainer.childNodes;
+        var _js12 = _js10.length;
+        for (var _js11 = 0; _js11 < _js12; _js11 += 1) {
+            var n = _js10[_js11];
             if (n.className === 'control drag-handle') {
                 handle = n;
                 break;
@@ -411,10 +1026,10 @@ function submitForms(formList) {
 };
 function ejoin(base, event) {
     if (!('undefined' === typeof(event) || 'undefined' === typeof(event.detail))) {
-        var _js5 = Object.keys(event.detail);
-        var _js7 = _js5.length;
-        for (var _js6 = 0; _js6 < _js7; _js6 += 1) {
-            var k = _js5[_js6];
+        var _js13 = Object.keys(event.detail);
+        var _js15 = _js13.length;
+        for (var _js14 = 0; _js14 < _js15; _js14 += 1) {
+            var k = _js13[_js14];
             if (!(k === 'elt' || 'undefined' === typeof(event.detail[k]))) {
                 base[k] = event.detail[k];
             };
@@ -433,29 +1048,29 @@ var drawLine = function (ctx, ent, chart, points) {
         ctx.lineWidth = 1.25 * ctx.lineWidth;
     };
     ctx.beginPath();
-    var points8 = points ? points : derivePoints(ent, chart);
+    var points16 = points ? points : derivePoints(ent, chart);
     var circleRadius = 5;
-    ctx.moveTo(points8[0][0], points8[0][1]);
-    ctx.lineTo(points8[1][0], points8[1][1]);
+    ctx.moveTo(points16[0][0], points16[0][1]);
+    ctx.lineTo(points16[1][0], points16[1][1]);
     ctx.closePath();
     ctx.stroke();
     if (ent.inFlux && 'false' !== ent.inFlux) {
-        var diffs = [[points8[0][0] - points8[1][0], points8[0][1] - points8[1][1]], [points8[1][0] - points8[0][0], points8[1][1] - points8[0][1]]];
+        var diffs = [[points16[0][0] - points16[1][0], points16[0][1] - points16[1][1]], [points16[1][0] - points16[0][0], points16[1][1] - points16[0][1]]];
         var ri = [Math.sign(diffs[0][1]) * Math.acos(diffs[0][0] / Math.sqrt(Math.pow(diffs[0][0], 2) + Math.pow(diffs[0][1], 2))), Math.sign(diffs[1][1]) * Math.acos(diffs[1][0] / Math.sqrt(Math.pow(diffs[1][0], 2) + Math.pow(diffs[1][1], 2)))];
         ctx.strokeStyle = 'black';
         ctx.fillStyle = 'black';
         ctx.lineWidth = 0.5;
         ctx.beginPath();
-        ctx.arc(points8[0][0], points8[0][1], 1, 0, Math.PI * 2, true);
+        ctx.arc(points16[0][0], points16[0][1], 1, 0, Math.PI * 2, true);
         ctx.fill();
         ctx.beginPath();
-        ctx.arc(points8[1][0], points8[1][1], 1, 0, Math.PI * 2, true);
+        ctx.arc(points16[1][0], points16[1][1], 1, 0, Math.PI * 2, true);
         ctx.fill();
         ctx.beginPath();
-        ctx.arc(points8[0][0], points8[0][1], circleRadius, -Math.PI + (ri[0] - Math.PI * 0.2), -Math.PI + (ri[0] + Math.PI * 0.2), true);
+        ctx.arc(points16[0][0], points16[0][1], circleRadius, -Math.PI + (ri[0] - Math.PI * 0.2), -Math.PI + (ri[0] + Math.PI * 0.2), true);
         ctx.stroke();
         ctx.beginPath();
-        ctx.arc(points8[1][0], points8[1][1], circleRadius, -Math.PI + (ri[1] - Math.PI * 0.2), -Math.PI + (ri[1] + Math.PI * 0.2), true);
+        ctx.arc(points16[1][0], points16[1][1], circleRadius, -Math.PI + (ri[1] - Math.PI * 0.2), -Math.PI + (ri[1] + Math.PI * 0.2), true);
         ctx.stroke();
     };
     ctx.strokeStyle = 'black';
@@ -482,10 +1097,10 @@ if ('undefined' === typeof drawMethods) {
         ctx.lineWidth = 1;
         var xOrigin = points[0][0] < points[1][0] ? points[0][0] : points[1][0];
         var xInterval = points[0][0] - points[1][0];
-        var _js9 = ent.ratios[0];
-        var _js11 = _js9.length;
-        for (var _js10 = 0; _js10 < _js11; _js10 += 1) {
-            var ratio = _js9[_js10];
+        var _js17 = ent.ratios[0];
+        var _js19 = _js17.length;
+        for (var _js18 = 0; _js18 < _js19; _js18 += 1) {
+            var ratio = _js17[_js18];
             var xLevel = points[0][0] < points[1][0] ? xOrigin - ratio * xInterval : xOrigin + ratio * xInterval;
             ctx.beginPath();
             ctx.moveTo(xLevel, 0);
@@ -505,10 +1120,10 @@ if ('undefined' === typeof drawMethods) {
         var xOrigin = points[0][0] < points[1][0] ? points[0][0] : points[1][0];
         var yOrigin = points[0][1] < points[1][1] ? points[0][1] : points[1][1];
         var yInterval = points[0][1] - points[1][1];
-        var _js12 = ent.ratios[1];
-        var _js14 = _js12.length;
-        for (var _js13 = 0; _js13 < _js14; _js13 += 1) {
-            var ratio = _js12[_js13];
+        var _js20 = ent.ratios[1];
+        var _js22 = _js20.length;
+        for (var _js21 = 0; _js21 < _js22; _js21 += 1) {
+            var ratio = _js20[_js21];
             var yLevel = points[0][1] < points[1][1] ? yOrigin - ratio * yInterval : yOrigin + ratio * yInterval;
             ctx.beginPath();
             ctx.moveTo(xOrigin, yLevel);
@@ -548,9 +1163,9 @@ function interactorMousewheel(mode) {
         } else {
             var timeRange = chart.xAxisRange();
             var timeInterval = timeRange[1] - timeRange[0];
-            var zoomInterval15 = 0.05 * timeInterval;
-            var wheelDelta16 = 0 < event.deltaY ? 1 : -1;
-            return chart.updateOptions({ dateWindow : [1 === wheelDelta16 ? timeRange[0] - zoomInterval15 : timeRange[0] + zoomInterval15, timeRange[1]], valueRange : chart.yAxisRange() });
+            var zoomInterval23 = 0.05 * timeInterval;
+            var wheelDelta24 = 0 < event.deltaY ? 1 : -1;
+            return chart.updateOptions({ dateWindow : [1 === wheelDelta24 ? timeRange[0] - zoomInterval23 : timeRange[0] + zoomInterval23, timeRange[1]], valueRange : chart.yAxisRange() });
         };
     };
 };
@@ -563,8 +1178,8 @@ function interactorMousedown(mode) {
         switch (mode.interaction) {
         case 'select':
             var entityClicked = false;
-            var _js17 = entitiesCount - 1;
-            for (var entix = 0; entix <= _js17; entix += 1) {
+            var _js25 = entitiesCount - 1;
+            for (var entix = 0; entix <= _js25; entix += 1) {
                 self.drawMethods.line.intersect(mode.entities[entix], mode.chart, domCoords, function (ent) {
                     entityClicked = true;
                     ent.layerPoints = [g.toDomCoords(ent.points[0][0], ent.points[0][1]), g.toDomCoords(ent.points[1][0], ent.points[1][1])];
@@ -590,10 +1205,10 @@ function interactorMousedown(mode) {
             };
             if (!entityClicked) {
                 mode.entitiesInFlux = [];
-                var _js18 = mode.entities;
-                var _js20 = _js18.length;
-                for (var _js19 = 0; _js19 < _js20; _js19 += 1) {
-                    var ent = _js18[_js19];
+                var _js26 = mode.entities;
+                var _js28 = _js26.length;
+                for (var _js27 = 0; _js27 < _js28; _js27 += 1) {
+                    var ent = _js26[_js27];
                     ent.inFlux = false;
                 };
             };
@@ -635,10 +1250,10 @@ function interactorMouseup(mode) {
                 window.Dygraph.endPan(event, chart, context);
                 return chart.drawGraph_();
             } else {
-                var _js21 = mode.entities;
-                var _js23 = _js21.length;
-                for (var _js22 = 0; _js22 < _js23; _js22 += 1) {
-                    var ent = _js21[_js22];
+                var _js29 = mode.entities;
+                var _js31 = _js29.length;
+                for (var _js30 = 0; _js30 < _js31; _js30 += 1) {
+                    var ent = _js29[_js30];
                     if (ent.inFlux && 'false' !== ent.inFlux) {
                         ent.points[0] = chart.toDataCoords(ent.layerPoints[0][0], ent.layerPoints[0][1]);
                         ent.points[1] = chart.toDataCoords(ent.layerPoints[1][0], ent.layerPoints[1][1]);
@@ -668,14 +1283,14 @@ function interactorMousemove(mode) {
                 if (0 === mode.entitiesInFlux.length) {
                     return context.isPanning ? window.Dygraph.movePan(event, chart, context) : chart.drawGraph_();
                 } else {
-                    var movingFrom24 = mode.movingFrom;
+                    var movingFrom32 = mode.movingFrom;
                     tempCanvas.clearRect(0, 0, chart.canvas_.width, chart.canvas_.height);
-                    var _js25 = mode.entitiesInFlux;
-                    var _js27 = _js25.length;
-                    for (var _js26 = 0; _js26 < _js27; _js26 += 1) {
-                        var ent = _js25[_js26];
+                    var _js33 = mode.entitiesInFlux;
+                    var _js35 = _js33.length;
+                    for (var _js34 = 0; _js34 < _js35; _js34 += 1) {
+                        var ent = _js33[_js34];
                         if (0 === ent.pointsInFlux.length) {
-                            ent.layerPoints = [[ent.layerPoints[0][0] - (movingFrom24[0] - event.layerX), ent.layerPoints[0][1] - (movingFrom24[1] - event.layerY)], [ent.layerPoints[1][0] - (movingFrom24[0] - event.layerX), ent.layerPoints[1][1] - (movingFrom24[1] - event.layerY)]];
+                            ent.layerPoints = [[ent.layerPoints[0][0] - (movingFrom32[0] - event.layerX), ent.layerPoints[0][1] - (movingFrom32[1] - event.layerY)], [ent.layerPoints[1][0] - (movingFrom32[0] - event.layerX), ent.layerPoints[1][1] - (movingFrom32[1] - event.layerY)]];
                         } else {
                             var timeInterval = chart.rawData_[1][0] - chart.rawData_[0][0];
                             var domCoords = chart.eventToDomCoords(event);
@@ -686,10 +1301,10 @@ function interactorMousemove(mode) {
                             };
                             var columnValue = chart.getValue(dataPos[0], 1);
                             var cvals = [Math.floor(chart.toDomYCoord(chart['rawData_'][dataPos[0]][2])), Math.floor(chart.toDomYCoord(chart['rawData_'][dataPos[0]][3]))];
-                            var _js28 = ent.pointsInFlux;
-                            var _js30 = _js28.length;
-                            for (var _js29 = 0; _js29 < _js30; _js29 += 1) {
-                                var point = _js28[_js29];
+                            var _js36 = ent.pointsInFlux;
+                            var _js38 = _js36.length;
+                            for (var _js37 = 0; _js37 < _js38; _js37 += 1) {
+                                var point = _js36[_js37];
                                 ent['layerPoints'][point] = [event.layerX, event.layerY];
                                 if (8 > Math.abs(cvals[0] - ent['layerPoints'][point][1])) {
                                     ent['layerPoints'][point][1] = cvals[0];
@@ -707,18 +1322,18 @@ function interactorMousemove(mode) {
                     return;
                 };
             case 'draw':
-                var timeInterval28 = chart.rawData_[1][0] - chart.rawData_[0][0];
-                var domCoords29 = chart.eventToDomCoords(event);
-                var dataPos30 = chart.toDataCoords(domCoords29[0], domCoords29[1]);
-                var remainder31 = (dataPos30[0] % timeInterval28 + timeInterval28) % timeInterval28;
-                var ent32 = mode.activeEntity;
-                if (0 !== remainder31) {
-                    dataPos30[0] -= remainder31;
+                var timeInterval36 = chart.rawData_[1][0] - chart.rawData_[0][0];
+                var domCoords37 = chart.eventToDomCoords(event);
+                var dataPos38 = chart.toDataCoords(domCoords37[0], domCoords37[1]);
+                var remainder39 = (dataPos38[0] % timeInterval36 + timeInterval36) % timeInterval36;
+                var ent40 = mode.activeEntity;
+                if (0 !== remainder39) {
+                    dataPos38[0] -= remainder39;
                 };
-                ent32.points[1] = [dataPos30[0], dataPos30[1]];
+                ent40.points[1] = [dataPos38[0], dataPos38[1]];
                 tempCanvas.clearRect(0, 0, chart.canvas_.width, chart.canvas_.height);
                 __PS_MV_REG = [];
-                return drawMethods[ent32.type]['draw'](tempCanvas, ent32, chart);
+                return drawMethods[ent40.type]['draw'](tempCanvas, ent40, chart);
             };
         };
     };
@@ -738,10 +1353,10 @@ function getCandlePlotter(mode) {
                 var ctx = e.drawingContext;
                 var candleMaxSpacing = 3;
                 var barCount = (range = e.dygraph.xAxisRange(), counting = false, length = 0, ((function () {
-                    var _js33 = sets[0];
-                    var _js35 = _js33.length;
-                    for (var _js34 = 0; _js34 < _js35; _js34 += 1) {
-                        var point = _js33[_js34];
+                    var _js41 = sets[0];
+                    var _js43 = _js41.length;
+                    for (var _js42 = 0; _js42 < _js43; _js42 += 1) {
+                        var point = _js41[_js42];
                         if (!counting && point.xval > range[0]) {
                             counting = true;
                         };
@@ -760,8 +1375,8 @@ function getCandlePlotter(mode) {
                 var downFillStyle = 'rgba(220,50,47,1.0)';
                 var downStrokeStyle = 2 < barWidth ? 'rgba(220,50,47,1.0)' : 'rgba(220,50,47,0.6)';
                 ctx.lineWidth = 0.6;
-                var _js36 = sets[0].length - 1;
-                for (var p = 0; p <= _js36; p += 1) {
+                var _js44 = sets[0].length - 1;
+                for (var p = 0; p <= _js44; p += 1) {
                     var price = { open : sets[0][p]['yval'],
                                   high : sets[1][p]['yval'],
                                   low : sets[2][p]['yval'],
@@ -796,10 +1411,10 @@ function getCandlePlotter(mode) {
                 };
                 ctx.strokeStyle = 'black';
                 ctx.lineWidth = 1.5;
-                var _js37 = mode.entities;
-                var _js39 = _js37.length;
-                for (var _js38 = 0; _js38 < _js39; _js38 += 1) {
-                    var ent = _js37[_js38];
+                var _js45 = mode.entities;
+                var _js47 = _js45.length;
+                for (var _js46 = 0; _js46 < _js47; _js46 += 1) {
+                    var ent = _js45[_js46];
                     if (!(mode.mousedown && ent.inFlux)) {
                         drawMethods[ent.type]['draw'](ctx, ent, mode.chart);
                     };

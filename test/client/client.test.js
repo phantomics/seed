@@ -2,10 +2,12 @@
 //
 // Tests of Seed's browser client (int.js), the client side of SEED-0015's
 // control protocol: gathering collections, sending drafts, the request
-// queue, self-submitting fields, focus, the editor component and list
-// edits; and of what the client's keyboard navigation builds on: Mousetrap,
-// and the CodeMirror editor taking Seed's keys at the lowest precedence
-// (SEED-DRAFT-keymaps-D15).
+// queue, self-submitting fields, the editor component and list edits; of
+// what the client's keyboard navigation builds on: Mousetrap, and the
+// CodeMirror editor taking Seed's keys at the lowest precedence (SEED-D60);
+// and of keyboard navigation itself (SEED-D38, SEED-D39, SEED-D69 to
+// SEED-D71): the bindings, the walker, the banks, edit mode, and each
+// pane's place, reported, kept on #main and restored.
 //
 // Each test loads a fresh jsdom page with the portal's own htmx and Alpine,
 // lets Alpine start, then loads the client — the order of the browser,
@@ -39,6 +41,7 @@ function readOrExplain(file, how) {
 const GENERATED = 'generate it with (asdf:test-system :seed.client.test)';
 const sources = {
   views: JSON.parse(readOrExplain(path.join(FIXTURES, 'views.json'), GENERATED)),
+  keys: readOrExplain(path.join(FIXTURES, 'keys.json'), GENERATED),
   client: readOrExplain(path.join(FIXTURES, 'int.js'), GENERATED),
   htmx: readOrExplain(path.join(STATIC, 'htmx.min.js'), 'the portal\'s static files are needed'),
   alpine: readOrExplain(path.join(STATIC, 'alpine.js'), 'the portal\'s static files are needed'),
@@ -52,6 +55,8 @@ const tick = (ms = 0) => new Promise(resolve => setTimeout(resolve, ms));
 // frame inside the CMS pane, which declares the branch as the old panes do,
 // and other outside it — to the names of rendered views.  REPLY gives the
 // reply to an envelope; HOLD delays every reply until release() is called.
+// #main carries the keyboard's manifest and the Alpine data the client keeps
+// each pane's place in, as the page template gives them.
 async function openPage({ views = {}, reply, hold = false } = {}) {
   // htmx's start-up uses XPath, which jsdom lacks; that one error is
   // expected, and any other is reported.
@@ -60,7 +65,7 @@ async function openPage({ views = {}, reply, hold = false } = {}) {
     if (!/XPath/.test(error.message)) console.error(error);
   });
   const dom = new JSDOM(`<!DOCTYPE html><body>
-    <div id="main">
+    <div id="main" x-data="{ nav: { places: {}, active: null } }">
       <div id="pane" data-seed-system="demo.access" data-seed-branch="cms" data-seed-region="cms">
         <div id="header"></div><div id="frame"></div>
       </div>
@@ -90,14 +95,22 @@ async function openPage({ views = {}, reply, hold = false } = {}) {
     })));
   };
 
+  d.getElementById('main').setAttribute('data-seed-keys', sources.keys);
   const run = code => { const s = d.createElement('script'); s.textContent = code; d.head.appendChild(s); };
   run('var __PS_MV_REG; window.seedData = {};');
   run(sources.htmx);
   run(sources.alpine);
   run(sources.mousetrap);                 // as the page loads them, in ext.js
   await tick();                            // Alpine starts here, before the client loads
-  run(`window.createCodemirror = function (target, text, mode) {
-         var view = { text: text, mode: mode,
+  // The editor's stub has a focusable content element, as CodeMirror's has,
+  // and keeps the options it was created with.
+  run(`window.createCodemirror = function (target, text, mode, options) {
+         var editor = document.createElement('div'), content = document.createElement('div');
+         editor.className = 'cm-editor'; content.className = 'cm-content';
+         content.setAttribute('contenteditable', 'true'); content.tabIndex = 0;
+         editor.appendChild(content); target.appendChild(editor);
+         var view = { text: text, mode: mode, options: options || {}, contentDOM: content,
+                      focus: function () { content.focus(); },
                       state: { doc: { toString: function () { return view.text; } } } };
          target._view = view; return view; };`);
   run(sources.client);
@@ -121,12 +134,37 @@ async function openPage({ views = {}, reply, hold = false } = {}) {
   page.last = () => page.envelopes()[page.envelopes().length - 1];
   page.$ = selector => d.querySelector(selector);
   page.close = () => w.close();
-
-  for (const [id, view] of Object.entries(views)) {
+  // Swap a rendered view into a container, as htmx does, ending with the
+  // event htmx fires once the swap has settled.
+  page.swap = async (id, view) => {
     d.getElementById(id).innerHTML = sources.views[view];
-  }
-  await page.settle();
+    await tick();                          // Alpine initialises the new elements
+    d.getElementById(id).dispatchEvent(new w.Event('htmx:afterSettle', { bubbles: true }));
+    await page.settle();
+  };
+  // The place the client keeps for the CMS pane, in #main's Alpine data.
+  page.nav = () => w.Alpine.$data(d.getElementById('main')).nav;
+  page.place = () => plain(page.nav().places['demo.access*cms'] || null);
+  page.announced = () => (d.getElementById('seed-announce') || {}).textContent || '';
+
+  for (const [id, view] of Object.entries(views)) await page.swap(id, view);
   return page;
+}
+
+// The navigation key of the element holding DOM focus.
+const focusedKey = page => page.d.activeElement.dataset.navKey;
+
+// Press KEY on TARGET, by default the element holding DOM focus, as a
+// keydown with the codes a browser gives; MODS adds modifiers, as
+// { ctrlKey: true }.  Returns the event, to read whether it was prevented.
+const KEY_CODES = { ArrowLeft: 37, ArrowUp: 38, ArrowRight: 39, ArrowDown: 40, Enter: 13,
+                    Escape: 27, ' ': 32, Tab: 9, F10: 121, a: 65, ContextMenu: 93 };
+function pressKey(page, key, mods = {}, target = page.d.activeElement) {
+  const code = KEY_CODES[key];
+  const event = new page.w.KeyboardEvent('keydown', { key, keyCode: code, which: code,
+                                                      bubbles: true, cancelable: true, ...mods });
+  target.dispatchEvent(event);
+  return event;
 }
 
 // A value compared across jsdom's realm and Node's.
@@ -280,22 +318,6 @@ test('requests go out one at a time: a submission waits for the draft before it'
   assert.deepStrictEqual(page.envelopes().map(e => e.action), [null, 'login']);
 });
 
-test('the field the server holds the focus on is focused after a swap, rendered from its draft', async (t) => {
-  const page = await openPage({ views: { frame: 'focused' } });
-  t.after(page.close);
-  page.d.body.dispatchEvent(new page.w.Event('htmx:afterSettle', { bubbles: true }));
-  assert.strictEqual(page.d.activeElement.dataset.seedField, 'title');
-  assert.strictEqual(page.d.activeElement.value, 'Unsaved');
-});
-
-test('every request reports the field holding the focus', async (t) => {
-  const page = await openPage({ views: { frame: 'form' } });
-  t.after(page.close);
-  page.$('input[data-seed-field="title"]').focus();
-  page.$('button[data-action="back"]').click();
-  await page.settle();
-  assert.strictEqual(page.last().focus, 'title');
-});
 
 // List fields (SEED-DRAFT-classiccms-D22): a list field's value is its
 // items', and adding or removing an item posts an edit of its draft, not
@@ -362,16 +384,7 @@ test('typing in a list field\'s entry sends no draft', async (t) => {
   assert.strictEqual(page.envelopes().length, 0);
 });
 
-test('a list field the server holds the focus on has its entry focused after a swap', async (t) => {
-  const page = await openPage({ views: { frame: 'focusedTags' } });
-  t.after(page.close);
-  page.d.body.dispatchEvent(new page.w.Event('htmx:afterSettle', { bubbles: true }));
-  assert.ok(page.d.activeElement.hasAttribute('data-seed-list-entry'));
-  const items = [...page.d.querySelectorAll('[data-seed-item]')].map(i => i.dataset.seedItem);
-  assert.deepStrictEqual(items, ['news', 'lisp', 'rust']);
-});
-
-test('an edit from inside a list field reports the list field as the focus', async (t) => {
+test('an edit from inside a list field reports its entry as the point, in edit mode', async (t) => {
   const page = await openPage({ views: { frame: 'tags' } });
   t.after(page.close);
   const entry = page.$('[data-seed-list-entry]');
@@ -379,7 +392,8 @@ test('an edit from inside a list field reports the list field as the focus', asy
   entry.value = 'rust';
   page.$('[data-seed-list-op="extend"]').click();
   await page.settle();
-  assert.strictEqual(page.last().focus, 'tags');
+  assert.strictEqual(page.last().focus, '@0/meta/tags/entry');
+  assert.deepStrictEqual(plain(page.last().modes), ['field-editing']);
 });
 
 // What keyboard navigation builds on (step 8a of SEED-0015).
@@ -446,4 +460,293 @@ test('without Seed\'s keys, the editor is as before', (t) => {
   assert.strictEqual(view.state.doc.toString(), 'Body');
   assert.strictEqual(press(page, view, 'Escape', 27).defaultPrevented, false);
   assert.strictEqual(press(page, view, 'Tab', 9).defaultPrevented, false);
+});
+
+// Keyboard navigation (step 8 of SEED-0015).  In the article form, the
+// pane's row holds the form alone, written @0: its children are the
+// editing group #0 (title, body), the meta panel (status, update-meta),
+// save and back.  With the bank in the header, the row is the bank, @0,
+// then the form, @1.
+
+test('each member of a pane\'s row has one tab stop, and every other navigable element is reached from script', async (t) => {
+  const page = await openPage({ views: { header: 'bank', frame: 'form' } });
+  t.after(page.close);
+  const zero = [...page.d.querySelectorAll('[tabindex="0"]')];
+  assert.deepStrictEqual(zero.map(e => e.dataset.navKey), ['save', 'title']);
+  for (const element of page.d.querySelectorAll('#pane [data-nav]')) {
+    assert.ok(element.hasAttribute('tabindex'), `${element.dataset.navKey} is focusable`);
+  }
+  assert.strictEqual(page.$('input[data-seed-field="title"]').getAttribute('tabindex'), '-1');
+  assert.strictEqual(page.$('select[data-seed-field="status"]').getAttribute('tabindex'), '-1');
+});
+
+test('Up moves the point to the parent group, and Down to the child last visited, or else the first', async (t) => {
+  const page = await openPage({ views: { frame: 'form' } });
+  t.after(page.close);
+  page.$('[data-nav-key="body"]').focus();
+  pressKey(page, 'ArrowUp');
+  assert.strictEqual(focusedKey(page), '#0');
+  pressKey(page, 'ArrowUp');
+  assert.strictEqual(focusedKey(page), 'article');
+  pressKey(page, 'ArrowUp');
+  assert.strictEqual(focusedKey(page), 'article', 'the row member is the top');
+  pressKey(page, 'ArrowDown');
+  assert.strictEqual(focusedKey(page), '#0');
+  pressKey(page, 'ArrowDown');
+  assert.strictEqual(focusedKey(page), 'body', 'the child last visited');
+  pressKey(page, 'ArrowDown');
+  assert.strictEqual(focusedKey(page), 'body', 'a stop has no children');
+  pressKey(page, 'ArrowUp');
+  pressKey(page, 'ArrowRight');
+  pressKey(page, 'ArrowDown');
+  assert.strictEqual(focusedKey(page), 'status', 'a group never visited goes to its first child');
+});
+
+test('Right and Left move to the next and previous branch, at the same depth, to the node last visited', async (t) => {
+  const page = await openPage({ views: { frame: 'form' } });
+  t.after(page.close);
+  page.$('[data-nav-key="title"]').focus();
+  const keys = moves => moves.map(key => { pressKey(page, key); return focusedKey(page); });
+  assert.deepStrictEqual(keys(['ArrowRight', 'ArrowRight', 'ArrowRight', 'ArrowRight']),
+                         ['body', 'status', 'update-meta', 'save']);
+  assert.deepStrictEqual(keys(['ArrowLeft', 'ArrowLeft', 'ArrowLeft']), ['meta', '#0', '#0'],
+                         'from a shallower stop, the same depth');
+  assert.deepStrictEqual(keys(['ArrowDown', 'ArrowRight']), ['body', 'update-meta'],
+                         'into the branch, to the node last visited');
+  assert.deepStrictEqual(keys(['ArrowLeft', 'ArrowLeft', 'ArrowLeft', 'ArrowLeft']),
+                         ['status', 'body', 'title', 'title']);
+});
+
+test('arrow keys are taken only where the point is: elsewhere they keep the browser\'s meaning', async (t) => {
+  const page = await openPage({ views: { frame: 'form' } });
+  t.after(page.close);
+  assert.strictEqual(pressKey(page, 'ArrowDown', {}, page.d.body).defaultPrevented, false);
+  page.$('[data-nav-key="title"]').focus();
+  assert.strictEqual(pressKey(page, 'ArrowDown').defaultPrevented, true);
+});
+
+test('the point and its group are marked, to show where Left and Right will move', async (t) => {
+  const page = await openPage({ views: { frame: 'form' } });
+  t.after(page.close);
+  page.$('[data-nav-key="title"]').focus();
+  pressKey(page, 'ArrowRight');
+  assert.deepStrictEqual([...page.d.querySelectorAll('.seed-point')].map(e => e.dataset.navKey), ['body']);
+  assert.deepStrictEqual([...page.d.querySelectorAll('.seed-point-group')].map(e => e.dataset.navKey), ['#0']);
+  assert.strictEqual(page.$('[data-nav-key="body"]').getAttribute('tabindex'), '0');
+  assert.strictEqual(page.$('[data-nav-key="title"]').getAttribute('tabindex'), '-1');
+});
+
+test('Enter on a field enters its edit mode, where arrows are the field\'s, and Escape leaves it', async (t) => {
+  const page = await openPage({ views: { frame: 'form' } });
+  t.after(page.close);
+  page.$('[data-nav-key="title"]').focus();
+  assert.strictEqual(pressKey(page, 'Enter').defaultPrevented, true);
+  assert.strictEqual(page.d.activeElement, page.$('input[data-seed-field="title"]'));
+  assert.deepStrictEqual(page.place().modes, ['field-editing']);
+  assert.strictEqual(pressKey(page, 'ArrowRight').defaultPrevented, false);
+  assert.strictEqual(pressKey(page, 'a').defaultPrevented, false, 'letters are text');
+  assert.strictEqual(page.d.activeElement, page.$('input[data-seed-field="title"]'));
+  assert.strictEqual(pressKey(page, 'Escape').defaultPrevented, true);
+  assert.strictEqual(focusedKey(page), 'title');
+  assert.deepStrictEqual(page.place().modes, []);
+});
+
+test('a choice is edited as a field is: Enter focuses its select', async (t) => {
+  const page = await openPage({ views: { frame: 'form' } });
+  t.after(page.close);
+  page.$('[data-nav-key="status"]').focus();
+  pressKey(page, 'Enter');
+  assert.strictEqual(page.d.activeElement, page.$('select[data-seed-field="status"]'));
+  pressKey(page, 'Escape');
+  assert.strictEqual(focusedKey(page), 'status');
+});
+
+test('focusing a field\'s input by pointer enters its edit mode, and focus leaving it leaves the mode', async (t) => {
+  const page = await openPage({ views: { frame: 'form' } });
+  t.after(page.close);
+  page.$('input[data-seed-field="title"]').focus();
+  assert.strictEqual(page.place().focus, '@0/#0/title');
+  assert.deepStrictEqual(page.place().modes, ['field-editing']);
+  page.$('button[data-action="back"]').focus();
+  assert.strictEqual(page.place().focus, '@0/back');
+  assert.deepStrictEqual(page.place().modes, []);
+});
+
+test('Enter on a control activates it, once', async (t) => {
+  const page = await openPage({ views: { frame: 'form' } });
+  t.after(page.close);
+  page.$('[data-nav-key="back"]').focus();
+  assert.strictEqual(pressKey(page, 'Enter').defaultPrevented, true);
+  await page.settle();
+  assert.deepStrictEqual(page.envelopes().map(e => e.action), ['back']);
+});
+
+test('Enter on a group moves down into it', async (t) => {
+  const page = await openPage({ views: { frame: 'form' } });
+  t.after(page.close);
+  page.$('[data-nav-key="meta"]').focus();
+  pressKey(page, 'Enter');
+  assert.strictEqual(focusedKey(page), 'status');
+});
+
+test('Control with Up and Down move between the pane\'s bank and its work area, returning to the place left', async (t) => {
+  const page = await openPage({ views: { header: 'bank', frame: 'form' } });
+  t.after(page.close);
+  page.$('[data-nav-key="title"]').focus();
+  pressKey(page, 'ArrowRight');
+  assert.strictEqual(pressKey(page, 'ArrowUp', { ctrlKey: true }).defaultPrevented, true);
+  assert.ok(page.$('#header').contains(page.d.activeElement), 'the bank');
+  assert.strictEqual(focusedKey(page), 'save');
+  pressKey(page, 'ArrowDown', { ctrlKey: true });
+  assert.strictEqual(focusedKey(page), 'body', 'the place left in the work area');
+  pressKey(page, 'ArrowDown', { ctrlKey: true });
+  assert.ok(page.$('#header').contains(page.d.activeElement), 'with one bank, either press reaches it');
+});
+
+test('Space and the Menu key announce, in a live region, that nothing is available yet', async (t) => {
+  const page = await openPage({ views: { frame: 'form' } });
+  t.after(page.close);
+  page.$('[data-nav-key="back"]').focus();
+  assert.strictEqual(pressKey(page, ' ').defaultPrevented, true);
+  const region = page.$('#seed-announce');
+  assert.ok(region && region.getAttribute('aria-live') === 'polite');
+  assert.match(page.announced(), /available/);
+  region.textContent = '';
+  assert.strictEqual(pressKey(page, 'ContextMenu').defaultPrevented, true);
+  assert.match(page.announced(), /menu/i);
+  region.textContent = '';
+  assert.strictEqual(pressKey(page, 'F10', { shiftKey: true }).defaultPrevented, true);
+  assert.match(page.announced(), /menu/i);
+  await page.settle();
+  assert.strictEqual(page.envelopes().length, 0, 'nothing is posted');
+});
+
+test('Tab is left to the browser', async (t) => {
+  const page = await openPage({ views: { frame: 'form' } });
+  t.after(page.close);
+  page.$('[data-nav-key="title"]').focus();
+  assert.strictEqual(pressKey(page, 'Tab').defaultPrevented, false);
+});
+
+test('each request reports the pane\'s place: the path to the point, the visited map and the local modes', async (t) => {
+  const page = await openPage({ views: { frame: 'form' } });
+  t.after(page.close);
+  page.$('[data-nav-key="title"]').focus();
+  pressKey(page, 'ArrowRight');
+  pressKey(page, 'ArrowRight');
+  page.$('button[data-action="back"]').click();
+  await page.settle();
+  assert.strictEqual(page.last().focus, '@0/meta/status');
+  assert.deepStrictEqual(plain(page.last().visited), { '@0': 'meta', '@0/#0': 'body', '@0/meta': 'status' });
+  assert.deepStrictEqual(plain(page.last().modes), []);
+});
+
+test('the place is kept in #main\'s data, and restored after a swap replaces the view', async (t) => {
+  const page = await openPage({ views: { frame: 'form' } });
+  t.after(page.close);
+  page.$('[data-nav-key="status"]').focus();
+  assert.strictEqual(page.place().focus, '@0/meta/status');
+  await page.swap('frame', 'form');
+  assert.strictEqual(focusedKey(page), 'status');
+  assert.ok(page.$('#frame').contains(page.d.activeElement), 'the new view\'s element');
+  assert.strictEqual(page.d.activeElement.getAttribute('tabindex'), '0');
+});
+
+test('a place no longer in the view falls back to the first stop of its row member, not the one last visited', async (t) => {
+  const page = await openPage({ views: { frame: 'form' } });
+  t.after(page.close);
+  page.$('[data-nav-key="body"]').focus();
+  page.nav().places['demo.access*cms'].focus = '@0/gone';
+  await page.swap('frame', 'form');
+  assert.strictEqual(focusedKey(page), 'title');
+});
+
+test('after an item is added from the entry in edit mode, the entry is in edit mode again', async (t) => {
+  const page = await openPage({ views: { frame: 'tags' } });
+  t.after(page.close);
+  page.$('[data-nav-key="entry"]').focus();
+  pressKey(page, 'Enter');
+  const entry = page.$('[data-seed-list-entry]');
+  assert.strictEqual(page.d.activeElement, entry);
+  entry.value = 'rust';
+  pressKey(page, 'Enter');
+  await page.settle();
+  assert.deepStrictEqual(plain(page.last().list), { field: 'tags', op: 'extend', item: 'rust' });
+  assert.strictEqual(page.last().focus, '@0/meta/tags/entry');
+  await page.swap('frame', 'tagsAdded');
+  assert.ok(page.d.activeElement.hasAttribute('data-seed-list-entry'));
+  assert.deepStrictEqual(page.place().modes, ['field-editing']);
+  const items = [...page.d.querySelectorAll('[data-seed-item]')].map(i => i.dataset.seedItem);
+  assert.deepStrictEqual(items, ['news', 'lisp', 'rust']);
+});
+
+test('a page loaded afresh restores the place its view carries, edit mode and draft included', async (t) => {
+  const page = await openPage({ views: { frame: 'placed' } });
+  t.after(page.close);
+  assert.strictEqual(page.d.activeElement, page.$('input[data-seed-field="title"]'));
+  assert.strictEqual(page.d.activeElement.value, 'Unsaved');
+  assert.deepStrictEqual(page.place().modes, ['field-editing']);
+});
+
+test('the client\'s own place outranks the place a swapped view carries', async (t) => {
+  const page = await openPage({ views: { frame: 'form' } });
+  t.after(page.close);
+  page.$('[data-nav-key="back"]').focus();
+  await page.swap('frame', 'placed');
+  assert.strictEqual(focusedKey(page), 'back');
+});
+
+test('the editor takes Seed\'s edit-mode keys: Enter on its stop focuses it, and Escape returns to the stop', async (t) => {
+  const page = await openPage({ views: { frame: 'form' } });
+  t.after(page.close);
+  const stop = page.$('[data-nav-key="body"]');
+  stop.focus();
+  pressKey(page, 'Enter');
+  assert.strictEqual(page.d.activeElement, stop._view.contentDOM);
+  assert.deepStrictEqual(page.place().modes, ['field-editing']);
+  const escape = stop._view.options.keys.find(k => k.key === 'Escape');
+  assert.ok(escape, 'the edit mode\'s Escape is given to the editor');
+  assert.strictEqual(escape.run(), true);
+  assert.strictEqual(page.d.activeElement, stop);
+  assert.deepStrictEqual(page.place().modes, []);
+});
+
+test('a request reports only the visited entries of groups present in the pane', async (t) => {
+  const page = await openPage({ views: { frame: 'tags' } });
+  t.after(page.close);
+  page.$('[data-nav-key="item-lisp"]').focus();
+  assert.strictEqual(page.place().visited['@0/meta/tags'], 'item-lisp');
+  await page.swap('frame', 'form');
+  page.$('button[data-action="back"]').click();
+  await page.settle();
+  assert.ok(!('@0/meta/tags' in page.last().visited), 'the list field is gone');
+  assert.strictEqual(page.last().visited['@0/meta'], 'tags', 'the panel is present');
+  assert.strictEqual(page.place().visited['@0/meta/tags'], 'item-lisp', 'the client keeps it');
+});
+
+test('an editor\'s edit mode, restored after a swap, is entered once the new editor is ready', async (t) => {
+  const page = await openPage({ views: { frame: 'form' } });
+  t.after(page.close);
+  page.$('[data-nav-key="body"]').focus();
+  pressKey(page, 'Enter');
+  // The swap settles before Alpine has started the new editor: the earliest
+  // the restore can find it.
+  page.d.getElementById('frame').innerHTML = sources.views.form;
+  page.$('#frame').dispatchEvent(new page.w.Event('htmx:afterSettle', { bubbles: true }));
+  const stop = page.$('[data-nav-key="body"]');
+  assert.strictEqual(page.d.activeElement, stop, 'its stop holds focus while it loads');
+  await page.settle();
+  assert.ok(stop._view, 'the new editor is ready');
+  assert.strictEqual(page.d.activeElement, stop._view.contentDOM);
+  assert.deepStrictEqual(page.place().modes, ['field-editing']);
+  assert.strictEqual(stop._view.contentDOM.getAttribute('tabindex'), '-1', 'out of the tab order');
+});
+
+test('a press already handled, as by an editor\'s own keymap, is not taken again', async (t) => {
+  const page = await openPage({ views: { frame: 'form' } });
+  t.after(page.close);
+  page.$('[data-nav-key="title"]').focus();
+  page.d.addEventListener('keydown', event => event.preventDefault(), true);
+  pressKey(page, 'ArrowRight');
+  assert.strictEqual(focusedKey(page), 'title');
 });

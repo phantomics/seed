@@ -77,7 +77,7 @@
   "TREE rendered for the web, as an HTML string."
   (seed.modulate:render (make-instance 'seed.modulate::uim-web) tree))
 
-(defun focused-view (form-fn envelope)
+(defun view-after (form-fn envelope)
   "The form FORM-FN builds, as rendered after its client sent ENVELOPE:
    through the envelope adapter, with a session of its own."
   (let ((store (make-hash-table :test #'equal)))
@@ -91,29 +91,35 @@
 
 (defun client-views ()
   "The views the jsdom tests run against, rendered by modulate2 within the
-   CMS branch's context, as a hash table of name to HTML."
-  (in-cms
-    (let ((views (make-hash-table :test #'equal)))
-      (setf (gethash "form" views) (render-view (article-form))
-            (gethash "login" views)
-            (render-view (dx (:as :page)
-                             (dx (:by :entering (:submitting :action :login) :name :key) "")))
-            (gethash "bank" views)
-            (render-view (dx (:as :controls) (make-control :save "Save" :submitting :article)))
-            (gethash "emptyBank" views)
-            (render-view (dx (:as :controls) (make-control :save "Save" :submitting :nowhere)))
-            (gethash "focused" views)
-            (focused-view #'article-form
-                          "{\"action\":null,\"args\":{},\"target\":null,\"collection\":null,
-                            \"fields\":{},\"drafts\":{\"title\":\"Unsaved\"},\"focus\":\"title\",
-                            \"state\":{}}")
-            (gethash "tags" views) (render-view (tag-form))
-            (gethash "focusedTags" views)
-            (focused-view #'tag-form
-                          "{\"action\":null,\"args\":{},\"target\":null,\"collection\":null,
-                            \"fields\":{},\"drafts\":{},\"focus\":\"tags\",\"state\":{},
-                            \"list\":{\"field\":\"tags\",\"op\":\"extend\",\"item\":\"rust\"}}"))
-      views)))
+   CMS branch's context, each in a context of its own, as a hash table of
+   name to HTML: \"placed\" carries the place a session stored, its point in
+   the title field's edit mode, and \"tagsAdded\" is the tag form after an
+   item was added, with no place stored."
+  (let ((views (make-hash-table :test #'equal)))
+    (flet ((view (name fn)
+             (setf (gethash name views) (in-cms (funcall fn)))))
+      (view "form" (lambda () (render-view (article-form))))
+      (view "login" (lambda ()
+                      (render-view (dx (:as :page)
+                                       (dx (:by :entering (:submitting :action :login) :name :key) "")))))
+      (view "bank" (lambda ()
+                     (render-view (dx (:as :controls) (make-control :save "Save" :submitting :article)))))
+      (view "emptyBank" (lambda ()
+                          (render-view (dx (:as :controls)
+                                           (make-control :save "Save" :submitting :nowhere)))))
+      (view "placed" (lambda ()
+                       (view-after #'article-form
+                                   "{\"action\":null,\"args\":{},\"target\":null,\"collection\":null,
+                                     \"fields\":{},\"drafts\":{\"title\":\"Unsaved\"},
+                                     \"focus\":\"@0/#0/title\",\"visited\":{\"@0\":\"#0\",\"@0/#0\":\"title\"},
+                                     \"modes\":[\"field-editing\"],\"state\":{}}")))
+      (view "tags" (lambda () (render-view (tag-form))))
+      (view "tagsAdded" (lambda ()
+                          (view-after #'tag-form
+                                      "{\"action\":null,\"args\":{},\"target\":null,\"collection\":null,
+                                        \"fields\":{},\"drafts\":{},\"focus\":null,\"state\":{},
+                                        \"list\":{\"field\":\"tags\",\"op\":\"extend\",\"item\":\"rust\"}}"))))
+    views))
 
 ;;; -----------------------------------------------------------------------
 ;;; The client
@@ -145,8 +151,9 @@
     (pla.browser.maple::build-static-page stream :portal.demo1)))
 
 (defun write-fixtures ()
-  "Render the views and build the client into test/client/fixtures/, for the
-   jsdom tests."
+  "Render the views, build the client and write the keyboard's manifest, as
+   the page carries it on #main, into test/client/fixtures/, for the jsdom
+   tests."
   (let ((directory (fixtures-directory)))
     (ensure-directories-exist directory)
     (with-open-file (out (merge-pathnames "views.json" directory)
@@ -155,6 +162,9 @@
     (with-open-file (out (merge-pathnames "int.js" directory)
                          :direction :output :if-exists :supersede)
       (write-string (build-client) out))
+    (with-open-file (out (merge-pathnames "keys.json" directory)
+                         :direction :output :if-exists :supersede)
+      (write-string (pla.browser.maple::browser-keys-json) out))
     directory))
 
 (defun run-node-tests ()

@@ -17,6 +17,16 @@ body{
     border-width: 2px 0;
 }
 
+.seed-point{
+    outline: 2px solid #268bd2;
+    outline-offset: 2px;
+}
+
+.seed-point-group{
+    outline: 1px dashed #93a1a1;
+    outline-offset: 4px;
+}
+
 
 
 .select select{
