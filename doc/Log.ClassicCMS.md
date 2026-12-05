@@ -2452,12 +2452,181 @@ Table: Files changed in step 8d1, at `ea3ede8`.
 | `test/test-client.lisp`, `test/helpers-client.lisp` | Modified | The page's build check; the manifest and its combos |
 
 
+## Update 2026-12-05 — Step 8d2: the client's keyboard navigation
+
+Landed at `028c690`, completing step 8's code: the point moves through
+the navigation projection of 8c by keyboard, fields have their edit mode,
+and each pane's place is kept, reported and restored. The checklist in a
+browser and with NVDA has not yet been run (Outstanding Work).
+
+### Bindings and the handler
+
+The client reads the keyboard's manifest from `#main` and binds each of
+its combos with Mousetrap (`platform/browser/pla.browser.maple/maple.lisp:seed-nav-bind@028c690`). A press goes to
+the modes of the point's pane, top first, through one generic handler
+(`platform/browser/pla.browser.maple/maple.lisp:seed-nav-press@028c690`, SEED-D69): a mode whose layout has a cell
+for the press performs the cell's operation, from a library keyed by
+operation, or by mode and operation where a mode's differs; an opaque
+mode swallows the press, leaving it to the browser; a transparent one
+passes it down; and below the stack, the universal commands answer —
+the menu, a placeholder announcing that no menu is available yet, and
+`a`, leaving every local mode. Mousetrap ignores fields, so in native
+inputs, choices and text areas the client's own listener reads presses
+as Mousetrap would (`platform/browser/pla.browser.maple/maple.lisp:seed-nav-term@028c690`) and gives them to the
+same handler, where the edit mode takes Enter and Escape and swallows the
+rest, letters included. The Menu key, which Mousetrap reads as a
+modifier, is caught by its name, and the browser's own menu, which it and
+Shift with F10 also open, is held back. A press something has already
+handled, as an editor's keymap does, is left to it (SEED-D60).
+
+The operations are `move`, `bank`, `engage` — down into a group,
+activating a control once, entering a field's edit mode — `alternate`,
+announcing in a live region that nothing else is available yet, and the
+edit mode's `submit`, for a field that submits itself or a list field's
+entry, and `cancel`, returning to the field's stop. The edit mode's
+layout is rendered into CodeMirror's key names and given to the editor
+at the lowest precedence (`platform/browser/pla.browser.maple/maple.lisp:seed-editor-keys@028c690`), so that its
+Escape leaves the editor once the editor declines it. The Enter listener
+that served self-submitting fields and list entries gave way to the edit
+mode's `submit`.
+
+### The walker and the banks
+
+The walker reads the projection from the marks: a pane is the root of a
+branch's view, its row the outermost marked elements in it, and a
+node's children the marked elements whose nearest marked ancestor it is.
+Up goes to the parent group; Down to the child last visited, or else the
+first (`platform/browser/pla.browser.maple/maple.lisp:seed-nav-descend@028c690`); Left and Right to the next or
+previous branch, into it at the point's depth below the ancestor they
+share, or as deep as the branch goes, to the nodes last visited
+(`platform/browser/pla.browser.maple/maple.lisp:seed-nav-sideways@028c690`, SEED-D38). Control with Up and Down
+moves to the previous or next member of the row, wrapping, so that with
+one bank either press reaches it, and returns to the point remembered
+there (SEED-D70).
+
+### Focus, the roving tabindex and edit mode
+
+DOM focus is the point. Focus moved by any means — keys, a pointer, Tab —
+moves the point, and focus in a field's input, choice or editor puts the
+pane in the field's edit mode, which focus anywhere else leaves
+(`platform/browser/pla.browser.maple/maple.lisp:seed-nav-follow@028c690`). Every marked element is focusable from
+script, fields' own inputs and the editor's content leave the tab order,
+and each member of a pane's row has one tab stop — the point, or the
+place it would return to (`platform/browser/pla.browser.maple/maple.lisp:seed-nav-mark@028c690`). This gives the
+pane one tab stop per bank and one for the work area, as ARIA's toolbars
+have, rather than one for the pane: a choice made in building, for
+review. The point is outlined, and the group whose children Left and
+Right move among has a dashed outline, which is how the focused group's
+direction is shown; there is no indicator of depth yet.
+
+### The place
+
+Each pane's place — its focus path, visited map and local modes — is
+kept in `#main`'s Alpine data, which the page template now provides, and
+each envelope reports it (`platform/browser/pla.browser.maple/maple.lisp:seed-make-envelope@028c690`), its visited
+map pruned to groups present in the pane
+(`platform/browser/pla.browser.maple/maple.lisp:seed-nav-reported-visited@028c690`, SEED-D71); the client keeps the
+whole map. After every swap the client renews each pane's tabindex,
+adopts the place a view carries in `data-seed-place` for a pane it keeps
+none for, as after a reload, and, if the swap took focus away, restores
+the point of the pane that held it (`platform/browser/pla.browser.maple/maple.lisp:seed-nav-settle@028c690`,
+`platform/browser/pla.browser.maple/maple.lisp:seed-nav-restore@028c690`): to the element its path names, in its
+edit mode if it was in one, so that after an item is added from a list
+field's entry the entry is ready for the next; or, if that element is
+gone, to the first stop of its row member, retried at the next swap,
+since a pane's work area arrives in a request of its own. An editor's
+edit mode waits for the new editor to be ready. No point is set on a
+first visit, so that a page with no place stored does not pull focus into
+a pane.
+
+The server's mark of the focused field, `data-seed-focus`, and the
+client's handling of it, are retired
+(`modulate2/modulate2.lisp:field-attributes@028c690`).
+
+### Corrections
+
+Two faults were found by the check against a running server, and
+corrected before the step landed:
+
+- **The server never cleared the local modes,** a fault of 8d1: an empty
+  list of modes was read as none reported, so a stale edit mode outlived
+  the field. An empty list now clears them
+  (`modulate2/modulate2.lisp:envelope-place@028c690`).
+- **A place no longer in the view fell back by the visited memory,** not
+  to the row member's first stop, as was agreed for 8d1. The create and
+  edit forms share their keys, so opening an article put the point on
+  its Save control, where the create form had been left. The test of the
+  fallback had cleared the visited map, and so could not tell the two
+  apart; it no longer does.
+
+### Verification
+
+Table: Test results at `028c690`.
+
+| Suite | Tests | Checks | Result |
+|---|---|---|---|
+| `seed.modulate2.test` | 168 (1 new, 1 revised) | 394 | All pass |
+| `seed.cms.test` | 37 | 115 | All pass |
+| `seed.client.test` | 8 (1 new), running 48 jsdom tests (23 new, 3 replaced, 1 revised) | 23 | All pass |
+| `seed.keys.test` | 28 | 124 | All pass |
+| `seed.generate.test` | 39 | 69 | All pass |
+| `seed.bridge.classic.test` | 17 | 49 | All pass |
+
+The jsdom tests (`test/client/client.test.js@028c690`) cover the tab
+stops; Up, Down, Left and Right with the visited memory; arrows left to
+the browser away from the point; the point's marks; edit mode by Enter
+and Escape, for an input, a choice and the editor, and by pointer;
+letters as text in edit mode; Enter on a control and on a group; the
+banks; Space and the Menu key announcing; Tab left to the browser; the
+place reported, pruned, kept on `#main` and restored after a swap, from
+a view after a reload, and outranking a view's place; the fallback;
+the entry kept in edit mode after an add; the editor's edit mode entered
+once the editor is ready; and a press already handled left alone. The
+harness gives `#main` the manifest and the Alpine data, and its editor
+stub a focusable content element; its views are rendered each in a
+context of its own, which ended a leak of one view's drafts into the
+next. Three expectations were wrong as first written — two of the
+walker's, and a check of an attribute that does not exist — and were
+corrected before they were run for the record. Run against eleven
+mutants — Down ignoring the visited memory, Left and Right ignoring
+depth, the banks not wrapping, the edit mode not opaque, a view's place
+overriding the client's or ignored, the visited map not pruned, an
+editor's edit mode not entered when it is ready, the edit mode kept when
+focus leaves, and the fallback by the visited memory — each failed the
+tests meant for it. `maple` and `modulate2` give the compiler warnings
+they gave before.
+
+The client was also driven by keyboard against a running server, in
+jsdom with the page's own scripts: creating an article from the bank,
+editing its title, walking the form, saving, opening it from the list,
+entering and leaving the CodeMirror editor, and reloading the page while
+editing the title, which came back in edit mode with its draft. No error
+was logged. To run htmx there, the driver removed jsdom's partial XPath,
+without which htmx finds its attributes otherwise.
+
+### Files
+
+Table: Files changed in step 8d2, at `028c690`.
+
+| File | Status | Notes |
+|---|---|---|
+| `platform/browser/pla.browser.maple/maple.lisp` | Modified | The navigation client; the envelope's place; the editor's keys and focus; `#main`'s data; the point's styles |
+| `modulate2/modulate2.lisp` | Modified | `data-seed-focus` retired; empty modes clear |
+| `portals/portal.demo1/ui-browser/build/int.js`, `build/int.css`, `index.html` | Modified | Regenerated |
+| `test/client/client.test.js` | Modified | Navigation tests; the harness |
+| `test/helpers-client.lisp`, `test/test-client.lisp` | Modified | Fixtures, the manifest's fixture; `#main`'s data checked |
+| `test/test-collections.lisp` | Modified | The focus mark's test revised; empty modes |
+
+
 ## Outstanding Work
 
-- Step 8 of SEED-0015, keyboard navigation: 8d2, the client — its
-  bindings, handlers and walker, the roving `tabindex`, the banks, edit
-  mode, announcements and the direction shown — retiring the old focus
-  mark. Then step 9, sorting.
+- Step 8 of SEED-0015: the checklist in a browser and with NVDA — the
+  list, create and edit views by keyboard, the editor and the metadata
+  panel, the announcements, a reload while editing, and a first trial of
+  the roles, with whether NVDA's browse mode takes the arrows first
+  (SEED-O60). To review from 8d2: a tab stop for each bank and the work
+  area; no point set on a first visit; and the visited memory shared by
+  the create and edit forms, whose keys match. Then step 9, sorting.
 - Correct Seed's ProseMirror bootstrap and add `prosemirror-keymap`, when
   `:provision-document` arrives.
 - Show an article's author by name in the metadata panel, through a
