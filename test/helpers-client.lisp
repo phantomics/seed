@@ -135,6 +135,15 @@
   (with-output-to-string (stream)
     (pla.browser.maple::build-script-cmirror stream)))
 
+(defun tracked-page-path ()
+  "The portal's tracked index.html."
+  (asdf:system-relative-pathname :seed.client.test "../portals/portal.demo1/ui-browser/index.html"))
+
+(defun build-page ()
+  "The portal's index.html, as the current source builds it."
+  (with-output-to-string (stream)
+    (pla.browser.maple::build-static-page stream :portal.demo1)))
+
 (defun write-fixtures ()
   "Render the views and build the client into test/client/fixtures/, for the
    jsdom tests."

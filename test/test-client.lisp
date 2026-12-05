@@ -27,6 +27,50 @@ expression, (portal.demo1::portal-browser-faculties :cmirror), then rebuild its
 bundle with webpack and ext.js with (portal.demo1::portal-browser-faculties :ext-js)"
       (uiop:native-namestring (tracked-editor-interface-path))))
 
+(def-test tracked-page-is-current ()
+  "The portal's tracked index.html is the page the current source builds."
+  (is (string= (build-page) (uiop:read-file-string (tracked-page-path)))
+      "~a differs from a fresh build: rebuild it with the portal's build
+expression, (portal.demo1::portal-browser-faculties :index)"
+      (uiop:native-namestring (tracked-page-path))))
+
+(def-test page-carries-the-keyboard-manifest ()
+  "The page's #main carries the keyboard's manifest for the client to bind:
+   the keyboard's vocabulary and the form-tree and edit modes (SEED-D69)."
+  (let ((page (build-page))
+        (manifest (com.inuoe.jzon:parse (pla.browser.maple::browser-keys-json))))
+    (is (search "data-seed-keys" page))
+    (is (equal "keyboard" (gethash "name" (gethash "vocabulary" manifest))))
+    (is (equal '("form-tree" "field-editing")
+               (map 'list (lambda (m) (gethash "name" m)) (gethash "modes" manifest))))))
+
+(def-test keys-rendered-for-mousetrap ()
+  "The manifest's combos are Mousetrap's key strings, each with the term
+   and slots it gives: the vocabulary's controls alone, and with the
+   modifiers of every slot set a mode's cells use for their term
+   (SEED-D59).  The keypad, which Mousetrap cannot tell from the arrows,
+   the Menu key, which the client catches itself, Hyper, which browsers do
+   not report, and alias sets that are off are left out."
+  (let* ((combos (gethash "combos" (com.inuoe.jzon:parse (pla.browser.maple::browser-keys-json))))
+         (table (make-hash-table :test #'equal)))
+    (loop :for combo :across combos
+          :do (setf (gethash (gethash "combo" combo) table)
+                    (coerce (gethash "term" combo) 'list)))
+    (is (equal '("up") (gethash "up" table)))
+    (is (equal '("left") (gethash "left" table)))
+    (is (equal '("beta" "up") (gethash "ctrl+up" table)))
+    (is (equal '("beta" "down") (gethash "ctrl+down" table)))
+    (is (equal '("primary") (gethash "enter" table)))
+    (is (equal '("secondary") (gethash "space" table)))
+    (is (equal '("cross") (gethash "tab" table)))
+    (is (equal '("anti") (gethash "esc" table)))
+    (is (equal '("menu") (gethash "shift+f10" table)))
+    (is (equal '("exit-mode") (gethash "a" table)))
+    (is (null (gethash "k" table)))
+    (is (null (gethash "contextmenu" table)))
+    (is (notany (lambda (combo) (search "kp" combo))
+                (loop :for c :being :the :hash-keys :of table :collect c)))))
+
 (def-test client-build-is-deterministic ()
   "The client builds the same in any image: Parenscript's numbering of the
    variables it renames does not depend on what it compiled before."

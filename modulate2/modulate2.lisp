@@ -833,9 +833,12 @@
 ;;; within it, so they do not repeat it.
 
 (defun declare-context (tree context)
-  "Add the attributes declaring CONTEXT to the top element of a Spinneret TREE."
+  "Add the attributes declaring CONTEXT to the top element of a Spinneret
+   TREE, with the place stored for its branch (SEED-D71)."
   (if (and (consp tree) (keywordp (first tree)))
-      (list* (first tree) (append (seed.modulate::context-attributes context) (rest tree)))
+      (list* (first tree) (append (seed.modulate::context-attributes context)
+                                  (place-attributes context)
+                                  (rest tree)))
       tree))
 
 ;;; The navigation projection (SEED-D38, SEED-D40) is marked on the tree as
@@ -1792,13 +1795,57 @@
         :when key :append (list key value)))
 
 (defun save-reported-state ()
-  "Write the running branch's drafts, focus and errors back to its session."
-  (destructuring-bind (&key session system branch drafts focus errors &allow-other-keys)
+  "Write the running branch's drafts, place and errors back to its session."
+  (destructuring-bind (&key session system branch drafts focus visited modes errors
+                       &allow-other-keys)
       seed.generate:*reported-state*
     (when session
       (let ((all (funcall session system :seed-reported)))
-        (setf (getf all branch) (list :drafts drafts :focus focus :errors errors))
+        (setf (getf all branch) (list :drafts drafts :focus focus :visited visited
+                                      :modes modes :errors errors))
         (funcall session system :seed-reported all)))))
+
+;;; A pane's place (SEED-D71): its focus, the path of navigation keys from
+;;; the pane's row to the point; its visited map, from each group's path to
+;;; the key of its child last visited; and its local modes (SEED-D69).  The
+;;; client keeps it, reports it with each request, and the server keeps it
+;;; to render for a reload or a new session.
+
+(defparameter +place-limits+ '(:text 512 :visited 256 :modes 8 :mode 64)
+  "The largest place a client may report: the length of a path or key, the
+   entries of a visited map, the local modes, and the length of a mode's
+   name.")
+
+(defun place-text-p (value &optional (limit (getf +place-limits+ :text)))
+  (and (stringp value) (<= (length value) limit)))
+
+(defun envelope-place (envelope)
+  "The place ENVELOPE reports, as four values: its focus, its visited map
+   as an alist, whether it reports one, and its local modes, a list, NIL
+   when it reports none.  Reject a place that is malformed or too large."
+  (let ((focus (json-value (gethash "focus" envelope)))
+        (visited (gethash "visited" envelope))
+        (modes (gethash "modes" envelope)))
+    (unless (or (null focus) (place-text-p focus))
+      (reject-envelope "a focus that is not a path of at most ~d characters"
+                       (getf +place-limits+ :text)))
+    (when visited
+      (unless (and (hash-table-p visited)
+                   (<= (hash-table-count visited) (getf +place-limits+ :visited))
+                   (loop :for key :being :the :hash-keys :of visited :using (hash-value value)
+                         :always (and (place-text-p key) (place-text-p value))))
+        (reject-envelope "a visited map that is not an object of at most ~d paths and keys"
+                         (getf +place-limits+ :visited))))
+    (when modes
+      (unless (and (vectorp modes) (not (stringp modes))
+                   (<= (length modes) (getf +place-limits+ :modes))
+                   (every (lambda (mode) (place-text-p mode (getf +place-limits+ :mode))) modes))
+        (reject-envelope "local modes that are not a list of at most ~d names"
+                         (getf +place-limits+ :modes))))
+    (values focus
+            (and visited (json-alist visited))
+            (and visited t)
+            (and modes (coerce modes 'list)))))
 
 (defun receive-envelope (envelope state view-fn)
   "Store the drafts and focus ENVELOPE reports, and apply its edit of a list
@@ -1822,8 +1869,13 @@
          (drafts (if (hash-table-p list-edit)
                      (apply-list-edit drafts fields list-edit)
                      drafts)))
-    (setf (getf seed.generate:*reported-state* :drafts) drafts
-          (getf seed.generate:*reported-state* :focus) (json-value (gethash "focus" envelope)))
+    (multiple-value-bind (focus visited visited-p modes) (envelope-place envelope)
+      (setf (getf seed.generate:*reported-state* :drafts) drafts
+            (getf seed.generate:*reported-state* :focus) focus)
+      (when visited-p
+        (setf (getf seed.generate:*reported-state* :visited) visited))
+      (when modes
+        (setf (getf seed.generate:*reported-state* :modes) modes)))
     (save-reported-state)
     (if (null action)
         (values (list :ok t) t)
@@ -1846,6 +1898,7 @@
         (setf seed.generate:*reported-state*
               (list :session state :system system :branch branch :view-fn view-fn
                     :drafts (getf stored :drafts) :focus (getf stored :focus)
+                    :visited (getf stored :visited) :modes (getf stored :modes)
                     :errors (getf stored :errors)))))
     (let ((envelope (parse-envelope input)))
       (if (null envelope)
@@ -1870,6 +1923,31 @@
   "The navigation key of the element the running branch's client reports as
    focused, or NIL."
   (getf seed.generate:*reported-state* :focus))
+
+(defun reported-place ()
+  "The running branch's place as its client last reported it (SEED-D71): a
+   plist of its focus, its visited map as an alist, and its local modes."
+  (list :focus (getf seed.generate:*reported-state* :focus)
+        :visited (getf seed.generate:*reported-state* :visited)
+        :modes (getf seed.generate:*reported-state* :modes)))
+
+(defun place-attributes (context)
+  "For the root of the view of the branch CONTEXT names, the attribute
+   carrying its stored place as JSON, for the client to restore after a
+   reload or in a new session; NIL if the running branch is another, or has
+   no place stored."
+  (destructuring-bind (&key system branch focus visited modes &allow-other-keys)
+      seed.generate:*reported-state*
+    (when (and (or focus visited modes)
+               (eq system (getf context :system))
+               (eq branch (getf context :branch)))
+      (let ((place (make-hash-table :test #'equal))
+            (visited-table (make-hash-table :test #'equal)))
+        (loop :for (key . value) :in visited :do (setf (gethash key visited-table) value))
+        (setf (gethash "focus" place) (or focus 'null)
+              (gethash "visited" place) visited-table
+              (gethash "modes" place) (coerce modes 'vector))
+        (list :data-seed-place (com.inuoe.jzon:stringify place))))))
 
 (defun collection-members (collection)
   "The descriptors of the fields of COLLECTION, nested collections included,

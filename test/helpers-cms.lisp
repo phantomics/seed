@@ -79,10 +79,13 @@
    string as /contact/ posts it, or a plist."
   (seed.branch.demo.access::grow :demo.access :cms session input))
 
-(defun envelope (&key action args collection fields drafts ((:list list-edit)))
+(defun envelope (&key action args collection fields drafts ((:list list-edit))
+                      focus visited modes)
   "The JSON text of an envelope, as the client's dispatcher posts it.  ARGS,
    FIELDS and DRAFTS are alists of (name . value), a list value written as a
-   vector; LIST, when given, is an alist for the envelope's list element."
+   vector; LIST, when given, is an alist for the envelope's list element.
+   FOCUS, VISITED and MODES report the pane's place: a path, an alist and a
+   vector."
   (flet ((object (alist)
            (let ((table (make-hash-table :test #'equal)))
              (loop :for (k . v) :in alist :do (setf (gethash k table) v))
@@ -94,10 +97,14 @@
             (gethash "collection" table) (or collection 'null)
             (gethash "fields" table)     (object fields)
             (gethash "drafts" table)     (object drafts)
-            (gethash "focus" table)      'null
+            (gethash "focus" table)      (or focus 'null)
             (gethash "state" table)      (object nil))
       (when list-edit
         (setf (gethash "list" table) (object list-edit)))
+      (when visited
+        (setf (gethash "visited" table) (object visited)))
+      (when modes
+        (setf (gethash "modes" table) modes))
       (com.inuoe.jzon:stringify table))))
 
 (defun test-article (index)

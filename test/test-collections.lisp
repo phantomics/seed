@@ -493,6 +493,78 @@
       (adapt session (envelope :drafts '(("title" . "Hello")) :focus "title"))
       (is (equal "title" (reported-focus))))))
 
+(def-test envelope-place-stored ()
+  "A request reports the pane's place — its focus, the path of navigation
+   keys to the point; its visited map, from each group's path to the key of
+   its child last visited; and its local modes — and the branch keeps it
+   (SEED-D71, SEED-D69)."
+  (in-cms ()
+    (let ((session (make-session)))
+      (adapt session (envelope :focus "@1/article/title"
+                               :visited '(("@1/article" . "title") ("@1" . "article"))
+                               :modes #("field-editing")))
+      (let ((place (reported-place)))
+        (is (equal "@1/article/title" (getf place :focus)))
+        (is (equal "title" (rest (assoc "@1/article" (getf place :visited) :test #'equal))))
+        (is (equal '("field-editing") (getf place :modes)))))))
+
+(def-test envelope-place-persists ()
+  "A pane's place is kept in the session, for the next request; a request
+   that reports no visited map or modes leaves them as they were."
+  (let ((session (make-session)))
+    (in-cms ()
+      (adapt session (envelope :focus "@1/article/title"
+                               :visited '(("@1/article" . "title")) :modes #("field-editing"))))
+    (in-cms ()
+      (adapt session (envelope :focus "@1/article/body"))
+      (let ((place (reported-place)))
+        (is (equal "@1/article/body" (getf place :focus)))
+        (is (equal '(("@1/article" . "title")) (getf place :visited)))
+        (is (equal '("field-editing") (getf place :modes)))))))
+
+(def-test envelope-place-checked ()
+  "A place whose visited map is not an object of strings, whose modes are
+   not a list of names, or which is too large, is rejected, and nothing is
+   stored."
+  (in-cms ()
+    (let ((session (make-session)))
+      (flet ((rejected (&rest keys)
+               (getf (adapt session (apply #'envelope :drafts '(("title" . "Unsaved")) keys)) :error)))
+        (is-true (rejected :visited "everywhere"))
+        (is-true (rejected :visited '(("@1" . 3))))
+        (is-true (rejected :modes "field-editing"))
+        (is-true (rejected :modes #(3)))
+        (is-true (rejected :focus (make-string 600 :initial-element #\a)))
+        (is-true (rejected :visited (loop :for n :below 300
+                                          :collect (cons (format nil "g~d" n) "x")))))
+      (is (null (field-draft :title 3))))))
+
+(def-test place-rendered-on-the-view-root ()
+  "The root of the branch's view carries the pane's stored place as JSON,
+   for the client to restore after a reload or in a new session; a branch
+   with no place stored renders none."
+  (in-cms ()
+    (let ((session (make-session)))
+      (is (null (tree-attr (generate (make-web-medium) (article-form)) :data-seed-place)))
+      (adapt session (envelope :focus "@1/article/title"
+                               :visited '(("@1/article" . "title")) :modes #("field-editing")))
+      (let* ((tree (generate (make-web-medium) (article-form)))
+             (place (com.inuoe.jzon:parse (tree-attr tree :data-seed-place))))
+        (is (equal "demo.access" (tree-attr tree :data-seed-system)))
+        (is (equal "@1/article/title" (gethash "focus" place)))
+        (is (equal "title" (gethash "@1/article" (gethash "visited" place))))
+        (is (equalp #("field-editing") (gethash "modes" place)))))))
+
+(def-test place-only-on-its-own-branch ()
+  "A view built in another branch's context does not carry the running
+   branch's place."
+  (in-cms ()
+    (adapt (make-session) (envelope :focus "@1/article/title"))
+    (let ((other (let ((seed.generate:*branch-context* '(:system :demo.access :branch :catalog)))
+                   (dx (:as :page) (dx (:by :entering :name :q) "")))))
+      (is (equal "catalog" (tree-attr (generate (make-web-medium) other) :data-seed-branch)))
+      (is (null (tree-attr (generate (make-web-medium) other) :data-seed-place))))))
+
 (def-test clear-drafts-of-collection ()
   "Clearing a collection's drafts, after a successful submit, clears those of
    its fields, nested collections included, for its record only."

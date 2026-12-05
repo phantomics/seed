@@ -6,6 +6,6 @@
   :license  "GPL-3.0"
   :version "0.0.1"
   :serial t
-  :depends-on ("seed.generate" "seed.contact.http" "pla.browser.common")
+  :depends-on ("seed.generate" "seed.contact.http" "pla.browser.common" "seed.keys")
   :components ((:file "package")
                (:file "maple")))

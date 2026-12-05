@@ -557,3 +557,19 @@
         (is (member "meta" keys :test #'equal))
         (is (find-trees tree (lambda (n) (and (equal "toolbar" (tree-attr n :role))
                                               (equal "group" (tree-attr n :data-nav))))))))))
+
+(def-test place-kept-and-rendered ()
+  "The place the client reports for the CMS — its focus, visited map and
+   local modes — is kept, and rendered on the root of the CMS's view for a
+   reload (SEED-D71)."
+  (with-clean-blog
+    (write-test-article "Only")
+    (let ((session (make-session)))
+      (open-edit session 1)
+      (call-cms session (envelope :focus "@1/article/title"
+                                  :visited '(("@1/article" . "title"))
+                                  :modes #("field-editing")))
+      (let ((html (rendered-view session)))
+        (is (search "data-seed-place" html))
+        (is (search "@1/article/title" html))
+        (is (search "field-editing" html))))))

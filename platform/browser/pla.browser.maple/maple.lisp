@@ -104,6 +104,87 @@
 ;;                    (setf (symbol-function ',to-stop)    ,stopper
 ;;                          (symbol-function ',to-restart) ,restarter))))))))
 
+;;; The browser's rendering of the keys system's tables (SEED-D59): the
+;;; keyboard's manifest (SEED-D69), with each binding rendered as Mousetrap's
+;;; key string.  The keypad's keys arrive with the arrows' codes, so Mousetrap
+;;; cannot tell them apart and they are left out, as the arrows already serve;
+;;; Mousetrap reads the Menu key's code as meta, so the client catches that key
+;;; itself; and browsers do not report Hyper.
+
+(defparameter +mousetrap-keys+
+  (append '(("left" . "left") ("right" . "right") ("up" . "up") ("down" . "down")
+            ("enter" . "enter") ("escape" . "esc") ("tab" . "tab") ("space" . "space")
+            ("backspace" . "backspace") ("delete" . "del") ("insert" . "ins")
+            ("home" . "home") ("end" . "end") ("page-up" . "pageup") ("page-down" . "pagedown"))
+          (loop :for n :from 1 :to 19 :collect (cons (format nil "f~d" n) (format nil "f~d" n))))
+  "Mousetrap's names for the notation's named keys, by their names in a
+   manifest.")
+
+(defparameter +mousetrap-modifiers+
+  '(("shift" . "shift") ("control" . "ctrl") ("meta" . "alt") ("super" . "meta") ("mod" . "mod"))
+  "Mousetrap's names for the keyboard's modifiers (SEED-D46, SEED-D67).")
+
+(defun mousetrap-combo (modifiers key)
+  "Mousetrap's string for KEY, a manifest's key name, held with MODIFIERS,
+   the keyboard's modifier names; or NIL if Mousetrap cannot bind it."
+  (let ((key-name (if (= 1 (length key))
+                      (let ((char (char key 0)))
+                        (cond ((char= char #\+) "plus")
+                              ((upper-case-p char)
+                               (push "shift" modifiers)
+                               (string (char-downcase char)))
+                              (t key)))
+                      (rest (assoc key +mousetrap-keys+ :test #'string=))))
+        (names (mapcar (lambda (m) (rest (assoc m +mousetrap-modifiers+ :test #'string=)))
+                       (remove-duplicates modifiers :test #'string=))))
+    (when (and key-name (notany #'null names))
+      (format nil "~{~a+~}~a"
+              (sort names #'< :key (lambda (name)
+                                     (position name (mapcar #'rest +mousetrap-modifiers+)
+                                               :test #'string=)))
+              key-name))))
+
+(defun browser-keys (manifest)
+  "MANIFEST, a keys manifest, with its combos: each binding's Mousetrap
+   string, alone and with the modifiers of each slot set the modes' cells
+   use for its term, with the term and slots it gives."
+  (let* ((vocabulary (gethash "vocabulary" manifest))
+         (slot-modifiers (loop :for slot :across (gethash "slots" vocabulary)
+                               :collect (cons (gethash "slot" slot) (gethash "control" slot))))
+         (slot-sets (make-hash-table :test #'equal))
+         (combos nil) (seen (make-hash-table :test #'equal)))
+    (loop :for mode :across (gethash "modes" manifest)
+          :do (loop :for cell :across (gethash "cells" mode)
+                    :for slots := (coerce (gethash "slots" cell) 'list)
+                    :when slots
+                      :do (pushnew slots (gethash (gethash "term" cell) slot-sets) :test #'equal)))
+    (loop :for binding :across (gethash "bindings" vocabulary)
+          :for term := (gethash "term" binding)
+          :for control := (gethash "control" binding)
+          :for key := (gethash "key" control)
+          :for modifiers := (coerce (gethash "modifiers" control) 'list)
+          :do (dolist (slots (cons nil (reverse (gethash term slot-sets))))
+                (let* ((extra (mapcar (lambda (slot) (rest (assoc slot slot-modifiers :test #'string=)))
+                                      slots))
+                       (combo (and (notany #'null extra)
+                                   (mousetrap-combo (append extra modifiers) key))))
+                  (when (and combo (not (gethash combo seen)))
+                    (setf (gethash combo seen) t)
+                    (let ((entry (make-hash-table :test #'equal)))
+                      (setf (gethash "combo" entry) combo
+                            (gethash "term" entry) (coerce (append slots (list term)) 'vector))
+                      (push entry combos))))))
+    (setf (gethash "combos" manifest) (coerce (nreverse combos) 'vector))
+    manifest))
+
+(defun browser-keys-json ()
+  "The keyboard's manifest for the browser: the keyboard's vocabulary and
+   the modes of keyboard navigation, the form's tree and a field's edit mode
+   (SEED-0015, step 8), with their Mousetrap combos, as JSON."
+  (seed.keys:manifest-json
+   (browser-keys (seed.keys:mode-manifest 'seed.keys:keyboard
+                                          '(seed.keys:form-tree seed.keys:field-editing)))))
+
 (defun build-static-page (stream portal-sym)
   (let ((spinneret:*html* stream))
     (spinneret:with-html
@@ -112,6 +193,8 @@
                     (:link :rel "stylesheet" :href "./build/ext.css")
                     (:link :rel "stylesheet" :href "./build/int.css"))
              (:body (:div :id "main" :class "ui" :hx-post "/render/"
+                          ;; The keyboard's manifest, which the client binds (SEED-D69).
+                          :data-seed-keys (browser-keys-json)
                           :hx-trigger "load, submit, refresh, navigate"
                           :hx-vals (format nil "js:{...ejoin(~a,event)}"
                                            (seed.generate::psl (create system (lisp (string portal-sym))

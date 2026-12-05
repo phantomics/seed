@@ -51,6 +51,7 @@
            #:envelope-rejected
            #:field-draft
            #:reported-focus
+           #:reported-place
            #:clear-drafts
            #:discard-drafts
            ;; validation and errors
