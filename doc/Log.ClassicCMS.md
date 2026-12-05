@@ -2351,11 +2351,113 @@ Table: Files changed in step 8c, at `133ace4`.
 | `test/test-cms.lisp`, `test/helpers-cms.lisp` | Modified | The `cms-navigation` suite |
 
 
+## Update 2026-12-05 — Step 8d1: the server's side of keyboard navigation
+
+Landed at `ea3ede8`. Step 8d was split in two, in review: 8d1, the server's
+side, here, and 8d2, the client. Three choices were settled with it:
+
+- **A pane's focus is a path of navigation keys** from the pane's row down,
+  each member of the row written by its place in it, as
+  `@1/article/title`, since the row's members have no keys of their own;
+  the visited map is keyed by the paths of groups.
+- **The old focus mark is to be replaced.** The server's mark of the
+  focused field, `data-seed-focus` by field name, gives way at 8d2 to the
+  pane's place, which the client keeps on `#main` and the server renders
+  for a reload. 8d1 is additive: the client still reports a field's name
+  as its focus, and the mark still serves, until 8d2 changes both.
+- **Mousetrap's gaps.** The keypad's keys arrive with the arrows' codes, so
+  they are left out of the browser's rendering, the arrows already serving;
+  Mousetrap reads the Menu key's code, 93, as meta, so the client will
+  catch that key with its own listener, by its name, while Shift with F10
+  goes through Mousetrap. Browsers do not report Hyper.
+
+### The keyboard's manifest
+
+`maple` now depends on the keys system.
+`platform/browser/pla.browser.maple/maple.lisp:browser-keys-json@ea3ede8`
+renders the manifest of the keyboard's vocabulary and the form-tree and
+edit modes, and
+`platform/browser/pla.browser.maple/maple.lisp:browser-keys@ea3ede8` adds
+its combos: each binding's Mousetrap string, alone and with the modifiers
+of each slot set the modes' cells use for its term, with the term and slots
+it gives (SEED-D59). Keyboard modifiers are named as Mousetrap names them
+— Meta as `alt`, Super as `meta`
+(`platform/browser/pla.browser.maple/maple.lisp:mousetrap-combo@ea3ede8`).
+For the two modes, the combos are the four arrows, Control with Up and
+Down, Enter, Space, Tab and Escape, Shift with F10, and `a`. The page
+template
+(`platform/browser/pla.browser.maple/maple.lisp:build-static-page@ea3ede8`)
+puts the manifest, about 3.8 KB of JSON, on `#main` as `data-seed-keys`,
+and the tracked `index.html` was regenerated; before the change, its
+generator was confirmed to reproduce it.
+
+### Each pane's place
+
+An envelope may now report, beside its `focus`, a `visited` map and the
+pane's local `modes`
+(`modulate2/modulate2.lisp:envelope-place@ea3ede8`). A focus that is not a
+string, a visited map that is not an object of strings, modes that are not
+a list of names, or a place larger than the limits — 512 characters for a
+path or key, 256 entries in the visited map, 8 modes of 64 characters —
+rejects the envelope, and nothing is stored. The server keeps the place
+beside the drafts
+(`modulate2/modulate2.lisp:save-reported-state@ea3ede8`); a request that
+reports no visited map or modes leaves those stored as they were.
+`reported-place` gives it to a branch.
+
+The root of the branch's view carries the stored place as JSON, in
+`data-seed-place`, for the client to restore after a reload or in a new
+session (`modulate2/modulate2.lisp:place-attributes@ea3ede8`, added to the
+attributes that declare a view's context), and only on that branch's own
+view, not on a view of another branch rendered beside it.
+
+### Verification
+
+Table: Test results at `ea3ede8`.
+
+| Suite | Tests | Checks | Result |
+|---|---|---|---|
+| `seed.modulate2.test` | 167 (5 new) | 393 | All pass |
+| `seed.cms.test` | 37 (1 new) | 115 | All pass |
+| `seed.client.test` | 7 (3 new), running 28 jsdom tests | 21 | All pass |
+| `seed.keys.test` | 28 | 124 | All pass |
+| `seed.generate.test` | 39 | 69 | All pass |
+| `seed.bridge.classic.test` | 17 | 49 | All pass |
+
+The new tests cover a place reported, kept across requests, and rejected
+when malformed or too large; the place rendered on its own branch's view
+root, and not on another branch's; the place reported through the CMS and
+rendered on its view; the tracked `index.html` matching its generator; the
+page carrying the keyboard's manifest; and its Mousetrap combos, with the
+keypad, the Menu key, Hyper and alias sets that are off left out. The test
+that the place is rendered only on its own branch's view was added after
+the code, when that behaviour was found untested. Run against three
+mutants — the place rendered on any branch's view, a place not checked,
+and the visited map and modes not saved — each failed the tests meant for
+it. `maple` gives the 13 compiler warnings it gave before the change, and
+no new one.
+
+### Files
+
+Table: Files changed in step 8d1, at `ea3ede8`.
+
+| File | Status | Notes |
+|---|---|---|
+| `modulate2/modulate2.lisp`, `modulate2/package.lisp` | Modified | The place in the envelope, kept, and rendered on the view's root; `reported-place` |
+| `platform/browser/pla.browser.maple/maple.lisp` | Modified | The keyboard's manifest with Mousetrap combos, on `#main` |
+| `platform/browser/pla.browser.maple/pla.browser.maple.asd` | Modified | Depends on `seed.keys` |
+| `portals/portal.demo1/ui-browser/index.html` | Modified | Regenerated |
+| `test/test-collections.lisp`, `test/helpers-m2.lisp` | Modified | 5 tests of the place; the envelope helper reports one |
+| `test/test-cms.lisp`, `test/helpers-cms.lisp` | Modified | The place through the CMS |
+| `test/test-client.lisp`, `test/helpers-client.lisp` | Modified | The page's build check; the manifest and its combos |
+
+
 ## Outstanding Work
 
-- Step 8 of SEED-0015, keyboard navigation: 8d, the client and the server's
-  memory, with the roving `tabindex` moved there from 8c. Then step 9,
-  sorting.
+- Step 8 of SEED-0015, keyboard navigation: 8d2, the client — its
+  bindings, handlers and walker, the roving `tabindex`, the banks, edit
+  mode, announcements and the direction shown — retiring the old focus
+  mark. Then step 9, sorting.
 - Correct Seed's ProseMirror bootstrap and add `prosemirror-keymap`, when
   `:provision-document` arrives.
 - Show an article's author by name in the metadata panel, through a

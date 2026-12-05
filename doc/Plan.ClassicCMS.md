@@ -1803,7 +1803,8 @@ Each step is recorded in a Log (SEED-0016) as it lands.
      bank is rebuilt in the new grammar. Tests in `seed.modulate2.test`.
      Assigning the roving `tabindex` moved to 8d, since only the client
      knows the point between requests (the Log's update on 8c).
-   - **8d — The client, and the server's memory.** `maple` renders the
+   - **8d — The client, and the server's memory,** in two parts: 8d1, the
+     server's side, done at `ea3ede8`, and 8d2, the client. `maple` renders the
      manifest — the keyboard's vocabulary and the two modes' layouts — as
      JSON in the page, and the client binds Mousetrap from it; the library
      of handlers, with the generic handler and the edit mode's, the edit
