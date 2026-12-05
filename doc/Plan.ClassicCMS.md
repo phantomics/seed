@@ -1792,7 +1792,7 @@ Each step is recorded in a Log (SEED-0016) as it lands.
      (SEED-D67); the checks and lookups
      (SEED-D58); mode manifests rendered as JSON
      (SEED-D69). Tests in `seed.keys.test`.
-   - **8c — The navigation projection,** in `modulate2`: `data-nav` and
+   - **8c — The navigation projection,** done at `133ace4`, in `modulate2`: `data-nav` and
      `data-nav-key` on manifestations after the Tier-1 defaults, by
      SEED-D38's rules; navigation keys from a node's `:name`, else its
      `:record` — the article list's rows carry `edit-article`'s index —
@@ -1801,6 +1801,8 @@ Each step is recorded in a Log (SEED-0016) as it lands.
      a row of siblings (SEED-DRAFT-classiccms-D27); old-grammar regions left
      unmarked, so that navigation does not enter them, until the secondary
      bank is rebuilt in the new grammar. Tests in `seed.modulate2.test`.
+     Assigning the roving `tabindex` moved to 8d, since only the client
+     knows the point between requests (the Log's update on 8c).
    - **8d — The client, and the server's memory.** `maple` renders the
      manifest — the keyboard's vocabulary and the two modes' layouts — as
      JSON in the page, and the client binds Mousetrap from it; the library

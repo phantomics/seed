@@ -2239,10 +2239,123 @@ Table: Files added in step 8b, at `7dd384c`.
 | `test/seed.keys.test.asd`, `test/package-keys.lisp`, `test/helpers-keys.lisp`, `test/test-keys.lisp` | New | The test system, its suites, test tables and 28 tests |
 
 
+## Update 2026-12-05 — Step 8c: the navigation projection
+
+Landed at `133ace4`. Every tree `modulate2` renders for the web is now
+marked with its navigation projection (SEED-D38, SEED-D40): `data-nav`
+(`stop` or `group`) and `data-nav-key` on the elements the projection
+keeps, with the roles of SEED-D73. Nothing moves the point yet; the client
+of 8d walks these marks.
+
+### Stops, groups and collapsing
+
+The projection is computed as the tree is rendered, after each node's
+Tier-1 defaults have added their controls
+(`modulate2/modulate2.lisp:nav-kind@133ace4`,
+`modulate2/modulate2.lisp:nav-stop-count@133ace4`):
+
+- **Stops** are atoms whose modality is interactive — `:entering`,
+  `:choosing`, `:cycling`, `:activating`, `:submitting` — and nodes with a
+  widget modality, such as the editor.
+- **Groups** are nodes holding two or more stops.
+- **A node holding one stop collapses into it,** left unmarked, and the
+  stop takes its key, so that each row of the article list, holding only
+  its edit control, is reached at that control under the row's key.
+- **Always groups:** toolbars — sequences with `(:as :controls)` — list
+  fields, and the root of each rendered tree, even with one stop, so that
+  a client finds a pane's row of control banks and work area
+  (SEED-DRAFT-classiccms-D27, SEED-D70) among its outermost marked
+  elements, the banks being the toolbars among them.
+- **Unmarked:** observed values, the wrappers rendering adds, and anything
+  that is not a manifestation, such as an old-grammar region — today the
+  secondary control bank — so that navigation does not enter it.
+
+### Keys
+
+`modulate2/modulate2.lisp:nav-key@133ace4` keys a node by its `:name`;
+else by its `:record`; else, for a control, by its action; else by its
+position among its parent's members, written with `#` — `#0`, `#1` — so
+that a position cannot be taken for a record's key among the same
+siblings. A list field's items are keyed `item-` and the item, so that an
+item named "add" cannot be taken for the add control. The `:record` slot's
+documentation now includes the rows of a list of records, and the CMS's
+rows carry their article's index as edit-article counts it
+(`systems/demo.access/seed.lisp:cms-article-row@133ace4`).
+
+### Roles and focus
+
+`modulate2/modulate2.lisp:nav-annotate@133ace4` adds the marks to the top
+element of each stop's or group's rendering:
+
+- a group takes the role `group` unless it has a role of its own, as a
+  collection's `form` and a toolbar's `toolbar`, and its label if it has
+  one;
+- a field's stop is its wrapper: focusable from script (`tabindex="-1"`),
+  a `group` labelled by the field's label element, or by its label when it
+  has none, as the editor has not, and described by a hidden "Press Enter
+  to edit." (SEED-D39, SEED-D73); its input is not itself a stop;
+- a list field's entry has such a wrapper of its own, and its remove and
+  add controls are stops
+  (`modulate2/modulate2.lisp:generate-list-field@133ace4`).
+
+The Plan placed the roving `tabindex` in 8c. Which stop has `tabindex="0"`
+depends on the point, which only the client knows between requests, so
+its assignment moved to 8d; in 8c, controls and inputs keep the browser's
+own tab order, so that Tab works as before until the client manages it.
+Section `region` roles wait for section movement, and SEED-D38's
+annotation overriding the projection is not built, since nothing yet
+needs it.
+
+### Verification
+
+Table: Test results at `133ace4`.
+
+| Suite | Tests | Checks | Result |
+|---|---|---|---|
+| `seed.modulate2.test` | 162 (10 new) | 373 | All pass |
+| `seed.cms.test` | 36 (3 new) | 112 | All pass |
+| `seed.client.test` | 4, running 28 jsdom tests | 4 | All pass |
+| `seed.generate.test` | 39 | 69 | All pass |
+| `seed.bridge.classic.test` | 17 | 49 | All pass |
+
+The new `m2-navigation` suite covers fields, controls and observed values;
+a field's wrapper; controls keeping their tab order; groups, their roles
+and their children; collapsing; positional keys; toolbars and roots as
+groups; list fields; the Tier-1 defaults' controls counted; and distinct
+keys among siblings. The new `cms-navigation` suite covers the article
+list's rows keyed by their index, distinct keys in the list, create and
+edit views, and the edit form's place in the projection. Two of the new
+tests were wrong as first written — a predicate that matched any marked
+element, and an expectation that dropped the toolbar — and were corrected
+before the step landed. Run against four mutants — no collapsing, records
+not used as keys, the Tier-1 controls not counted, and fields without
+wrappers — each failed the tests meant for it.
+
+Against a running server, the page's primary bank was a toolbar group
+holding the "new" stop, and the old-grammar secondary bank was unmarked;
+the list view was a group of the rows' edit stops, keyed by the articles'
+indices; and the edit view held the `article` form, the `meta` panel, the
+`keywords` list field with its entry, the `body` editor, and the form's
+toolbar with Save and Back. No error was logged.
+
+### Files
+
+Table: Files changed in step 8c, at `133ace4`.
+
+| File | Status | Notes |
+|---|---|---|
+| `modulate2/modulate2.lisp` | Modified | The projection, its keys and marks; the list field's stops |
+| `systems/demo.access/seed.lisp` | Modified | The article list's rows carry their index as `:record` |
+| `test/test-navigation.lisp` | New | The `m2-navigation` suite |
+| `test/helpers-m2.lisp`, `test/seed.modulate2.test.asd` | Modified | The suite and its helpers |
+| `test/test-cms.lisp`, `test/helpers-cms.lisp` | Modified | The `cms-navigation` suite |
+
+
 ## Outstanding Work
 
-- Step 8 of SEED-0015, keyboard navigation: 8c, the navigation projection;
-  8d, the client and the server's memory. Then step 9, sorting.
+- Step 8 of SEED-0015, keyboard navigation: 8d, the client and the server's
+  memory, with the roving `tabindex` moved there from 8c. Then step 9,
+  sorting.
 - Correct Seed's ProseMirror bootstrap and add `prosemirror-keymap`, when
   `:provision-document` arrives.
 - Show an article's author by name in the metadata panel, through a
