@@ -1780,7 +1780,7 @@ Each step is recorded in a Log (SEED-0016) as it lands.
      `createCodemirror` taking extra extensions, so that the edit mode's
      keymap can be installed at `Prec.lowest`; the bundle rebuilt, and the
      editor checked unchanged. Mousetrap added to the client test harness.
-   - **8b — The keys system,** `seed.keys`, in `keys/`
+   - **8b — The keys system,** done at `7dd384c`, `seed.keys`, in `keys/`
      (SEED-DRAFT-classiccms-D26): the notation read and canonicalised
      (SEED-D47, SEED-D48); the keyboard's
      vocabulary — the arrows, the keypad and `hjkl` (off), Seed's trigger

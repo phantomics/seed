@@ -2086,11 +2086,163 @@ Table: Files changed in step 8a, at `17ea41e`.
 | `test/helpers-client.lisp`, `test/test-client.lisp` | Modified | The build check for `cm-app.js` |
 
 
+## Update 2026-12-04 — Step 8b: the keys system
+
+Landed at `7dd384c`. The keys system is the system `seed.keys`, in
+`keys/` (SEED-DRAFT-classiccms-D26), depending only on jzon. It holds the
+notation, vocabulary and mode tables with their checks and lookups, the
+rule that resolves a press, mode manifests as JSON, and the standard tables
+of step 8, as the Arch document on keymapping (SEED-0017) specifies them.
+Nothing uses it yet; 8d binds its manifests in the browser.
+
+### The notation
+
+`keys/notation.lisp:canonical-press@7dd384c` reads a press and returns it
+in canonical form, so that two ways of writing one press are one press
+(SEED-D47):
+
+- **keys:** the named keys, among them the keypad's as Emacs names them
+  and F1 to F24, and printable characters; the space character is the key
+  `:space`;
+- **chords:** modifiers in the order Shift, Control, Meta, Super, Hyper,
+  with Shift and a letter written as the capital letter;
+- **sequences:** vectors, a sequence of one being that press.
+
+Anything else signals `keys-error`. `keys/notation.lisp:resolve-mod@7dd384c`
+resolves the virtual `:mod` to Super on macOS and to Control elsewhere
+(SEED-D48).
+
+### Vocabulary tables
+
+`defvocabulary` expands to a call of
+`keys/vocabulary.lisp:vocabulary-from-spec@7dd384c` on its quoted clauses,
+so that tests can call the constructor directly. A vocabulary has
+sub-tables for directions, triggers, slots and the universal commands, in
+alias sets that may be off until enabled (SEED-D50).
+`keys/vocabulary.lisp:check-vocabulary@7dd384c` rejects:
+
+- a header naming an unknown term;
+- a row wider or narrower than its header;
+- a cell the notation cannot read;
+- two cells binding one control;
+- a slot given something other than a modifier, or a modifier given two
+  slots;
+- a vocabulary without `:menu` or `:exit-mode` in alias sets that are on,
+  or, on a keyboard, without a menu key that is not printable, so that
+  turning printable keys off leaves every operation reachable (SEED-D62).
+
+`keys/vocabulary.lisp:press-term@7dd384c` gives a press's term, with the
+slots of the modifiers it adds to its control in rank order. It gives
+nothing for a press outside the enabled alias sets, or one adding a
+modifier that has no slot (SEED-D67). Shift and a letter of an alias set
+such as `hjkl` gives that letter's term with `:alpha`. The other lookups
+give a term's presses, the device's profile — its slots, whether it has a
+keyboard's keys, and the terms it supplies — and the alias sets made only
+of printable characters, which a person must be able to turn off.
+
+### Mode tables
+
+`defkeymode` likewise expands to a call of
+`keys/modes.lisp:keymode-from-spec@7dd384c`. A mode declares its
+operations, and its layouts, one for each number of slots, each with a
+directions matrix and a triggers matrix whose rows are headed by slot sets
+(SEED-D52, SEED-D56):
+
+- **One cell, every column.** A row of one cell in a matrix of several
+  columns applies its operation to every column, with the column's term as
+  argument (SEED-D52). In a matrix of one column, a single cell is an
+  ordinary cell.
+- **Checks.** An operation the mode does not declare, a slot that is
+  unknown or beyond its layout's slots, two rows with one head, two
+  layouts for one slot count, and a header from the wrong family are
+  rejected.
+- **Choosing a layout.** `keys/modes.lisp:keymode-layout@7dd384c` gives a
+  device the layout with the most slots it supplies, or else the smallest,
+  without the rows needing slots it lacks (SEED-D56).
+- **Lookups.** `keys/modes.lisp:mode-operation@7dd384c` gives the operation
+  a term with slots names, always as a list of the operation and its
+  arguments; `keys/modes.lisp:operation-presses@7dd384c` gives the presses
+  that perform an operation on a device, combining a cell's slots with the
+  vocabulary's modifiers and its term with the vocabulary's controls.
+- **Stacking.** A mode is transparent and pushed by the server unless it
+  declares itself opaque or local (SEED-D69).
+
+`keys/modes.lisp:resolve-press@7dd384c` applies SEED-D67's rule: a press of
+a vocabulary control resolves on the abstract plane, as its term with
+slots; any other press stays on the keyboard plane, as its chord, for key
+tables. Key tables and layer tables are not built, since step 8 needs
+neither.
+
+### Mode manifests
+
+`keys/manifest.lisp:mode-manifest@7dd384c` gives a stack's manifest on a
+device (SEED-D69): the device's enabled bindings, each a family, an alias
+set, a term and a control as its key and modifiers, with its slots'
+modifiers and its slot count; and each mode's name, whether it is opaque
+or local, its operations with their labels, and the cells of the layout the
+device uses, each with its slots, term, operation and arguments. The data
+is neutral: rendering a control as a Mousetrap string is `maple`'s, at 8d
+(SEED-D59).
+
+### The standard tables
+
+`keys/standard.lisp@7dd384c` defines:
+
+- **`keyboard`,** the keyboard's vocabulary: the arrows and the keypad for
+  directions, with `hjkl` off; Enter, Space, Tab and Escape as the
+  triggers; Shift, Control, Meta, Super and Hyper as `:alpha` to
+  `:epsilon` (SEED-D49, SEED-D68); the Menu key or Shift with F10 for the
+  menu; and `a` to leave a mode.
+- **`form-tree`,** the default mode: the directions move the point, `:beta`
+  with Up or Down steps along the pane's row (SEED-D61, SEED-D70), Enter
+  engages, Space alternates and Escape cancels (SEED-D51). The cross
+  trigger's cell is empty, leaving Tab to the browser until section
+  movement, as the Plan provides.
+- **`field-editing`,** a field's edit mode, opaque and local: Enter submits
+  a field that submits itself, and Escape leaves.
+
+Commands may carry slots, as Shift with `a` gives `(:alpha :exit-mode)`;
+no mode uses that yet. A vocabulary for a device without a keyboard's keys
+takes keyword controls; only the keyboard is exercised so far.
+
+### Verification
+
+Table: Test results at `7dd384c`.
+
+| Suite | Tests | Checks | Result |
+|---|---|---|---|
+| `seed.keys.test` (new) | 28 | 124 | All pass |
+
+The suite's six suites cover the notation, vocabulary tables, mode tables,
+the resolution rule, manifests and the standard tables, against small test
+tables of their own and the spreadsheet mode of SEED-0017's Appendix C.
+Twenty-seven tests were written before the code; the test that a keyboard's
+menu needs a key that is not printable was added after it, when that rule
+was found untested. Run against four mutants — a modifier without a slot
+ignored, the richest layout always chosen, a chord's modifiers left in the
+order written, and the vocabulary's checks skipped — each failed the tests
+meant for it. The system compiles without warnings.
+
+### Files
+
+Table: Files added in step 8b, at `7dd384c`.
+
+| File | Status | Notes |
+|---|---|---|
+| `keys/seed.keys.asd`, `keys/package.lisp` | New | The system and its exports |
+| `keys/notation.lisp` | New | Keys, chords and sequences; `:mod` |
+| `keys/tables.lisp` | New | Terms, slots and the grid every table shares |
+| `keys/vocabulary.lisp` | New | Vocabulary tables, their checks and lookups |
+| `keys/modes.lisp` | New | Mode tables, layouts, their lookups, and the resolution rule |
+| `keys/manifest.lisp` | New | Mode manifests as JSON |
+| `keys/standard.lisp` | New | The keyboard's vocabulary; the form-tree and edit modes |
+| `test/seed.keys.test.asd`, `test/package-keys.lisp`, `test/helpers-keys.lisp`, `test/test-keys.lisp` | New | The test system, its suites, test tables and 28 tests |
+
+
 ## Outstanding Work
 
-- Step 8 of SEED-0015, keyboard navigation: 8b, the keys system; 8c, the
-  navigation projection; 8d, the client and the server's memory. Then step
-  9, sorting.
+- Step 8 of SEED-0015, keyboard navigation: 8c, the navigation projection;
+  8d, the client and the server's memory. Then step 9, sorting.
 - Correct Seed's ProseMirror bootstrap and add `prosemirror-keymap`, when
   `:provision-document` arrives.
 - Show an article's author by name in the metadata panel, through a
