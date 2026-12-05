@@ -82,12 +82,34 @@ cites:
   - title:     "Fresnel — Display Vocabulary for RDF"
     locator:   "W3C Semantic Web Interest Group, w3.org/2005/04/fresnel-info"
     external:  true
+  - title:     "K Reference Manual, Version 2.0"
+    locator:   "Kx Systems, 1998 (edition 1, revision 4, distributed with K-Lite); copy at ~/Documents/lit/manuals/kreflite.pdf"
+    external:  true
+  - title:     "A+ Reference Manual: Introduction to Screen Management; Dependencies; Callback Functions"
+    locator:   "Morgan Stanley, GNU FDL; aplusdev.org, APlusRefV2_21, _17 and _18, via the Internet Archive (snapshots of 2021)"
+    external:  true
+  - title:     "A+"
+    locator:   "CodeArchaeology, https://codearchaeology.dev/languages/a (November 2026)"
+    external:  true
+  - title:     "Intro to K, by Arthur Whitney"
+    locator:   "Hacker News discussion, https://news.ycombinator.com/item?id=1458016 (2010)"
+    external:  true
+  - title:     "A Shallow Introduction to the K Programming Language (2002)"
+    locator:   "Hacker News discussion, https://news.ycombinator.com/item?id=23048399 (2020)"
+    external:  true
+  - title:     "awesome-k: k/q/kdb+ resources"
+    locator:   "https://github.com/mkmik/awesome-k (consulted December 2026)"
+    external:  true
+  - title:     "Kona"
+    locator:   "README, https://github.com/kevinlawler/kona (consulted December 2026)"
+    external:  true
 open-questions:
   - SEED-O1
   - SEED-O2
   - SEED-O3
   - SEED-O4
   - SEED-O5
+  - SEED-DRAFT-interfacemodels-O6
 ---
 
 # Interface Models and Data–Interface Unification: Survey
@@ -480,6 +502,162 @@ just two-dimensional grids of cells. The `:provision-sheet` modality
 (SEED-0004) is Seed's way of hosting the spreadsheet pattern
 within the manifestation framework.
 
+### Array-Language Environments (A+ and K)
+
+Arthur Whitney's array languages carried the spreadsheet's collapse of data
+and interface into general programming, two decades before reactive web
+frameworks. Whitney began A at Morgan Stanley in 1988, to move the firm's
+APL applications from mainframes to Unix workstations; colleagues extended
+it into A+, adding a graphical interface its users called "electric", in
+which variables and widgets stay synchronised. Morgan Stanley released A+
+under the GPL in 2001, with its reference manual under the GFDL. Whitney
+left in 1993 to found Kx Systems and develop K, which carried the same
+interface model in a smaller language.
+
+**A+ screen management.** In A+, a global variable is *bound* to a display
+class (`` `b is `array ``) and shown (`` show `b ``); `has` sets a display
+attribute, `of` reads one, `hide` removes the display and `free` releases
+the binding. The A+ Reference Manual states the central property plainly:
+"a change to the value of a variable will be immediately visible on the
+screen, and a change to the screen will be immediately reflected in the
+value of the appropriate variable" — even for a graph, whose points can be
+dragged to change the data. A variable that is shown without a class is
+bound by default according to its data, under ordered rules: a function
+becomes a button; a vector tries table, then graph, layout, array and
+scalar; a matrix tries layout, array and scalar. The display classes fall
+into simple displays, entry fields, buttons, slot-fillers (check boxes,
+radio buttons, menus, trees), containers (layout, window, notebook, panes)
+and two special containers, table and graph, whose children are bound to
+classes of their own. *Dependencies* — global variables defined by an
+expression, evaluated when referenced after their inputs change — and
+*callbacks* — functions run when a variable is assigned or a screen event
+occurs — complete the model. The manual's second example captures it: a
+text field into which the user types an expression, a dependency that
+computes a trace from that expression, and a graph of the trace, which
+redraws as soon as a new expression is entered. The screen system ran on
+the X Window System.
+
+**K's attributes.** The K Reference Manual for version 2.0 (Kx Systems,
+1998) presents K as bringing "both the spreadsheet and relational database
+models to bear on problems with large amounts of data". Its interface rests
+on *attributes*: "an attribute is a global variable with a special
+association to another global variable", named after it — `v..f` is the
+format attribute of `v`, held in `v`'s attribute dictionary `v.`.
+Attributes are variables themselves, and so can have attributes of their
+own. The primitive attributes are arrangement (`..a`), background and
+foreground colour (`..bg`, `..fg`), display class (`..c`: `form`, `data`,
+`chart`, `plot`, `button`, `check` or `radio`), click and double-click
+expressions (`..k`, `..kk`), dependency (`..d`), editability (`..e`),
+format (`..f`), help text (`..h`), label (`..l`), option list (`..o`),
+trigger (`..t`), update (`..u`), validation (`..g`) and minimum width and
+height (`..x`, `..y`); users may add attributes of their own. Charting a
+list of numbers takes two lines:
+
+```
+n..c: `chart
+`show $ `n
+```
+
+and, in the manual's words, "the screen display of any value and the value
+itself are tightly coupled". When the user edits a display, the variable
+changes, its trigger fires at once, and every variable that depends on it is
+marked invalid and recomputed if it is shown. Dependencies are lazy,
+spreadsheet-like formulas over whole fields — the manual's example is
+`PresentValue..d: "+/ CashFlows * Discounts[Dates]"` — and cycles are
+forbidden; triggers run immediately for their side effects, such as sending
+a new value to another K process. Every variable, screen object and
+attribute lives in one hierarchical namespace, the K-tree, so that "every
+component in an application is a data object in the K-tree". Two of the
+attributes form a pair: format (`..f`) turns a value into the text shown,
+and validation (`..g`) is described as "essentially an inverse" to it,
+turning edited text back into a value or signalling an error. The manual's
+description of file naming refers to both Unix and Windows NT, so K 2.0
+was not tied to one platform; how its GUI was implemented on each is left
+to the K User Manual's appendices, which were not examined.
+
+**The removal.** K's later generations dropped the interface. A commenter
+familiar with K4, the language under kdb+ and q (2003), wrote in 2010 that
+"'electric' gui is gone; dependencies are still there in pretty much the
+same way, but triggers take a wholly different form". When the GUI went is
+not settled by the sources examined: a curated history of the K versions
+says "K2 -> K3 mostly dropped GUI afaik", while a 2002 introduction to K,
+from the K3 era, still describes "a unique, declarative GUI subsystem that
+is based around the K tree and triggers". On why, one account, in a 2020
+discussion of that introduction, is that the GUI "was eventually dropped
+because all the customers were making web front ends anyway". It is
+plausible that Whitney's long pursuit of a smaller language also played a
+part, but no source examined says so. The timing matters for interpretation:
+at the turn of the century desktop toolkits were in flux (Win32 and COM,
+Java Swing from 1998, .NET from 2002, Motif giving way to GTK and Qt), and
+the web lacked most of what a derived interface needs — the asynchronous
+request arrived around 1999 and was named "Ajax" only in 2005. (These dates
+rest on general knowledge, not on sources examined for this survey.)
+
+**Relevance to Seed:** A+ and K are the closest historical precedent for
+Seed's thesis, and the history of their interface is a lesson in how such a
+system succeeds and how it is lost. Six parallels organise the comparison.
+
+1. **Interfaces derived from annotated data.** K's attributes are the
+   nearest earlier analogue to `fx` annotations, and A+'s default class
+   binding — a display chosen by the shape and type of the data, under
+   ordered fallbacks — is the nearest earlier analogue to Seed's inference
+   of IS and its default BY. Seed refines the model in two ways. K's
+   attributes mix concerns in one bag — a display class beside
+   editability, behaviour and layout — where IS/AS/BY separates what a
+   datum is, the role it plays and how it is engaged. And K's attributes
+   attach to *names* in a global tree, much as Lisp property lists attach
+   to symbols, where Seed's annotations attach to *values*, which travel in
+   files through Philo (SEED-0001). K's format-and-validation pair is the
+   Duplex principle in miniature: one attribute renders, its inverse reads
+   back and rejects what is invalid — the check Seed's annotations do not
+   yet make (SEED-0006, criterion G2).
+2. **The medium is where the derived interface died.** K's interface was
+   bound to native toolkits. When its users moved their interfaces to the
+   web, they rebuilt them there by hand, outside K, and the derived
+   interface lost its reason to exist even though the language survived.
+   Seed starts where K's users ended up — the web — but derives the
+   interface instead of hand-writing it, and keeps the medium replaceable
+   through `generate` methods on medium classes. That replaceability is
+   what protects the description from the fate of K's GUI, and it is why a
+   second medium (SEED-O3, and SEED-0006's scenario S5) is more than a
+   convenience: it is the evidence that the description has outlived one
+   medium.
+3. **Dependencies and triggers.** The efficiency K's users report for
+   financial dashboards came as much from dependencies and triggers as from
+   widgets: derived values stayed current, and changes propagated, with no
+   scheduling code. Seed has branches, effects and, in the charting work,
+   watchers — a watcher is a trigger on arriving data — but no declared
+   dependency: a value defined by an expression over others, recomputed
+   lazily when they change, and shown like any other value
+   (SEED-DRAFT-interfacemodels-O6). A "two-line spreadsheet" is a fair
+   benchmark for whether Seed's derived interfaces reach K's density.
+4. **Simplicity that moves cost to users.** Removing the interface made K
+   smaller, but every customer then paid for a separate front end — the
+   reverse of the leverage pyramid (SEED-0007), in which a foundation
+   absorbs work once for everyone above it. Seed's thesis keeps that layer
+   in the foundation, which obliges it to keep the layer's cost low: a
+   small vocabulary, tests, and density of description as a property that
+   is measured, not assumed.
+5. **Constraints of the moment.** K's interface was abandoned in part
+   because the media of its day were weak; the web it lost to later became
+   the medium Seed targets. The converse risk appears in J, which Iverson
+   and Hui began around 1990 with ASCII spellings to escape APL's character
+   set on commodity machines; Unicode, and the fonts and input methods that
+   followed it over the next fifteen years or so, removed that barrier,
+   while J's semantic contributions — tacit forms and a generalised rank —
+   flowed back into APL. (This account of J rests on general knowledge, not
+   on sources examined for this survey.) The lesson for Seed runs both ways:
+   treat the browser's present limits as properties of one medium, not of
+   the design, and do not abandon an idea because today's medium serves it
+   poorly.
+6. **One designer, closed source.** K's interface ended with one designer's
+   decision, and K2 and K3 are now largely unavailable (as Kona, an
+   open-source reimplementation of K3, records); A+ survives because
+   Morgan Stanley published it with its manual. Seed is also largely one
+   person's work. Its open documentation, recording why each part is as it
+   is, is the hedge against the history of K's interface — which survives
+   mainly in manuals and recollection.
+
 ### Malleable Software and End-User Environments
 
 HyperCard (Apple, 1987), Boxer (diSessa and Abelson, MIT/Berkeley, 1986),
@@ -606,6 +784,7 @@ Table: Comparison of interface models along six axes.
 | Hypermedia / htmx | Response document | Server code | Run time | No (HTML-specific) | Server round-trip | Document fragment |
 | Structure / projectional editors | AST + editor config | Tool author | Edit time | No (editor-specific) | Yes (AST is source) | AST node |
 | Spreadsheets | Grid cell | End user | Run time | No (spreadsheet app) | Yes (cell = source) | Cell |
+| A+ and K "electric" GUI | Attributes on named global variables | Programmer | Run time | No (X Window System, native toolkits) | Yes (screen edits assign the variable) | Variable |
 | Boxer | Box structure | End user | Run time | No (Boxer environment) | Yes (box = source) | Box |
 | Notebooks / Mathematica | Notebook expression | Programmer/user | Run time | No (Mathematica front end) | Yes (expression = source) | Expression |
 | Creative coding (Processing) | Imperative draw loop | Programmer/artist | Run time, every frame | Partially (modes) | No | Sketch |
@@ -790,9 +969,13 @@ of translation.
 
 CLIM showed that presentation types on output make the display a typed,
 interactive surface. Naked Objects showed that behaviourally complete domain
-objects can derive their own interface. CAMELEON showed that a chain of
-reification from abstract to final UI can target multiple platforms. Boxer showed
-that a computational medium can be directly reconstructible by its users. Eve
+objects can derive their own interface. A+ and K showed that a variable and
+its view can be one object, with dependencies and triggers keeping derived
+values and their displays current — and, in K's later generations, how such
+an interface is lost when it is bound to one medium. CAMELEON showed that a
+chain of reification from abstract to final UI can target multiple platforms.
+Boxer showed that a computational medium can be directly reconstructible by
+its users. Eve
 showed that an interface can be data produced by the same rules as any other
 data, and that a system whose output is data can explain where its output came
 from.
@@ -853,7 +1036,8 @@ flaw — it is a legitimate trade-off — but it limits the approach's portabili
 **Unproven multi-medium rendering.** The `uim-terminal` class exists but has no
 `generate` methods. The claim that IS/AS/BY annotations are medium-independent
 has been validated only for `uim-web`. The architecture supports it, but the
-proof is incomplete.
+proof is incomplete. K's history shows the stakes: its derived interface,
+bound to native toolkits, was dropped when its users moved to the web.
 
 
 ## Relationship to Other Work
@@ -942,3 +1126,17 @@ Seed's order
 dependence a deliberate feature — predictable, cheap and easy to trace — or
 an accident to remove? If deliberate, should processors declare what they
 depend on, so that an order can be checked rather than assumed?
+
+### SEED-DRAFT-interfacemodels-O6 — Should Seed declare dependencies and triggers?
+
+A+ and K made dashboards dense by attaching two things to variables: a
+*dependency*, an expression that defines a variable from others and is
+re-evaluated lazily when they change, and a *trigger* (in A+, a callback),
+a function run when a variable is assigned. Shown variables stayed current
+with no scheduling code. Seed has neither as a declared form: derived values
+are computed by branch code, and propagation is written by hand. Should a
+dependency be an annotation on a value — and so part of IS/AS/BY or of the
+branch model (SEED-0009) — with triggers as effects of the kind SEED-0009
+already queues? Where do dependencies live when values travel in files
+rather than in one image's namespace, and how are cycles, which K forbids,
+detected? A "two-line spreadsheet" would be a fair first test.

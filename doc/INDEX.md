@@ -194,3 +194,4 @@ Table: Decision, open-question, and memo records in the SEED namespace.
 | [SEED-O68](Arch.Keymaps.md#seed-o68--editors-that-bind-tab) | Open question | Editors that bind Tab | — | SEED-0017 |
 | [SEED-O69](Arch.Keymaps.md#seed-o69--the-aural-mediums-design) | Open question | The aural medium's design | — | SEED-0017 |
 | [SEED-DRAFT-classiccms-O11](Plan.ClassicCMS.md#seed-draft-classiccms-o11--how-do-keymaps-reach-the-text-editors) | Open question | How do keymaps reach the text editors? | — | SEED-0015 |
+| [SEED-DRAFT-interfacemodels-O6](Survey.InterfaceModels.md#seed-draft-interfacemodels-o6--should-seed-declare-dependencies-and-triggers) | Open question | Should Seed declare dependencies and triggers? | — | SEED-0005 |
