@@ -2587,7 +2587,7 @@ stub a focusable content element; its views are rendered each in a
 context of its own, which ended a leak of one view's drafts into the
 next. Three expectations were wrong as first written — two of the
 walker's, and a check of an attribute that does not exist — and were
-corrected before they were run for the record. Run against eleven
+corrected before they were run for the record. Run against ten
 mutants — Down ignoring the visited memory, Left and Right ignoring
 depth, the banks not wrapping, the edit mode not opaque, a view's place
 overriding the client's or ignored, the visited map not pruned, an
@@ -2638,7 +2638,7 @@ Table: The checklist's results.
 | Up, Down, Left and Right, and the group outlined | As designed |
 | Enter on the body, Escape out of the editor | As designed. With no selection, one Escape leaves the editor; a second, at the stop, does nothing, since the form-tree mode has nothing to cancel. With a selection, the first Escape collapses it |
 | A tag added from the entry | As designed. The entry is reached by Enter on the list field's group, which goes down to its first child — the entry when there are no tags — and a second Enter edits it; after Enter adds a tag, the entry is empty and ready for the next |
-| Space, the Menu key and Shift with F10 | Not visible. Their announcements go to a live region hidden from sight, so a sighted user sees nothing happen; the keyboard used has no Menu key |
+| Space, the Menu key and Shift with F10 | Not confirmed. Nothing visible happens, as designed, since their announcements go to a live region hidden from sight; whether the region received them was not checked in the browser, only in jsdom. The keyboard used has no Menu key |
 | A reload while editing | A field's draft is sent when the field changes, which is when it loses focus: a title left with Escape survives a reload, a title being typed does not. The editor sends its draft after a pause in typing. A list field's entry is never a draft, as intended: text kept there across a reload would look like an item never added |
 | The roles with a screen reader | Shelved |
 
@@ -2664,7 +2664,8 @@ Two findings are left for later (Outstanding Work):
   8d2: a tab stop for each bank and the work area; no point set on a
   first visit; and the visited memory shared by the create and edit
   forms, whose keys match.
-- The wiki demo, now being planned, and step 9 of SEED-0015, sorting.
+- The wiki demo, planned in SEED-DRAFT-wikidemo, and step 9 of
+  SEED-0015, sorting.
 - Correct Seed's ProseMirror bootstrap and add `prosemirror-keymap`, when
   `:provision-document` arrives.
 - Show an article's author by name in the metadata panel, through a
