@@ -229,10 +229,104 @@ Table: Files changed in step 1, at `4d8b7c0`.
 | `portals/portal.demo1/ui-browser/package-lock.json` | Modified | Refreshed: 3 packages |
 
 
+## Update 2026-12-06 — Step 2: the submodules and `.gitignore`
+
+Landed at `bdb52b3`, with `vendor/README.md` at `9e79e39`. The two
+grammar repositories are out of Seed's tree (SEED-D88), `.gitignore` names
+only what is not tracked (SEED-D90), and the repository is packed.
+
+### The grammar repositories
+
+The two submodule entries, `llezer` and `lezer-common-lisp` under
+`ui-browser/npm-interfaces/`, were removed from the index, and their owner
+committed their work and moved the clones to `~/src/js/`. A fresh clone
+of Seed now has no submodule entries and nothing untracked.
+
+SEED-D88 has a build from `llezer`'s new commit compared with the packed
+grammar the CodeMirror interface installs. The first commit of the work,
+`8c68906`, could not be built: its grammar imports `./props`, but
+`src/props.js` was not in the commit, since `llezer`'s own `.gitignore`
+excludes `/src/*.js`, a rule meant for generated parsers. With the clone's
+copy of the file supplied, the build reproduced the package's files, so
+that was the only gap. The owner committed the file, forced past the rule,
+at `a957b97`. A build from a clean clone at that commit reproduces every
+file of `vendor/codemirror-lang-lisp-0.1.0.tgz` byte for byte, though
+`llezer` keeps no lock file and its build tools resolved afresh: rollup
+2.80.0, @lezer/generator 1.8.1, rollup-plugin-ts 3.4.5 and TypeScript
+4.9.5, under Node 20.
+
+`npm pack` does not make the same package: `llezer`'s `package.json`
+names no `files`, so it would add `build/` and `webpack.config.js` to the
+four files of `dist/`, the licence, the README and `package.json` that the
+vendored package holds. The vendored tarball is in GNU format, with its
+entries sorted by name and dated 2000-01-01, owned by user 0. A `tar`
+command fixing those, piped through `gzip -n` at its default level,
+recreates it byte for byte, so that its SHA-256 and the SHA-512 the
+interface's lock file records both match.
+`portals/portal.demo1/ui-browser/npm-interfaces/codemirror/vendor/README.md@9e79e39`
+names the repository and commit, gives the build and packing commands —
+run as written in a scratch clone, they gave the recorded digest — and
+says that a replaced tarball needs `npm install` to record its new digest
+in the lock file. `a957b97` was not yet pushed to `llezer`'s repository
+on GitHub when the README was written.
+
+### `.gitignore`
+
+`.gitignore@bdb52b3` was rewritten to name editor files, compiled Lisp,
+`node_modules/`, the client tests' fixtures, the pragmatic-dnd interface's
+bundle, and the two stylesheets `retrieve-flat-source` downloads into
+`ui-browser/static/`. The rules for the tracked bundles, for lock files,
+for hidden files one level down, and for the old builds' `main.js`,
+`portal.js` and `style-assets` are gone, and `ui-browser/static/`'s own
+untracked `.gitignore`, which ignored everything in that directory, was
+deleted.
+
+Before the change, the files the old rules hid were listed, and compared
+with those the new rules hide. They are the same, but for the old
+`static/.gitignore` itself and three local items in `ui-browser/static/`
+that its blanket rule had hidden — a symbolic link into `/tmp`, an
+`old-delete/` directory and `test.txt` — which the owner removed. No
+tracked file is ignored any longer; the old rules had ignored the two
+tracked bundles. The pragmatic-dnd bundle stays untracked, as the plan
+has it, though `ext.js` includes it: a fresh clone serves the tracked
+`ext.js`, and rebuilding `ext.js` needs npm in any case (SEED-D85).
+
+### Packing
+
+`git gc` packed the repository's loose objects: `.git` went from 62 MB to
+20 MB, with one pack of 6,351 objects, 18.81 MiB, and 24 loose objects
+left, 180 KiB, too recent to prune. The whole history therefore packs to
+about 19 MiB, not the 5.6 MB SEED-D84 gives: that was the size of the one
+pack that existed, which held 2,348 objects, while the other 4,269,
+about 54 MiB loose, included the large files. A rewrite of history would
+save more than the plan reckoned; the plan's other reasons for keeping
+history as it is — the pinned references in Seed's and Classic's
+documents, and a public repository others may have cloned — are
+unchanged.
+
+### Verification
+
+Each test system passed in a fresh image, with the baseline's counts: 774
+checks in the six systems, and 48 jsdom tests. The portal, served on port
+9191 from a fresh image, gave the same output as at the baseline to the
+check by keyboard in jsdom, with no error logged. `compass check`
+reported nothing.
+
+### Files
+
+Table: Files changed in step 2, at `bdb52b3` and `9e79e39`.
+
+| File | Action | Description |
+|---|---|---|
+| `portals/portal.demo1/ui-browser/npm-interfaces/llezer`, `lezer-common-lisp` | Removed | Submodule entries; the clones moved out of the tree |
+| `.gitignore` | Modified | Names only what is not tracked |
+| `portals/portal.demo1/ui-browser/static/.gitignore` | Deleted | Untracked; its rules moved to the root |
+| `portals/portal.demo1/ui-browser/npm-interfaces/codemirror/vendor/README.md` | **New** | The packed grammar's source, and how to rebuild it |
+
+
 ## Outstanding Work
 
-- **Steps 2 to 7 of SEED-0019:** the submodules and `.gitignore`;
-  production builds; fetching libraries; the systems' metadata; the
-  tests; and the documents. The grammar repositories' work is committed,
-  `llezer`'s at `8c68906`, for step 2 to compare its build with
-  `vendor/codemirror-lang-lisp-0.1.0.tgz`.
+- **Steps 3 to 7 of SEED-0019:** production builds; fetching libraries;
+  the systems' metadata; the tests; and the documents.
+- **`llezer`'s commit `a957b97` pushed** to its repository on GitHub, so
+  that the commit `vendor/README.md` names can be fetched.
