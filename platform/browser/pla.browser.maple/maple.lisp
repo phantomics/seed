@@ -4,16 +4,28 @@
 
 (defvar *flat-sources*)
 
-;; addresses to download flat JS libraries for use in portals
+;; The browser's libraries, which portals join into ext.js and ext.css: each
+;; a versioned address, the file it is written to if not its address's, and
+;; the SHA-256 digest of its octets, which retrieve-flat-source checks
+;; (SEED-D89).  Each digest was taken from the library's npm package,
+;; checked against the registry's integrity digest, and agrees with the
+;; file at the address; Bulmaswatch's theme, whose build Seed uses was never
+;; published on npm, is pinned to a commit of the theme's site instead.
 
 (setf *flat-sources*
-      '((:htmx "https://unpkg.com/htmx.org@1.9.12/dist/htmx.min.js")
-        (:alpine "https://unpkg.com/alpinejs@3.14.8/dist/cdn.js"
-                 "alpine.js")
-        (:mousetrap "https://craig.global.ssl.fastly.net/js/mousetrap/mousetrap.min.js")
-        (:dygraph "https://dygraphs.com/2.2.1/dist/dygraph.min.js")
-        (:bulma "https://unpkg.com/bulma@1.0.4/css/bulma.min.css")
-        (:bulma-theme-yeti "https://jenil.github.io/bulmaswatch/yeti/bulmaswatch.min.css")))
+      '((:htmx "https://unpkg.com/htmx.org@1.9.12/dist/htmx.min.js"
+         :sha256 "449317ade7881e949510db614991e195c3a099c4c791c24dacec55f9f4a2a452")
+        (:alpine "https://unpkg.com/alpinejs@3.14.8/dist/cdn.js" :file "alpine.js"
+         :sha256 "075a34ef4c810d0d31a5721e1a121858b684c57c7e3fb1daeba349fb00477db9")
+        (:mousetrap "https://unpkg.com/mousetrap@1.6.5/mousetrap.min.js"
+         :sha256 "dac68f8e452bde0e1f12742d3e9742a412d29d877d2fea82e525d0506410bfc1")
+        (:dygraph "https://dygraphs.com/2.2.1/dist/dygraph.min.js"
+         :sha256 "79022073ab2d4276b204339c19131a686c7176c075c68317a46d6073225a6510")
+        (:bulma "https://unpkg.com/bulma@1.0.4/css/bulma.min.css"
+         :sha256 "67fa26df1ca9e95d8f2adc7c04fa1b15fa3d24257470ebc10cc68b9aab914bee")
+        (:bulma-theme-yeti
+         "https://raw.githubusercontent.com/jenil/bulmaswatch/9f392634ff8d6c1fda1fcbabcea28b9f4dd115f4/yeti/bulmaswatch.min.css"
+         :sha256 "53c8aee4824edb27b059afa33ba705cd9a403de266271a5ef47233cb2c0787b1")))
  
 (defun stream->string (stream &key (initial-size 1024))
   (do* ((buffer (make-array initial-size :adjustable t :fill-pointer t :element-type '(unsigned-byte 8)))

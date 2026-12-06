@@ -5,6 +5,7 @@
   (:export #:lisp->camel-case #:camel-case->keyword #:*html* #:with-html #:compile-and-write
            #:ps* #:ps #:defpsmacro #:create #:create6 #:@ #:chain #:new #:getprop #:instanceof #:lisp
            #:write-to-file #:concat-files #:gen-provision #:retrieve-flat-source
+           #:flat-source-mismatch #:fetch-again #:use-anyway
            #:create-js-collection #:enter-js-element #:log)
   (:shadowing-import-from #:cl-ppcre #:split)
   (:shadowing-import-from #:dexador #:get)

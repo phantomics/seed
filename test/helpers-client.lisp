@@ -18,6 +18,9 @@
 (def-suite client-dom-slow :in client
   :description "The client's jsdom tests, run in Node (a subprocess; slow)")
 
+(def-suite client-sources :in client
+  :description "Downloading the browser's libraries, pinned and checked")
+
 ;;; -----------------------------------------------------------------------
 ;;; Locations
 ;;; -----------------------------------------------------------------------
@@ -188,13 +191,67 @@
                                  condition)))))))
 
 ;;; -----------------------------------------------------------------------
+;;; The browser's libraries
+;;; -----------------------------------------------------------------------
+
+(defun octets (string)
+  "STRING's characters as octets, standing for a library's content."
+  (map '(vector (unsigned-byte 8)) #'char-code string))
+
+(defun octets-sha256 (octets)
+  "The SHA-256 digest of OCTETS, in lowercase hexadecimal."
+  (ironclad:byte-array-to-hex-string (ironclad:digest-sequence :sha256 octets)))
+
+(defun read-octets (pathname)
+  "The content of the file at PATHNAME, as octets."
+  (with-open-file (in pathname :element-type '(unsigned-byte 8))
+    (let ((octets (make-array (file-length in) :element-type '(unsigned-byte 8))))
+      (read-sequence octets in)
+      octets)))
+
+(defun write-octets (pathname octets)
+  "Write OCTETS to the file at PATHNAME, creating its directory."
+  (ensure-directories-exist pathname)
+  (with-open-file (out pathname :element-type '(unsigned-byte 8) :direction :output
+                                :if-exists :supersede)
+    (write-sequence octets out)))
+
+(defun test-sources ()
+  "Two entries in the form of the browser's libraries: one written under
+   its address's file name, one under a name of its own."
+  `((:alpha "https://example.org/alpha@1.0.0/alpha.js" :sha256 ,(octets-sha256 (octets "alpha")))
+    (:beta "https://example.org/beta@2.0.0/beta.css" :file "beta-local.css"
+           :sha256 ,(octets-sha256 (octets "beta")))))
+
+(defun fetch-counter (octets)
+  "A fetching function that returns OCTETS for any address, and counts its
+   calls; called with :COUNT, it returns the count."
+  (let ((count 0))
+    (lambda (address)
+      (if (eq address :count)
+          count
+          (progn (incf count) (copy-seq octets))))))
+
+(defmacro with-source-root ((root) &body body)
+  "Run BODY with ROOT bound to a fresh temporary directory, standing for a
+   portal's directory, which is deleted afterwards."
+  `(let ((,root (uiop:ensure-directory-pathname
+                 (merge-pathnames (format nil "seed-sources-~36r/" (random (expt 36 8)))
+                                  (uiop:temporary-directory)))))
+     (ensure-directories-exist ,root)
+     (unwind-protect (progn ,@body)
+       (uiop:delete-directory-tree ,root :validate t :if-does-not-exist :ignore))))
+
+;;; -----------------------------------------------------------------------
 ;;; Test runners
 ;;; -----------------------------------------------------------------------
 
 (defun run-all-tests (&key skip-slow)
   "Run every client test, or, with SKIP-SLOW, those that do not run Node.
    Returns T if all pass."
-  (let ((results (fiveam:run (if skip-slow 'client-build 'client))))
+  (let ((results (if skip-slow
+                     (append (fiveam:run 'client-build) (fiveam:run 'client-sources))
+                     (fiveam:run 'client))))
     (fiveam:explain! results)
     (fiveam:results-status results)))
 

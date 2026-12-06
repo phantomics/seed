@@ -6,6 +6,7 @@
   :license  "Specify license here"
   :version "0.0.1"
   :serial t
-  :depends-on ("cl-ppcre" "dexador" "symbol-munger" "spinneret" "lass" "parenscript" "paren6")
+  :depends-on ("cl-ppcre" "dexador" "ironclad" "symbol-munger" "spinneret" "lass" "parenscript"
+               "paren6")
   :components ((:file "package")
                (:file "common")))
