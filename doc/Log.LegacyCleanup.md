@@ -143,11 +143,96 @@ Table: Files added or changed in step 0.
 | `doc/Log.LegacyCleanup.md` | **New** | This Log |
 | `doc/INDEX.md` | Modified | Regenerated |
 
+## Update 2026-12-05 — Step 1: removals
+
+Landed at `4d8b7c0`. The 54 files SEED-0019 lists under "What is removed"
+are removed from the tree (SEED-D87), and `ui-browser/package.json` is
+pruned to the one library read from its `node_modules`.
+
+### The search
+
+Before removing them, the tree was searched once more for each file's
+name — 17 patterns, over the 151 tracked files that remained, the
+documents aside, which describe the files rather than use them. Nothing
+referred to any of them. The only hits were the CodeMirror and ProseMirror
+interfaces' `cm-app.js` and `pm-app.js`, whose names contain "app.js", and
+a commented-out line in `seed.contact.http/contact.http.lisp` naming
+`./static/app.css`, a file that is not among the removals.
+
+### What was removed
+
+Table: The removals of step 1.
+
+| Removed | Files |
+|---|---|
+| `portals/portal.demo1/ui-browser.react/`, the React client | 17 |
+| `portals/portal.demo1/ui-browser.svelte/`, the Svelte experiment | 17 |
+| `portals/portal.demo1/App.js`, `src.js`, `gulpfile.js`, `package-lock.json`, the gulp build | 4 |
+| `portals/portal.demo1/detritus.lisp`, `keys.sexp` | 2 |
+| `ui-browser/build/app.js`, `app.css`, and `ui-browser/webpack.config.js`, which built them | 3 |
+| `ui-browser/static/image-active.png`, `image-resting.png`, `scmindent.js` | 3 |
+| `ui-browser/npm-interfaces/hotkeys-js/` | 2 |
+| `seed.asd-old`, `seed.lisp-old`, `package.lisp`, the old root system | 3 |
+| `seed.ui-spec.web.base/` | 3 |
+
+`portals/portal.demo1/ui-browser/package.json@4d8b7c0` now depends on
+`canvas-datagrid` alone, which the portal's `:ext-js` provision reads from
+`node_modules` (`portals/portal.demo1/demo1.lisp@4d8b7c0`); `codemirror`,
+`d3` and `bulma`, the webpack development dependencies, and the `build`
+script that ran the removed webpack configuration are gone. The lock file
+was refreshed with `npm install --package-lock-only`, which leaves
+`node_modules` alone: it holds 3 packages where it held several hundred,
+and `canvas-datagrid` is at 0.4.6 with the same integrity digest as
+before.
+
+The removed directories held untracked files — `node_modules`, a `dist`
+build of the React client, and editor backups, about 127 MB — which the
+owner deleted. With the React client's own `.gitignore` removed, its
+`dist` build had shown as untracked. Outside the repository, Quicklisp's
+index of local projects still listed the removed
+`seed.ui-spec.web.base.asd`, and was regenerated with
+`(ql:register-local-projects)`.
+
+### Verification
+
+Table: The test systems after step 1, at `4d8b7c0`.
+
+| Test system | Checks | Result |
+|---|---|---|
+| `seed.generate.test` | 69 | All pass |
+| `seed.modulate2.test` | 394 | All pass |
+| `seed.keys.test` | 124 | All pass |
+| `seed.bridge.classic.test` | 49 | All pass |
+| `seed.cms.test` | 115 | All pass |
+| `seed.client.test` | 23, and 48 jsdom tests | All pass |
+
+Each system was run in a fresh image, as at the baseline. The portal,
+loaded in a fresh image and served on port 9191, served its page and its
+five assets, and the check by keyboard in jsdom gave the same output as at
+the baseline, with no error logged. `compass check` reported nothing.
+
+Table: The repository's measures after step 1.
+
+| Measure | Baseline | After step 1 |
+|---|---|---|
+| Tracked files | 226 | 173 |
+| Size of the tracked files | 28,117,079 bytes | 15,043,719 bytes |
+
+### Files
+
+Table: Files changed in step 1, at `4d8b7c0`.
+
+| File | Action | Description |
+|---|---|---|
+| The 54 files above | Removed | Nothing used them |
+| `portals/portal.demo1/ui-browser/package.json` | Modified | `canvas-datagrid` alone; no `build` script |
+| `portals/portal.demo1/ui-browser/package-lock.json` | Modified | Refreshed: 3 packages |
+
+
 ## Outstanding Work
 
-- **Steps 1 to 7 of SEED-0019:** the removals; the submodules and
-  `.gitignore`; production builds; fetching libraries; the systems'
-  metadata; the tests; and the documents.
-- **The grammar repositories' work committed,** by their owner, before
-  step 2, with `llezer`'s commit named, so that its build can be compared
-  with `vendor/codemirror-lang-lisp-0.1.0.tgz`.
+- **Steps 2 to 7 of SEED-0019:** the submodules and `.gitignore`;
+  production builds; fetching libraries; the systems' metadata; the
+  tests; and the documents. The grammar repositories' work is committed,
+  `llezer`'s at `8c68906`, for step 2 to compare its build with
+  `vendor/codemirror-lang-lisp-0.1.0.tgz`.
