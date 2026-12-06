@@ -1,5 +1,5 @@
 ---
-id:            SEED-DRAFT-legacycleanup
+id:            SEED-0019
 title:         "Legacy Cleanup: Development Plan"
 genre:         Plan
 scope:         project
@@ -28,18 +28,18 @@ cites:
     locator:   "https://github.com/newren/git-filter-repo"
     external:  true
 decisions:
-  - SEED-DRAFT-legacycleanup-D1
-  - SEED-DRAFT-legacycleanup-D2
-  - SEED-DRAFT-legacycleanup-D3
-  - SEED-DRAFT-legacycleanup-D4
-  - SEED-DRAFT-legacycleanup-D5
-  - SEED-DRAFT-legacycleanup-D6
-  - SEED-DRAFT-legacycleanup-D7
-  - SEED-DRAFT-legacycleanup-D8
+  - SEED-D84
+  - SEED-D85
+  - SEED-D86
+  - SEED-D87
+  - SEED-D88
+  - SEED-D89
+  - SEED-D90
+  - SEED-D91
 open-questions:
-  - SEED-DRAFT-legacycleanup-O1
-  - SEED-DRAFT-legacycleanup-O2
-  - SEED-DRAFT-legacycleanup-O3
+  - SEED-O75
+  - SEED-O76
+  - SEED-O77
 ---
 
 # Legacy Cleanup: Development Plan
@@ -170,7 +170,7 @@ that Seed federates with no repositories, though `compass.sexp` lists four.
 
 ## Settled Decisions
 
-### SEED-DRAFT-legacycleanup-D1 — History is kept as it is
+### SEED-D84 — History is kept as it is
 
 **Status:** Accepted
 **Context:** Rewriting history with git-filter-repo would remove the large
@@ -194,7 +194,7 @@ breaks the references of anyone who cloned the repository, and the
 documents' references to short hashes are hard to rewrite safely, for
 about 5 MB.
 
-### SEED-DRAFT-legacycleanup-D2 — Generated files stay tracked until the JavaScript distribution
+### SEED-D85 — Generated files stay tracked until the JavaScript distribution
 
 **Status:** Accepted
 **Context:** The portal's page needs `ext.js`, which is built from vendor
@@ -210,7 +210,7 @@ jsdom load the tracked CodeMirror bundle.
 **Decision:** Seed's generated files stay tracked, as now. The vendor
 bundles that are tracked now, the CodeMirror and ProseMirror interfaces'
 `iface.bundle.js` and `ext.js`, stay tracked, rebuilt for production
-(SEED-DRAFT-legacycleanup-D3), and `ext.css` stays tracked, unchanged. The
+(SEED-D86), and `ext.css` stays tracked, unchanged. The
 bundles and `ext.js` stop being tracked when a JavaScript distribution
 serves prebuilt bundles, which is later work.
 **Alternatives:** Stop tracking every vendor bundle now — rejected: a fresh
@@ -219,7 +219,7 @@ in this plan — rejected: it is a design of its own (it separates Seed's
 generated glue from the libraries, and chooses where the bundles are
 published), and this plan is meant to be mechanical.
 
-### SEED-DRAFT-legacycleanup-D3 — Vendor bundles are production builds
+### SEED-D86 — Vendor bundles are production builds
 
 **Status:** Accepted
 **Context:** The development build's `eval-source-map` devtool inlines each
@@ -236,7 +236,7 @@ files — deferred: useful for debugging the browser client, but the maps would
 be either tracked, adding weight, or missing from fresh clones; it can be
 added if debugging needs it.
 
-### SEED-DRAFT-legacycleanup-D4 — A tracked file is removed when nothing uses it
+### SEED-D87 — A tracked file is removed when nothing uses it
 
 **Status:** Accepted
 **Context:** The repository holds abandoned clients, build outputs and
@@ -253,7 +253,7 @@ history is already the attic, and an `attic/` keeps the weight and the
 confusion. Removing only the largest files — rejected: the small abandoned
 files are what make the tree hard to read.
 
-### SEED-DRAFT-legacycleanup-D5 — The grammar repositories leave Seed's tree
+### SEED-D88 — The grammar repositories leave Seed's tree
 
 **Status:** Accepted
 **Context:** `llezer` holds the source of `codemirror-lang-lisp`, and
@@ -278,7 +278,7 @@ rejected: Seed does not need them to build, and submodules add a step to
 every clone for something only the grammar's developer uses. The grammar
 belongs with the JavaScript distribution when it is built.
 
-### SEED-DRAFT-legacycleanup-D6 — Downloaded libraries are pinned and checked
+### SEED-D89 — Downloaded libraries are pinned and checked
 
 **Status:** Accepted
 **Context:** `retrieve-flat-source` accepts whatever the address returns, and
@@ -297,7 +297,7 @@ an address is a request, not a guarantee. Subresource Integrity attributes
 on the page's script tags — not applicable: the libraries are concatenated
 into `ext.js` and served by the portal, not loaded from their addresses.
 
-### SEED-DRAFT-legacycleanup-D7 — `.gitignore` names only what is not tracked
+### SEED-D90 — `.gitignore` names only what is not tracked
 
 **Status:** Accepted
 **Context:** `.gitignore` ignores `iface.bundle.js`, though two such bundles
@@ -322,7 +322,7 @@ removed.
 of the JavaScript distribution — rejected: the rules are added when the
 files stop being tracked.
 
-### SEED-DRAFT-legacycleanup-D8 — Test suites adopt cl-hamcrest and `test-op` in place
+### SEED-D91 — Test suites adopt cl-hamcrest and `test-op` in place
 
 **Status:** Accepted
 **Context:** Square requires cl-hamcrest beside FiveAM, an assertion rule
@@ -337,7 +337,7 @@ file per test directory. Classic already depends on `hamcrest/fiveam`.
 matcher, not wholesale. Each main system gains
 `:in-order-to ((asdf:test-op (asdf:test-op …)))` naming its test system.
 The test directory's layout is left to the regrouping of the repository
-(SEED-DRAFT-legacycleanup-O2).
+(SEED-O76).
 **Alternatives:** Restructuring the tests into one test directory for each
 system now — deferred: it moves every test file, and belongs with the
 regrouping of the systems they test. Converting every `is` — rejected: Square
@@ -373,7 +373,7 @@ Table: Files examined and kept.
 | Path | Why it is kept |
 |---|---|
 | `portals/portal.demo1/ui-browser/play.html` | A page for `demo.sheet`'s play branch, last changed 2025-03; to review in the regrouping |
-| `ui-browser/npm-interfaces/xterm/`, `atrament/` | Placeholders for the terminal medium (SEED-0017) and drawing (SEED-0014); see SEED-DRAFT-legacycleanup-O3 |
+| `ui-browser/npm-interfaces/xterm/`, `atrament/` | Placeholders for the terminal medium (SEED-0017) and drawing (SEED-0014); see SEED-O77 |
 | `portals/portal.model.moss/` | The minimal example portal, last changed 2025-09 |
 | `ui-browser/static/htmx.min.js`, `alpine.js`, `mousetrap.min.js`, `dygraph.min.js` | Read into `ext.js`, and by the client's tests in jsdom |
 | `modulate/` | Still loaded by the portal and the systems, until modulate2 supplants it |
@@ -401,7 +401,7 @@ Not every library is tracked. Of the six, the four scripts in
 `ui-browser/static/` are tracked. The Bulma and Bulmaswatch stylesheets are
 downloaded into the same directory on the first build and are not tracked:
 they are ignored by that directory's own untracked `.gitignore`, whose rules
-SEED-DRAFT-legacycleanup-D7 moves to the root. A fresh clone does not need
+SEED-D90 moves to the root. A fresh clone does not need
 them, because `ext.css`, which joins them, is tracked.
 
 All six are published on npm, at the versions the entries name or, for
@@ -433,7 +433,7 @@ record a baseline:
   `(asdf:test-system "seed.generate.test")`, and likewise
   `"seed.modulate2.test"`, `"seed.keys.test"`, `"seed.bridge.classic.test"`,
   `"seed.cms.test"` and `"seed.client.test"`; once
-  SEED-DRAFT-legacycleanup-D8 has linked them, `asdf:test-system` on each
+  SEED-D91 has linked them, `asdf:test-system` on each
   main system runs the same suites;
 - the client's tests in jsdom, which `seed.client.test` runs with
   `node --test client.test.js` in `test/client/`, after `npm install` there
@@ -451,12 +451,12 @@ record a baseline:
   `retrieve-flat-source`; `.gitignore`; the authors and descriptions in the
   `.asd` files; cl-hamcrest and `test-op`; the documents' resolutions and
   stale lines.
-- **Not in scope:** rewriting history (SEED-DRAFT-legacycleanup-D1); the
-  licence (SEED-DRAFT-legacycleanup-O1); regrouping the top-level directories
+- **Not in scope:** rewriting history (SEED-D84); the
+  licence (SEED-O75); regrouping the top-level directories
   and the tests' layout, which needs more thought and is a later project of
   its own; removing unused code inside files that are kept, such as the
   commented-out blocks in `demo1.lisp`; the JavaScript distribution
-  (SEED-DRAFT-legacycleanup-D2); the branches, which stay as they are.
+  (SEED-D85); the branches, which stay as they are.
 
 ## Tensions and Risks
 
@@ -465,7 +465,7 @@ record a baseline:
   from directories. Each removal is checked by searching for the file's
   name, and by the full verification; a mistake is undone with `git revert`.
 - **The password hash stays public.** `keys.sexp` remains in history
-  (SEED-DRAFT-legacycleanup-D1). If its password is used anywhere, it should
+  (SEED-D84). If its password is used anywhere, it should
   be changed. Credentials for a deployed portal belong in a file outside the
   repository; designing that is part of preparing an instance for test
   users, not of this plan.
@@ -485,7 +485,7 @@ record a baseline:
 
 ## Open Questions
 
-### SEED-DRAFT-legacycleanup-O1 — The licence
+### SEED-O75 — The licence
 
 The repository has no `LICENSE` file. Thirteen `.asd` files say GPL-3.0,
 and nine say "Specify license here"; `ui-browser/package.json` says
@@ -494,7 +494,7 @@ Seed is offered under, and whether it should be the GPL, the AGPL for a
 system that serves pages, or something else, is for its author to decide,
 outside this plan.
 
-### SEED-DRAFT-legacycleanup-O2 — The test directory's layout
+### SEED-O76 — The test directory's layout
 
 Square expects one package file and one helpers file for each test
 directory; Seed's six test systems share `test/` with a package and helpers
@@ -502,7 +502,7 @@ file each. Should each system's tests move beside it, or should Square
 recognise a shared directory of several test systems? Either answer belongs
 with the regrouping of the top-level directories.
 
-### SEED-DRAFT-legacycleanup-O3 — Placeholder npm interfaces
+### SEED-O77 — Placeholder npm interfaces
 
 The xterm and atrament interfaces hold only a `package.json` and a lock
 file. They name planned work, the terminal medium and drawing, but nothing
@@ -515,12 +515,12 @@ Table: Prior practice and what this plan draws from each.
 
 | Practice | What to draw from |
 |---|---|
-| git-filter-repo (cited above) | The standard tool for removing files from history, and its map of old commits to new; considered and declined (SEED-DRAFT-legacycleanup-D1) |
-| npm's lock files and `npm ci` (from general knowledge) | Reproducible installs from a tracked lock file (SEED-DRAFT-legacycleanup-D7) |
-| webpack's devtool documentation (from general knowledge) | `eval` source maps are meant for development only (SEED-DRAFT-legacycleanup-D3) |
-| Subresource Integrity (cited above) | An address paired with a digest of the expected content (SEED-DRAFT-legacycleanup-D6) |
+| git-filter-repo (cited above) | The standard tool for removing files from history, and its map of old commits to new; considered and declined (SEED-D84) |
+| npm's lock files and `npm ci` (from general knowledge) | Reproducible installs from a tracked lock file (SEED-D90) |
+| webpack's devtool documentation (from general knowledge) | `eval` source maps are meant for development only (SEED-D86) |
+| Subresource Integrity (cited above) | An address paired with a digest of the expected content (SEED-D89) |
 | Quicklisp's dists (read in the installed client's `dist.lisp`) | Each release is listed with its archive's size and MD5 and SHA-1 digests, but the client checks only the size; the digests Seed's libraries need are the part Quicklisp's client leaves out |
-| The Square standard (cited above) | FiveAM with cl-hamcrest, the assertion rule, and the `test-op` contract (SEED-DRAFT-legacycleanup-D8) |
+| The Square standard (cited above) | FiveAM with cl-hamcrest, the assertion rule, and the `test-op` contract (SEED-D91) |
 
 ## Roadmap
 
@@ -529,25 +529,25 @@ is recorded in the Log.
 
 1. **Step 0 — Baseline.** Run the verification and record the results.
    Run a secret scanner, such as gitleaks, over the whole history and
-   record what it finds (SEED-DRAFT-legacycleanup-D1). The grammar
+   record what it finds (SEED-D84). The grammar
    repositories' owner commits their uncommitted work, in `llezer` the
-   source of the packed build (SEED-DRAFT-legacycleanup-D5).
-2. **Step 1 — Removals** (SEED-DRAFT-legacycleanup-D4). Remove the files in
+   source of the packed build (SEED-D88).
+2. **Step 1 — Removals** (SEED-D87). Remove the files in
    "What is removed", after searching the tree once more for each; prune
    `ui-browser/package.json` to `canvas-datagrid` and refresh its lock file.
-3. **Step 2 — Submodules and `.gitignore`** (SEED-DRAFT-legacycleanup-D5,
-   SEED-DRAFT-legacycleanup-D7). Remove the two submodule entries from the
+3. **Step 2 — Submodules and `.gitignore`** (SEED-D88,
+   SEED-D90). Remove the two submodule entries from the
    index; the owner moves the clones out of the tree; confirm that a build
    from `llezer`'s new commit reproduces the packed build, and add
    `vendor/README.md` to the CodeMirror interface naming that commit;
    rewrite `.gitignore`, moving the rules of `ui-browser/static/` into it;
    run `git gc` locally.
-4. **Step 3 — Production builds** (SEED-DRAFT-legacycleanup-D3). Set
+4. **Step 3 — Production builds** (SEED-D86). Set
    production mode and no devtool in the CodeMirror, ProseMirror and
    pragmatic-dnd configurations; rebuild each after `npm ci`; rebuild
    `ext.js` through the portal's `:ext-js` provision; check that each build
    is the same when repeated.
-5. **Step 4 — Fetching libraries** (SEED-DRAFT-legacycleanup-D6). Rewrite
+5. **Step 4 — Fetching libraries** (SEED-D89). Rewrite
    `retrieve-flat-source` and the entries of `*flat-sources*`, with digests;
    update the portal's calls; tests in `seed.client.test`, without a
    network, for a digest that
@@ -556,9 +556,9 @@ is recorded in the Log.
    nothing.
 6. **Step 5 — System metadata.** Give each `.asd` its author and a
    description of what the system is, leaving the licence fields as they
-   are (SEED-DRAFT-legacycleanup-O1), and the template variables of
+   are (SEED-O75), and the template variables of
    `templates/template.charts/system.asd` as they are.
-7. **Step 6 — Tests** (SEED-DRAFT-legacycleanup-D8). Review the suites
+7. **Step 6 — Tests** (SEED-D91). Review the suites
    against Square with the `square-review` skill and record what it finds;
    add `hamcrest/fiveam` to each test system; convert the assertions the
    rule calls for; link each main system's `test-op` — `seed.generate`,
