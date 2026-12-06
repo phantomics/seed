@@ -5,7 +5,11 @@ genre:         Plan
 scope:         project
 project:       Seed
 language:      en
-status:        Draft
+status:        Accepted
+authors:
+  - Andrew Sengul
+approved-by:   Andrew Sengul
+reviewed:      2026-12-05
 provenance:
   assistant:   claude-opus-5-5
 relates-to:
@@ -168,7 +172,7 @@ that Seed federates with no repositories, though `compass.sexp` lists four.
 
 ### SEED-DRAFT-legacycleanup-D1 — History is kept as it is
 
-**Status:** Proposed
+**Status:** Accepted
 **Context:** Rewriting history with git-filter-repo would remove the large
 files from every commit, but changes every commit's hash. Seed's documents
 pin about 400 code references and step records to commits, Classic's Log of its
@@ -192,7 +196,7 @@ about 5 MB.
 
 ### SEED-DRAFT-legacycleanup-D2 — Generated files stay tracked until the JavaScript distribution
 
-**Status:** Proposed
+**Status:** Accepted
 **Context:** The portal's page needs `ext.js`, which is built from vendor
 bundles that only npm can produce, and `ext.css`, which joins the Bulma and
 Bulmaswatch stylesheets that `retrieve-flat-source` downloads. If `ext.js`
@@ -217,7 +221,7 @@ published), and this plan is meant to be mechanical.
 
 ### SEED-DRAFT-legacycleanup-D3 — Vendor bundles are production builds
 
-**Status:** Proposed
+**Status:** Accepted
 **Context:** The development build's `eval-source-map` devtool inlines each
 module's source map and wraps it in `eval`. That serves debugging in a
 browser's developer tools, but makes the tracked bundles about seven times
@@ -234,7 +238,7 @@ added if debugging needs it.
 
 ### SEED-DRAFT-legacycleanup-D4 — A tracked file is removed when nothing uses it
 
-**Status:** Proposed
+**Status:** Accepted
 **Context:** The repository holds abandoned clients, build outputs and
 experiments beside the files that matter, and a reader cannot tell them
 apart. History keeps every removed file, and `git show` or `git checkout`
@@ -251,7 +255,7 @@ files are what make the tree hard to read.
 
 ### SEED-DRAFT-legacycleanup-D5 — The grammar repositories leave Seed's tree
 
-**Status:** Proposed
+**Status:** Accepted
 **Context:** `llezer` holds the source of `codemirror-lang-lisp`, and
 `lezer-common-lisp` a fork of `@nextjournal/lezer-clojure` with a modified
 grammar. They are separate repositories, cloned inside Seed's tree and
@@ -276,7 +280,7 @@ belongs with the JavaScript distribution when it is built.
 
 ### SEED-DRAFT-legacycleanup-D6 — Downloaded libraries are pinned and checked
 
-**Status:** Proposed
+**Status:** Accepted
 **Context:** `retrieve-flat-source` accepts whatever the address returns, and
 two of its addresses name no version. A library that changes upstream, or is
 replaced in transit or by a compromised server, would be built into the
@@ -295,7 +299,7 @@ into `ext.js` and served by the portal, not loaded from their addresses.
 
 ### SEED-DRAFT-legacycleanup-D7 — `.gitignore` names only what is not tracked
 
-**Status:** Proposed
+**Status:** Accepted
 **Context:** `.gitignore` ignores `iface.bundle.js`, though two such bundles
 are tracked, and `ui-browser/static/` has an untracked `.gitignore` that
 ignores everything in it, though four scripts there are tracked. The rule
@@ -320,7 +324,7 @@ files stop being tracked.
 
 ### SEED-DRAFT-legacycleanup-D8 — Test suites adopt cl-hamcrest and `test-op` in place
 
-**Status:** Proposed
+**Status:** Accepted
 **Context:** Square requires cl-hamcrest beside FiveAM, an assertion rule
 (`is` for scalars and predicates; `assert-that` with `has-slots`,
 `has-plist-entries` or `contains` for instances, associative structures and
