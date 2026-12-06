@@ -324,9 +324,105 @@ Table: Files changed in step 2, at `bdb52b3` and `9e79e39`.
 | `portals/portal.demo1/ui-browser/npm-interfaces/codemirror/vendor/README.md` | **New** | The packed grammar's source, and how to rebuild it |
 
 
+## Update 2026-12-06 — Step 3: production builds
+
+Landed at `e395d92`. The vendor bundles are production builds, with no
+`eval` and no inlined source maps (SEED-D86), and `ext.js`, which joins
+them, is rebuilt.
+
+### The builds
+
+The webpack configurations of the CodeMirror, ProseMirror and
+pragmatic-dnd interfaces
+(`portals/portal.demo1/ui-browser/npm-interfaces/codemirror/webpack.config.js@e395d92`, and the same file in the
+other two) now set `mode: "production"` and no devtool, with a comment
+saying that a build with `--mode development` gives source maps for local
+debugging.
+
+The ProseMirror interface could not have been rebuilt after `npm ci`, as
+the plan has each interface rebuilt: its `package.json` named no webpack,
+and its `node_modules/.bin/webpack` was a dangling link, so its bundle had
+been built with a webpack from elsewhere. It now names webpack 5.98.0 and
+webpack-cli 6.0.1 as development dependencies, the versions the
+pragmatic-dnd interface locks (`portals/portal.demo1/ui-browser/npm-interfaces/prosemirror/package.json@e395d92`).
+Its lock file gained webpack and its dependencies, 116 entries, and every
+ProseMirror library kept the version it had. This addition was not in the
+plan.
+
+Each interface was built after `npm ci`, then built again: each second
+build was identical to the first. Before anything was changed, `ext.js`
+was rebuilt from the old bundles through the portal's `:ext-js`
+provision, and reproduced the tracked file exactly; after the bundles were
+rebuilt, it was rebuilt twice, identically. The provision was run from
+the portal's directory, where `retrieve-flat-source` finds the tracked
+libraries in `ui-browser/static/`, so that nothing was downloaded and
+those files were left unchanged — the fault SEED-0019 records, that it
+looks for them relative to the current directory, is step 4's to correct.
+
+Table: The bundles and `ext.js` before and after step 3.
+
+| File | Before | After | After, with gzip |
+|---|---|---|---|
+| CodeMirror interface, `iface.bundle.js` | 3,852,062 bytes | 552,216 bytes | 187,188 bytes |
+| ProseMirror interface, `iface.bundle.js` | 1,468,000 bytes | 199,236 bytes | 59,872 bytes |
+| pragmatic-dnd interface, `iface.bundle.js`, not tracked | 293,851 bytes | 21,893 bytes | 6,531 bytes |
+| `ui-browser/build/ext.js` | 6,155,320 bytes | 1,314,752 bytes | — |
+
+The CodeMirror and pragmatic-dnd bundles have the sizes SEED-0019
+measured for production builds; the ProseMirror bundle is 261 bytes
+smaller than the plan's 199,497, built with the webpack it now names.
+webpack warns that the CodeMirror bundle exceeds its recommended size of
+244 KiB, which is advice, not an error. The compressed sizes are with
+`gzip -9`. The tracked files come to 5,696,470 bytes, from 28,117,079 at
+the baseline.
+
+### `eval` that remains
+
+None of the rebuilt bundles contains `eval`. `ext.js` still contains two
+calls, in libraries it joins as they are: one in canvas-datagrid, and one
+in htmx, which evaluates `js:` expressions with it. The page's `#main`
+uses such an expression in its `hx-vals`
+(`platform/browser/pla.browser.maple/maple.lisp:build-static-page@e395d92`),
+so a Content Security Policy that forbids `eval` would still break the
+page after this step. That is outside SEED-0019 (Outstanding Work).
+
+### Verification
+
+The bundles were loaded in jsdom, old and new, and the globals each
+defines compared: each bundle, and `ext.js` as a whole, define the same —
+`createCodemirror` and `python`; `createProsemirror`; the drag-and-drop
+functions; and, in `ext.js`, `htmx`, `Alpine`, `Mousetrap`, `Dygraph` and
+`canvasDatagrid` beside them. No test exercises the ProseMirror or
+pragmatic-dnd bundles otherwise.
+
+Each test system passed in a fresh image, with the baseline's counts: 774
+checks in the six systems, and 48 jsdom tests, which load the rebuilt
+CodeMirror bundle and exercise the editor's keymap at the lowest
+precedence. The portal, served on port 9191 from a fresh image, served
+the new `ext.js`, and the check by keyboard in jsdom — which enters and
+leaves the real CodeMirror editor from it — gave the same output as at the
+baseline, with no error logged. `compass check` reported nothing.
+
+### Files
+
+Table: Files changed in step 3, at `e395d92`.
+
+| File | Action | Description |
+|---|---|---|
+| `portals/portal.demo1/ui-browser/npm-interfaces/codemirror/webpack.config.js`, `prosemirror/webpack.config.js`, `pragmatic-dnd/webpack.config.js` | Modified | Production mode, no devtool |
+| `portals/portal.demo1/ui-browser/npm-interfaces/prosemirror/package.json`, `package-lock.json` | Modified | webpack and webpack-cli as development dependencies |
+| `portals/portal.demo1/ui-browser/npm-interfaces/codemirror/build/iface.bundle.js`, `prosemirror/build/iface.bundle.js` | Modified | Rebuilt for production |
+| `portals/portal.demo1/ui-browser/build/ext.js` | Modified | Rebuilt |
+
+
 ## Outstanding Work
 
-- **Steps 3 to 7 of SEED-0019:** production builds; fetching libraries;
-  the systems' metadata; the tests; and the documents.
+- **Steps 4 to 7 of SEED-0019:** fetching libraries; the systems'
+  metadata; the tests; and the documents.
+- **`eval` in the page,** outside SEED-0019: htmx evaluates the `js:`
+  expression in `#main`'s `hx-vals`, and canvas-datagrid calls `eval`, so
+  the page needs `'unsafe-eval'` under a Content Security Policy until
+  `#main`'s values are given another way and canvas-datagrid is replaced
+  or confined.
 - **`llezer`'s commit `a957b97` pushed** to its repository on GitHub, so
   that the commit `vendor/README.md` names can be fetched.
