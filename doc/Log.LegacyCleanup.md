@@ -415,10 +415,118 @@ Table: Files changed in step 3, at `e395d92`.
 | `portals/portal.demo1/ui-browser/build/ext.js` | Modified | Rebuilt |
 
 
+## Update 2026-12-06 — Step 4: fetching libraries
+
+Landed at `9665a54`. Each of the browser's libraries is pinned to a
+version and checked against its SHA-256 digest, and is downloaded once
+(SEED-D89).
+
+### The digests
+
+Each digest was established as SEED-0019 describes. For htmx, Alpine,
+Mousetrap, Dygraph and Bulma, the file was taken from its npm package's
+tarball, after the tarball was checked against the integrity digest the
+registry publishes; in each case the file in the tarball, the file at the
+entry's address, and the copy in `ui-browser/static/` were identical.
+Mousetrap's old address, which named no version, serves the same bytes as
+`mousetrap@1.6.5` on unpkg, where its entry now points.
+
+Bulmaswatch did not go as the plan expected. No release on npm matches
+the stylesheet Seed uses, which `ext.css` joins: it is the yeti theme's
+build on the theme's site, from the `gh-pages` branch of its repository,
+commit `9f39263` of 2020-06-16 ("build css with #81 merged"), built
+against Bulma 0.8.1, where npm's latest release, 0.8.1, holds a build
+against Bulma 0.8.0. Rather than change the stylesheet, its entry names
+that commit's file on GitHub, by its full hash, as the owner chose. With no
+registry digest to check it against, its digest rests on GitHub's and
+jsDelivr's copies of that commit's file agreeing with the local copy.
+
+Table: The browser's libraries, as `*flat-sources*` names them at `9665a54`.
+
+| Key | Source | File | SHA-256 |
+|---|---|---|---|
+| `:htmx` | npm's `htmx.org` 1.9.12, from unpkg | `dist/htmx.min.js` | `449317ad…a2a452` |
+| `:alpine` | npm's `alpinejs` 3.14.8, from unpkg | `dist/cdn.js`, written as `alpine.js` | `075a34ef…477db9` |
+| `:mousetrap` | npm's `mousetrap` 1.6.5, from unpkg | `mousetrap.min.js` | `dac68f8e…10bfc1` |
+| `:dygraph` | Dygraph 2.2.1, from dygraphs.com | `dist/dygraph.min.js` | `79022073…5a6510` |
+| `:bulma` | npm's `bulma` 1.0.4, from unpkg | `css/bulma.min.css` | `67fa26df…914bee` |
+| `:bulma-theme-yeti` | Bulmaswatch's repository at commit `9f39263`, from GitHub | `yeti/bulmaswatch.min.css` | `53c8aee4…0787b1` |
+
+### Retrieval
+
+`platform/browser/pla.browser.common/common.lisp:retrieve-flat-source@9665a54`
+takes entries of the form `(key address &key file sha256)`
+(`platform/browser/pla.browser.maple/maple.lisp@9665a54`, `*flat-sources*`).
+It looks for each library at the pathname it writes it to, under the
+portal's directory, whatever the current directory; checks a file present
+against its entry's digest before using it; and otherwise fetches the
+library's octets, undecoded
+(`platform/browser/pla.browser.common/common.lisp:fetch-octets@9665a54`,
+with Dexador's `:force-binary`), checks their digest with Ironclad, and
+writes them. A digest that is not the entry's signals
+`flat-source-mismatch`, with the restarts `fetch-again`, which fetches the
+library again and checks it, and `use-anyway`, which uses it as it is; an
+entry that names no digest is refused. The function that fetches, and the
+portal's directory, are parameters, so that tests need neither the
+network nor the portal's tree. `pla.browser.common` now depends on
+Ironclad. Its callers in `portals/portal.demo1/demo1.lisp` call it as
+before, and needed no change; `systems/abcd` and `systems/demo.sheet`
+import it and the list without calling it.
+
+`pla.browser.common` cannot be loaded on its own: its package uses
+`seed.generate`, which its system definition does not name. It has loaded
+because `pla.browser.maple` loads `seed.generate` first. The fault
+predates this step, and is left to step 5, which revises the systems'
+definitions.
+
+### Verification
+
+`test/test-sources.lisp@9665a54` adds the suite `client-sources` to
+`seed.client.test`, which its fast run, without Node, includes: 11 tests,
+40 checks. They cover a library fetched when its digest matches, and
+written under its entry's file name; one refused when its digest differs,
+with nothing written; one present, not fetched; one found where it is
+written, from another current directory; one present with the wrong
+digest, refused, then fetched again or used as it is through the
+restarts; a list of keys; an entry with no digest; every entry pinned to a
+version or commit, with a digest of 64 hexadecimal digits; and the four
+tracked libraries matching their entries' digests. Run against three
+mutants — fetched octets not checked, a file present not checked, and a
+file looked for relative to the current directory, the fault this step
+corrects — each failed the tests meant for it.
+
+Two checks were made end to end. With fetching made to signal an error,
+the portal's `:ext-js` and `:css-base` provisions, run from a directory
+other than the portal's, built `ext.js` and `ext.css` without fetching,
+identical to the tracked files. And the six libraries, fetched from their
+addresses into a scratch directory, passed their checks and were
+identical to the portal's copies.
+
+Each test system passed in a fresh image: `seed.client.test` with 63
+checks, 40 of them new, and 48 jsdom tests, and the others with the
+baseline's counts. The portal, served on port 9191 from a fresh image,
+gave the same output as at the baseline to the check by keyboard in
+jsdom, with no error logged. The new code compiles without warnings.
+
+### Files
+
+Table: Files changed in step 4, at `9665a54`.
+
+| File | Action | Description |
+|---|---|---|
+| `platform/browser/pla.browser.common/common.lisp` | Modified | `retrieve-flat-source`, pinned and checked; `flat-source-mismatch` |
+| `platform/browser/pla.browser.common/package.lisp` | Modified | The condition and its restarts exported |
+| `platform/browser/pla.browser.common/pla.browser.common.asd` | Modified | Depends on Ironclad |
+| `platform/browser/pla.browser.maple/maple.lisp` | Modified | `*flat-sources*`, with versions and digests |
+| `test/test-sources.lisp` | **New** | The suite `client-sources` |
+| `test/helpers-client.lisp`, `test/package-client.lisp`, `test/seed.client.test.asd` | Modified | The suite, its helpers, and the fast run |
+
+
 ## Outstanding Work
 
-- **Steps 4 to 7 of SEED-0019:** fetching libraries; the systems'
-  metadata; the tests; and the documents.
+- **Steps 5 to 7 of SEED-0019:** the systems' metadata, with
+  `pla.browser.common`'s missing dependency on `seed.generate`; the tests;
+  and the documents.
 - **`eval` in the page,** outside SEED-0019: htmx evaluates the `js:`
   expression in `#main`'s `hx-vals`, and canvas-datagrid calls `eval`, so
   the page needs `'unsafe-eval'` under a Content Security Policy until
