@@ -1,8 +1,9 @@
 ;;;; demo.sheet.asd
 
 (asdf:defsystem #:demo.sheet
-  :description "Describe demo.sheet here"
-  :author "Your Name <your.name@example.com>"
+  :description "A demonstration of spreadsheet cells, graphs and charts in Seed, computed
+with April over price data and charted with app.chart."
+  :author "Andrew Sengul"
   :license  "Specify license here"
   :version "0.0.1"
   :serial t

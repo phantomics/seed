@@ -1,8 +1,10 @@
 ;;;; seed.modulate.asd
 
 (asdf:defsystem #:seed.modulate
-  :description "Describe seed.modulate here"
-  :author "Your Name <your.name@example.com>"
+  :description "Seed's first interface grammar: the dx forms, aspects and components by
+which a branch's output is expressed and rendered for a medium, in use
+until seed.modulate2 supplants it."
+  :author "Andrew Sengul"
   :license  "Specify license here"
   :version "0.0.1"
   :serial t

@@ -1,8 +1,10 @@
 ;;;; seed.generate.asd
 
 (asdf:defsystem #:seed.generate
-  :description "Describe seed.generate here"
-  :author "Your Name <your.name@example.com>"
+  :description "Seed's core: the seed and branch macros that define systems and their
+branches, growing a branch's output with session state and the branch's
+context, adapters for its input, and Philo's file access."
+  :author "Andrew Sengul"
   :license  "Specify license here"
   :version "0.0.1"
   :serial t

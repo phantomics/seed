@@ -1,8 +1,9 @@
 ;;;; portal.demo1.asd
 
 (asdf:defsystem #:portal.demo1
-  :description "Describe portal.demo1 here"
-  :author "Your Name <your.name@example.com>"
+  :description "Seed's demonstration portal: a browser interface to the demonstration
+systems, among them Philo's file access and the Classic CMS."
+  :author "Andrew Sengul"
   :license  "Specify license here"
   :version "0.0.1"
   :serial t
