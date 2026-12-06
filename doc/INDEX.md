@@ -28,6 +28,7 @@ Table: Documents in the SEED namespace.
 | [SEED-0016](Log.ClassicCMS.md) | Classic CMS Development Log | Log | project | Accepted | — |
 | [SEED-0017](Arch.Keymaps.md) | The Keymapping Architecture | Architecture | project | Accepted | — |
 | [SEED-0018](Plan.WikiDemo.md) | A Simple Wiki Demo: Development Plan | Plan | project | Accepted | — |
+| [SEED-DRAFT-legacycleanup](Plan.LegacyCleanup.md) | Legacy Cleanup: Development Plan | Plan | project | Draft | — |
 
 Table: Decision, open-question, and memo records in the SEED namespace.
 
@@ -135,6 +136,14 @@ Table: Decision, open-question, and memo records in the SEED namespace.
 | [SEED-DRAFT-classiccmslog-D11](Log.ClassicCMS.md#seed-draft-classiccmslog-d11--a-submissions-fields-are-kept-as-drafts) | Decision | A submission's fields are kept as drafts | Implemented | SEED-0016 |
 | [SEED-DRAFT-classiccmslog-D12](Log.ClassicCMS.md#seed-draft-classiccmslog-d12--the-values-after-name-and-record-in-a-dx-form-are-evaluated) | Decision | The values after :name and :record in a dx form are evaluated | Implemented | SEED-0016 |
 | [SEED-DRAFT-classiccmslog-D13](Log.ClassicCMS.md#seed-draft-classiccmslog-d13--the-client-builds-the-same-in-any-image) | Decision | The client builds the same in any image | Implemented | SEED-0016 |
+| [SEED-DRAFT-legacycleanup-D1](Plan.LegacyCleanup.md#seed-draft-legacycleanup-d1--history-is-kept-as-it-is) | Decision | History is kept as it is | Proposed | SEED-DRAFT-legacycleanup |
+| [SEED-DRAFT-legacycleanup-D2](Plan.LegacyCleanup.md#seed-draft-legacycleanup-d2--generated-files-stay-tracked-until-the-javascript-distribution) | Decision | Generated files stay tracked until the JavaScript distribution | Proposed | SEED-DRAFT-legacycleanup |
+| [SEED-DRAFT-legacycleanup-D3](Plan.LegacyCleanup.md#seed-draft-legacycleanup-d3--vendor-bundles-are-production-builds) | Decision | Vendor bundles are production builds | Proposed | SEED-DRAFT-legacycleanup |
+| [SEED-DRAFT-legacycleanup-D4](Plan.LegacyCleanup.md#seed-draft-legacycleanup-d4--a-tracked-file-is-removed-when-nothing-uses-it) | Decision | A tracked file is removed when nothing uses it | Proposed | SEED-DRAFT-legacycleanup |
+| [SEED-DRAFT-legacycleanup-D5](Plan.LegacyCleanup.md#seed-draft-legacycleanup-d5--the-grammar-repositories-leave-seeds-tree) | Decision | The grammar repositories leave Seed's tree | Proposed | SEED-DRAFT-legacycleanup |
+| [SEED-DRAFT-legacycleanup-D6](Plan.LegacyCleanup.md#seed-draft-legacycleanup-d6--downloaded-libraries-are-pinned-and-checked) | Decision | Downloaded libraries are pinned and checked | Proposed | SEED-DRAFT-legacycleanup |
+| [SEED-DRAFT-legacycleanup-D7](Plan.LegacyCleanup.md#seed-draft-legacycleanup-d7--gitignore-names-only-what-is-not-tracked) | Decision | .gitignore names only what is not tracked | Proposed | SEED-DRAFT-legacycleanup |
+| [SEED-DRAFT-legacycleanup-D8](Plan.LegacyCleanup.md#seed-draft-legacycleanup-d8--test-suites-adopt-cl-hamcrest-and-test-op-in-place) | Decision | Test suites adopt cl-hamcrest and test-op in place | Proposed | SEED-DRAFT-legacycleanup |
 | [SEED-O1](Survey.InterfaceModels.md#seed-o1--can-isasby-serve-as-a-narrow-waist-for-inter-domain-composition) | Open question | Can IS/AS/BY serve as a narrow waist for inter-domain composition? | — | SEED-0005 |
 | [SEED-O2](Survey.InterfaceModels.md#seed-o2--how-do-derived-interfaces-reach-hand-crafted-quality) | Open question | How do derived interfaces reach hand-crafted quality? | — | SEED-0005 |
 | [SEED-O3](Survey.InterfaceModels.md#seed-o3--which-media-should-be-targeted-after-the-web) | Open question | Which media should be targeted after the web? | — | SEED-0005 |
@@ -211,3 +220,6 @@ Table: Decision, open-question, and memo records in the SEED namespace.
 | [SEED-O74](Plan.WikiDemo.md#seed-o74--where-links-are-read-from) | Open question | Where links are read from | — | SEED-0018 |
 | [SEED-DRAFT-classiccms-O11](Plan.ClassicCMS.md#seed-draft-classiccms-o11--how-do-keymaps-reach-the-text-editors) | Open question | How do keymaps reach the text editors? | — | SEED-0015 |
 | [SEED-DRAFT-interfacemodels-O6](Survey.InterfaceModels.md#seed-draft-interfacemodels-o6--should-seed-declare-dependencies-and-triggers) | Open question | Should Seed declare dependencies and triggers? | — | SEED-0005 |
+| [SEED-DRAFT-legacycleanup-O1](Plan.LegacyCleanup.md#seed-draft-legacycleanup-o1--the-licence) | Open question | The licence | — | SEED-DRAFT-legacycleanup |
+| [SEED-DRAFT-legacycleanup-O2](Plan.LegacyCleanup.md#seed-draft-legacycleanup-o2--the-test-directorys-layout) | Open question | The test directory's layout | — | SEED-DRAFT-legacycleanup |
+| [SEED-DRAFT-legacycleanup-O3](Plan.LegacyCleanup.md#seed-draft-legacycleanup-o3--placeholder-npm-interfaces) | Open question | Placeholder npm interfaces | — | SEED-DRAFT-legacycleanup |
