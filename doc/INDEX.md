@@ -29,6 +29,7 @@ Table: Documents in the SEED namespace.
 | [SEED-0017](Arch.Keymaps.md) | The Keymapping Architecture | Architecture | project | Accepted | — |
 | [SEED-0018](Plan.WikiDemo.md) | A Simple Wiki Demo: Development Plan | Plan | project | Accepted | — |
 | [SEED-0019](Plan.LegacyCleanup.md) | Legacy Cleanup: Development Plan | Plan | project | Accepted | — |
+| [SEED-DRAFT-legacycleanuplog](Log.LegacyCleanup.md) | Legacy Cleanup: Development Log | Log | project | Draft | — |
 
 Table: Decision, open-question, and memo records in the SEED namespace.
 

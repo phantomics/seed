@@ -1,0 +1,153 @@
+---
+id:            SEED-DRAFT-legacycleanuplog
+title:         "Legacy Cleanup: Development Log"
+genre:         Log
+scope:         project
+project:       Seed
+language:      en
+status:        Draft
+provenance:
+  assistant:   claude-opus-5-5
+relates-to:
+  - SEED-0019
+  - SEED-0016
+  - SEED-0018
+cites:
+  - title:     "gitleaks, a scanner for secrets in Git repositories"
+    locator:   "https://github.com/gitleaks/gitleaks, release v8.30.1 (gitleaks_8.30.1_linux_x64.tar.gz, SHA-256 551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb, as the release's checksums file gives it)"
+    external:  true
+---
+
+# Legacy Cleanup: Development Log
+
+This document chronicles the cleanup of the Seed repository that the
+Legacy Cleanup Plan (SEED-0019) describes: removing tracked files nothing
+uses, building the tracked vendor bundles for production, taking the
+grammar repositories out of the tree, pinning and checking downloaded
+libraries, correcting `.gitignore` and the systems' metadata, bringing the
+test suites closer to the Square standard, and bringing the documents'
+open questions up to date. Each of the plan's steps is recorded in a
+section of its own as it lands, beginning with step 0, the baseline.
+
+## Problem
+
+The repository tracks files that nothing loads, builds, serves or tests,
+beside those that matter, and a reader cannot tell them apart; its vendor
+bundles are development builds, several times their production size; two
+directories are recorded as submodules with no `.gitmodules`; downloaded
+libraries are neither pinned nor checked; and its `.gitignore`, its
+systems' metadata and its test suites have drifted from what they should
+say. SEED-0019 gives the full account. The cleanup comes before the wiki
+demo (SEED-0018), which changes `portal.demo1`, so that the two do not
+conflict.
+
+## Design Decisions
+
+The plan's records, SEED-D84 to SEED-D91, govern the work. No decision of
+the Log's own was needed at step 0.
+
+## Implementation
+
+### Step 0 — The baseline
+
+Step 0 changes nothing in the repository but this Log. It records the
+state every later step is checked against, at `8e70666`, the commit that
+assigned the plan its number.
+
+#### The verification
+
+Each of the plan's checks was run as the plan's "Verification" section
+gives it. Each test system was loaded and run in a fresh image with
+`asdf:test-system`; `seed.client.test` runs the client's jsdom tests in
+Node as part of its own.
+
+Table: The test systems at the baseline, at `8e70666`.
+
+| Test system | Checks | Result |
+|---|---|---|
+| `seed.generate.test` | 69 | All pass |
+| `seed.modulate2.test` | 394 | All pass |
+| `seed.keys.test` | 124 | All pass |
+| `seed.bridge.classic.test` | 49 | All pass |
+| `seed.cms.test` | 115 | All pass |
+| `seed.client.test` | 23, and 48 jsdom tests | All pass |
+
+The portal was loaded in a fresh image and served on port 9191, port 9090
+being in use by the owner's own instance. It was then driven by keyboard
+in jsdom with the page's own scripts, as step 8 of SEED-0015 was checked
+(SEED-0016, the update on 8d2): creating an article from the bank,
+editing its title, walking the form, saving, opening it from the list,
+entering and leaving the CodeMirror editor, and reloading the page while
+editing the title, which came back in edit mode with its draft. No error
+was logged by the client or the server. The owner runs the CMS's checklist
+in a browser after the steps that could affect it. `compass check`
+reported no errors and no warnings over the 19 documents.
+
+#### The secret scan
+
+SEED-D84 keeps history as it is, and has step 0 scan the whole history
+for credentials. The plan chose gitleaks, built with `go install`; the Go
+installed is version 1.15, which cannot build gitleaks 8, so the release's
+prebuilt binary for Linux was used instead, checked against the SHA-256
+digest the release's checksums file gives, and kept outside the
+repository. `gitleaks git`, over every reference, scanned the 484 commits
+that change files, of the repository's 514, about 59 MB of changes, and
+reported one finding:
+
+Table: The secret scan's findings.
+
+| Rule | File | Commit | Finding | Judgement |
+|---|---|---|---|---|
+| `generic-api-key` | `portal.demo1/main.js2`, line 49299 | `1687f89`, 2018-11-04 | `_this2.labelKey = _ref2.props.labelKey;` | Not a credential: a property assignment in a bundled React component |
+
+The scan found no credential. It did not report the PBKDF2 password hash
+in `portals/portal.demo1/keys.sexp`, which matches none of its patterns,
+and which SEED-0019 already records under "Tensions and Risks"; the hash
+is removed from the tree in step 1, and stays in history.
+
+#### The repository's measures
+
+Table: The repository at the baseline.
+
+| Measure | Value |
+|---|---|
+| Entries in the index | 228: 226 files and 2 submodule links |
+| Size of the tracked files | 28,117,079 bytes |
+| `.git` | 62 MB: 2,348 objects in one pack of 5.58 MiB, and 4,269 loose objects of 54.27 MiB |
+| `ui-browser/build/ext.js` | 6,155,320 bytes |
+| The CodeMirror interface's `iface.bundle.js` | 3,852,062 bytes |
+| The ProseMirror interface's `iface.bundle.js` | 1,468,000 bytes |
+
+#### The grammar repositories
+
+Step 0 also has the owner commit the uncommitted work in the clones of
+`llezer` and `lezer-common-lisp` (SEED-D88). It was agreed that this is
+done before step 2, which it alone blocks. At the baseline, `llezer`, at
+its only commit, `1ecd5a4`, has changes to `package.json`, `src/index.ts`
+and `src/syntax.grammar`, and untracked `build/`, `webpack.config.js` and
+`src/syntax2.grammar`; `lezer-common-lisp`, at `dde55e0`, has changes to
+`src/clojure.grammar`.
+
+## Verification
+
+At the baseline, every test system passes: 774 checks in the six systems,
+and 48 jsdom tests. The live check of the portal by keyboard passes, and
+`compass check` reports nothing. The secret scan found no credential.
+
+## Files
+
+Table: Files added or changed in step 0.
+
+| File | Action | Description |
+|---|---|---|
+| `doc/Log.LegacyCleanup.md` | **New** | This Log |
+| `doc/INDEX.md` | Modified | Regenerated |
+
+## Outstanding Work
+
+- **Steps 1 to 7 of SEED-0019:** the removals; the submodules and
+  `.gitignore`; production builds; fetching libraries; the systems'
+  metadata; the tests; and the documents.
+- **The grammar repositories' work committed,** by their owner, before
+  step 2, with `llezer`'s commit named, so that its build can be compared
+  with `vendor/codemirror-lang-lisp-0.1.0.tgz`.
