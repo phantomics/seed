@@ -2664,7 +2664,7 @@ Two findings are left for later (Outstanding Work):
   8d2: a tab stop for each bank and the work area; no point set on a
   first visit; and the visited memory shared by the create and edit
   forms, whose keys match.
-- The wiki demo, planned in SEED-DRAFT-wikidemo, and step 9 of
+- The wiki demo, planned in SEED-0018, and step 9 of
   SEED-0015, sorting.
 - Correct Seed's ProseMirror bootstrap and add `prosemirror-keymap`, when
   `:provision-document` arrives.

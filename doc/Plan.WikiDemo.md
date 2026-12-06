@@ -1,11 +1,15 @@
 ---
-id:            SEED-DRAFT-wikidemo
+id:            SEED-0018
 title:         "A Simple Wiki Demo: Development Plan"
 genre:         Plan
 scope:         project
 project:       Seed
 language:      en
-status:        Draft
+status:        Accepted
+authors:
+  - Andrew Sengul
+approved-by:   Andrew Sengul
+reviewed:      2026-12-05
 provenance:
   assistant:   claude-opus-5-5
 relates-to:
@@ -36,22 +40,22 @@ cites:
     locator:   "https://help.obsidian.md/links and https://docs.requarks.io/editors/markdown (consulted December 2026)"
     external:  true
 decisions:
-  - SEED-DRAFT-wikidemo-D1
-  - SEED-DRAFT-wikidemo-D2
-  - SEED-DRAFT-wikidemo-D3
-  - SEED-DRAFT-wikidemo-D4
-  - SEED-DRAFT-wikidemo-D5
-  - SEED-DRAFT-wikidemo-D6
-  - SEED-DRAFT-wikidemo-D7
-  - SEED-DRAFT-wikidemo-D8
-  - SEED-DRAFT-wikidemo-D9
-  - SEED-DRAFT-wikidemo-D10
+  - SEED-D74
+  - SEED-D75
+  - SEED-D76
+  - SEED-D77
+  - SEED-D78
+  - SEED-D79
+  - SEED-D80
+  - SEED-D81
+  - SEED-D82
+  - SEED-D83
 open-questions:
-  - SEED-DRAFT-wikidemo-O1
-  - SEED-DRAFT-wikidemo-O2
-  - SEED-DRAFT-wikidemo-O3
-  - SEED-DRAFT-wikidemo-O4
-  - SEED-DRAFT-wikidemo-O5
+  - SEED-O70
+  - SEED-O71
+  - SEED-O72
+  - SEED-O73
+  - SEED-O74
 ---
 
 # A Simple Wiki Demo: Development Plan
@@ -157,9 +161,9 @@ no way to render a hyperlink: its stops are fields and controls
 
 ## Settled Decisions
 
-### SEED-DRAFT-wikidemo-D1 — The wiki has an imprint of its own
+### SEED-D74 — The wiki has an imprint of its own
 
-**Status:** Proposed
+**Status:** Accepted
 **Context:** Classic's page functions need only an imprint with the
 editorial workflow, so pages could live in the blog's imprint. But
 `create-page` adds each page to the imprint's container, and
@@ -176,9 +180,9 @@ so that the demo has something to show after every restart.
 - An empty wiki — rejected: the store is in memory, and a demo that must
   be rebuilt by hand after each restart shows little.
 
-### SEED-DRAFT-wikidemo-D2 — Authoring is a branch of its own, keyed by anchor
+### SEED-D75 — Authoring is a branch of its own, keyed by anchor
 
-**Status:** Proposed
+**Status:** Accepted
 **Context:** The CMS's views — a list, and one form for create and edit
 (SEED-D30) — fit wiki pages, but its actions address articles by index,
 and its form carries a metadata panel that pages do not have.
@@ -196,9 +200,9 @@ the same, rather than copied, and nothing in the CMS changes otherwise.
 - An editable anchor — rejected: Classic keeps a page's anchor for life,
   and its links name it.
 
-### SEED-DRAFT-wikidemo-D3 — Pages are composed by classic.composer; Seed renders their content on demand
+### SEED-D76 — Pages are composed by classic.composer; Seed renders their content on demand
 
-**Status:** Proposed
+**Status:** Accepted
 **Context:** A public page could be rendered by Seed, as a read-only
 manifestation, or by Classic's own publishing path: classic.composer
 composing it by the wiki's theme, and Lexis rendering the result. The
@@ -237,7 +241,7 @@ The page's place in the composer's interface — which of its tiers to call
 for the content without the frame — is settled when the public face is
 built (Roadmap, W3).
 **Alternatives:**
-- Rendering by `modulate2` — deferred (SEED-DRAFT-wikidemo-O2): Seed
+- Rendering by `modulate2` — deferred (SEED-O71): Seed
   would take on publication layout, which Classic's themes already
   describe.
 - The whole composed page, inside Seed's frame — rejected: two frames.
@@ -249,9 +253,9 @@ built (Roadmap, W3).
   links that heal; stored whole pages, later, take this role with that
   bookkeeping.
 
-### SEED-DRAFT-wikidemo-D4 — The portal serves declared public prefixes, each mapped to a system's branch
+### SEED-D77 — The portal serves declared public prefixes, each mapped to a system's branch
 
-**Status:** Proposed
+**Status:** Accepted
 **Context:** The portal's HTTP service routes everything through a
 session and the portal's own interface, and serves every other path as a
 static file. Public pages need a route that takes a path, has no session
@@ -267,16 +271,16 @@ nothing, which becomes a 404. Only declared prefixes are served, so that
 no other branch is reachable from outside the portal. A public face only
 reads: in SEED-0009's terms, its operations are of the `safe` effect
 class. Whether systems should also declare faces of their own, for the
-portal to mount, is SEED-DRAFT-wikidemo-O1.
+portal to mount, is SEED-O70.
 **Alternatives:**
 - A route for the wiki alone — rejected in planning: quicker, but the blog
   will want the same.
 - A fixed scheme, such as `/pub/<system>/<branch>/…`, serving any branch
   — rejected: it exposes every branch, and its addresses are poor.
 
-### SEED-DRAFT-wikidemo-D5 — A page's address is its slug, unique in the wiki
+### SEED-D78 — A page's address is its slug, unique in the wiki
 
-**Status:** Proposed
+**Status:** Accepted
 **Context:** Pages are named by anchors, which ignore case and may hold
 spaces and punctuation; addresses need a plain form. Lexis's slug rule
 keeps letters and digits, makes spaces hyphens and drops the rest, so two
@@ -297,9 +301,9 @@ every page has an address and a slug names one page. The index is
 - Classic's URIs in addresses — rejected: they are minted with a random
   part, and under the wrong prefix today.
 
-### SEED-DRAFT-wikidemo-D6 — Visitors see published pages only
+### SEED-D79 — Visitors see published pages only
 
-**Status:** Proposed
+**Status:** Accepted
 **Context:** Classic's composer lists drafts with published pages, and
 the composer demo's resolver links to unpublished pages. A wiki whose
 drafts can be read by address has no publishing.
@@ -310,15 +314,15 @@ exist is; and a page's backlinks list only published pages. In the
 authoring branch, the list shows each page's state, and the edit view of
 a draft has a Publish control, performed with the editor account. Edits
 to a published page are published as they are saved, since Classic keeps
-no unpublished revision of a published page (SEED-DRAFT-wikidemo-O4). A
+no unpublished revision of a published page (SEED-O73). A
 published page cannot be withdrawn: Classic's wiki has no function to
 archive a page, and its workflow deletes only drafts and archived pages.
 **Alternatives:** Every page visible, publishing later — rejected in
 planning: publishing is small, and without it the demo shows no workflow.
 
-### SEED-DRAFT-wikidemo-D7 — Links to missing pages are marked in the page
+### SEED-D80 — Links to missing pages are marked in the page
 
-**Status:** Proposed
+**Status:** Accepted
 **Context:** A wiki shows a link to a page that does not exist
 differently, as MediaWiki's red links do. Lexis's renderer drops the
 `:class` of the forms it renders, and its link renders only an `href` and
@@ -337,9 +341,9 @@ suggested to the Lexis project.
   application.
 - An emphasis — rejected: it cannot be told from emphasis in the text.
 
-### SEED-DRAFT-wikidemo-D8 — A hyperlink is an atom whose BY is `:linking`
+### SEED-D81 — A hyperlink is an atom whose BY is `:linking`
 
-**Status:** Proposed
+**Status:** Accepted
 **Context:** The edit view links to the page's public address, and the
 portal to the public index. `modulate2` renders no hyperlinks: an
 `:activating` control posts an action, and an observed value is not a
@@ -359,9 +363,9 @@ SEED-D69). Addresses are limited to paths and `http` and `https` URLs.
 - An observed value with an AS role rendering it as a link — rejected:
   following a link is interaction, and an observed value is not a stop.
 
-### SEED-DRAFT-wikidemo-D9 — Navigation keys are encoded in paths
+### SEED-D82 — Navigation keys are encoded in paths
 
-**Status:** Proposed
+**Status:** Accepted
 **Context:** The client writes a pane's point as a path of navigation keys
 joined by `/` (SEED-0017, SEED-D71). The page list's rows will be keyed
 by their anchors, which may contain `/`, as in "AC/DC", and the path
@@ -374,9 +378,9 @@ change.
 **Alternatives:** Keying rows by slug — rejected: it hides the problem
 for one view, and any `:name` or `:record` could hold a `/`.
 
-### SEED-DRAFT-wikidemo-D10 — Page bodies are bounded, and their HTML escaped
+### SEED-D83 — Page bodies are bounded, and their HTML escaped
 
-**Status:** Proposed
+**Status:** Accepted
 **Context:** Page bodies come from authors and are rendered for anyone.
 The Markdown parser has no limit on its input, and parses by recursive
 descent; Lexis can pass raw HTML through, for trusted input.
@@ -430,7 +434,7 @@ Table: A public request, from the route to the page.
 | Dispatch | The handler calls the system's public branch with the rest of the path |
 | Lookup | An empty path is the index; else the slug names a page, through a table from slugs to anchors built from the wiki's pages; a page not found or not published answers nothing |
 | Composition | classic.composer composes the page's content, or the index's, without the theme's frame, with the wiki bound for the resolver |
-| Links | The resolver makes each `[[Target]]` a link to the target's address if the page is published, else the missing mark (SEED-DRAFT-wikidemo-D7) |
+| Links | The resolver makes each `[[Target]]` a link to the target's address if the page is published, else the missing mark (SEED-D80) |
 | Backlinks | The published pages among the page's `page-linked-from` are listed after the body |
 | Frame | The content, rendered by `lexis.html` as a fragment, is placed in Seed's page frame: title, stylesheet, a header linking to the index |
 | Answer | The HTML document, or a 404 with a short page linking to the index |
@@ -449,7 +453,7 @@ page frame, the index, backlinks and the missing mark.
 ### Between the two
 
 The edit view of a published page carries a `:linking` atom to its
-address (SEED-DRAFT-wikidemo-D8); the Wiki tab's bank carries one to the
+address (SEED-D81); the Wiki tab's bank carries one to the
 public index.
 
 ### The Survey's open questions
@@ -459,9 +463,9 @@ Table: The Survey's wiki questions, and what this plan does with each.
 | Question | This plan |
 |---|---|
 | SEED-O23, the source of `[[link]]` completion | Deferred, with completion (Scope and Non-Goals) |
-| SEED-O24, hardening the reading of Lexis | Not needed by the wiki: Markdown is parsed, never read with `cl:read`; the body's length is bounded (SEED-DRAFT-wikidemo-D10). The question stands for raw Lexis bodies |
-| SEED-O26, where the preview is rendered | Proposes an answer for published pages: on the server, by classic.composer and Lexis (SEED-DRAFT-wikidemo-D3); the preview itself is deferred |
-| SEED-O27, the model of revision history | Untouched, but its answer bears on SEED-DRAFT-wikidemo-O4 |
+| SEED-O24, hardening the reading of Lexis | Not needed by the wiki: Markdown is parsed, never read with `cl:read`; the body's length is bounded (SEED-D83). The question stands for raw Lexis bodies |
+| SEED-O26, where the preview is rendered | Proposes an answer for published pages: on the server, by classic.composer and Lexis (SEED-D76); the preview itself is deferred |
+| SEED-O27, the model of revision history | Untouched, but its answer bears on SEED-O73 |
 | SEED-O28, how `[[target]]` resolves | Proposes an answer: the context is the caller, which gives Lexis's Markdown reader a resolver — in the wiki, a resolver to pages by anchor; elsewhere, Lexis's default, a reference within the document. Neither the source format nor a flag decides it |
 
 ### Tests
@@ -492,7 +496,7 @@ Table: The Survey's wiki questions, and what this plan does with each.
   in the authoring view (Survey increment C); typed pages and their
   infoboxes; revision history and diffs; renaming, withdrawing and
   deleting pages; whole pages rendered and stored for distribution
-  (SEED-DRAFT-wikidemo-D3); search; accounts and sessions for visitors;
+  (SEED-D76); search; accounts and sessions for visitors;
   rendering public pages with `modulate2`; sorting (SEED-0015's step 9,
   after this plan).
 - **Not changed:** Classic and Lexis. Their rough edges are worked around
@@ -505,14 +509,14 @@ Table: The Survey's wiki questions, and what this plan does with each.
   page renders them through the Markdown grammar; the backlinks and broken
   links Classic records can differ from the links a page shows, for
   `[[links]]` in code. Acceptable for the demo; the fix, Classic reading
-  links from the parsed body, is Classic's (SEED-DRAFT-wikidemo-O5).
+  links from the parsed body, is Classic's (SEED-O74).
 - **Global methods.** The composer's hooks are generic functions
   specialised on Classic's class, defined by an application. A second
   application defining them, or the composer's own demo loaded beside,
   would replace them.
 - **Edits are live, and publishing is for good.** Saving a published page
   changes the public page at once, and a published page cannot be
-  withdrawn (SEED-DRAFT-wikidemo-D6).
+  withdrawn (SEED-D79).
 - **Classic's quirks.** Printing to standard output, internal helpers
   reached with `::`, inconsistent failure — an error for a duplicate
   anchor, NIL for a missing page — are wrapped in one place in the demo,
@@ -523,29 +527,29 @@ Table: The Survey's wiki questions, and what this plan does with each.
 
 ## Open Questions
 
-### SEED-DRAFT-wikidemo-O1 — How are public faces declared?
+### SEED-O70 — How are public faces declared?
 
 The portal maps URL prefixes to systems' public branches
-(SEED-DRAFT-wikidemo-D4). Whether systems should also declare public
+(SEED-D77). Whether systems should also declare public
 faces of their own, which a portal mounts under prefixes of its choosing,
 and what a face may answer besides HTML — a stylesheet, a feed — is open,
 to be settled when a second public face is wanted.
 
-### SEED-DRAFT-wikidemo-O2 — Should Seed render public pages itself?
+### SEED-O71 — Should Seed render public pages itself?
 
 A read-only manifestation in `modulate2`, rendered for the web without
 the client, would give one rendering path for authoring and reading, and
 let other media present published content. For now the composer renders
-them (SEED-DRAFT-wikidemo-D3); this may be revisited when Seed has a
+them (SEED-D76); this may be revisited when Seed has a
 medium beyond the web.
 
-### SEED-DRAFT-wikidemo-O3 — Slugs of non-ASCII titles
+### SEED-O72 — Slugs of non-ASCII titles
 
 Lexis's slug rule keeps non-ASCII letters, which then need encoding in
 addresses. Whether to keep them, encoded, or to transliterate them, is
 open; the demo keeps and encodes them.
 
-### SEED-DRAFT-wikidemo-O4 — Unpublished changes to published pages
+### SEED-O73 — Unpublished changes to published pages
 
 Classic keeps one body for a page, so an edit to a published page is
 public at once. Holding an edit until it is published needs a draft
@@ -553,7 +557,7 @@ revision of a published page, in Classic, or Seed's drafts kept past a
 save — a question for the workflow increment (Survey increment B) and
 SEED-O27.
 
-### SEED-DRAFT-wikidemo-O5 — Where links are read from
+### SEED-O74 — Where links are read from
 
 Classic scans raw text for `[[links]]`; Lexis's reader parses them. The
 Survey suggested format-dispatched link handling in Classic (SEED-0011,
@@ -570,7 +574,7 @@ Table: Prior systems and what this plan draws from each.
 | classic.composer's wiki demo | The composition of pages and an index from a wiki, the resolver and address hooks, broken links marked, backlinks as page metadata |
 | MediaWiki | Links to missing pages marked ("red links"); a page's backlinks ("What links here"); addresses from titles |
 | Pier (Smalltalk) | A meta-described content management and wiki system whose authoring forms come from its model, as SEED-0011 relates |
-| ikiwiki | A wiki compiled to static pages, rebuilt when pages change: the precedent for stored whole pages (SEED-DRAFT-wikidemo-D3), and for the bookkeeping they need |
+| ikiwiki | A wiki compiled to static pages, rebuilt when pages change: the precedent for stored whole pages (SEED-D76), and for the bookkeeping they need |
 | Obsidian, Wiki.js | `[[Target]]` and `[[Target\|Display]]` links in Markdown, target first — the syntax Classic, 3bmd and SEED-0011 adopt |
 | The CMS of SEED-0015 | The authoring branch's shape: a list, one form for create and edit, drafts, and actions from a closed set |
 
