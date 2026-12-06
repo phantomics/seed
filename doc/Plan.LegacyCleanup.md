@@ -117,10 +117,15 @@ they are already present. It has three faults:
   for CodeMirror; the CodeMirror interface uses a packed build of that
   grammar, `vendor/codemirror-lang-lisp-0.1.0.tgz`, not the clones. Both
   clones have uncommitted work.
-- `.gitignore` names files that are tracked: `iface.bundle.js`, and
-  `*/package-lock.json`, though the lock files are tracked and the Log
-  relies on them (SEED-0016 records that a clean `npm ci` rebuilt the
-  CodeMirror bundle byte for byte).
+- `.gitignore` ignores `iface.bundle.js` at any depth, though two such
+  bundles are tracked. Its rule `*/package-lock.json` matches only a lock
+  file one level below the root, so it ignores none of the tracked lock
+  files, but it suggests that lock files are meant to be ignored, though
+  the Log relies on them (SEED-0016 records that a clean `npm ci` rebuilt
+  the CodeMirror bundle byte for byte). The rules for
+  `ui-browser/static/` are in that directory's own `.gitignore`, which
+  ignores everything there, itself included, and so is not tracked; the
+  four scripts tracked there were added in spite of it.
 - `portals/portal.demo1/keys.sexp` holds a PBKDF2 password hash for an
   account named "user". Nothing reads it:
   `seed.access/seed.access.lisp:read-keys-from-file@cedc033` is called only
@@ -143,7 +148,8 @@ that Seed federates with no repositories, though `compass.sexp` lists four.
 ## Goals
 
 - Every tracked file is loaded, built, served, tested or documented by
-  something, or is a source a person edits.
+  something, or is a source a person edits, except the files listed as
+  kept for later review in "What is removed".
 - The tracked vendor bundles are production builds, a fifth of their
   present size, with no `eval`.
 - A fresh clone has no broken submodules, and `.gitignore` describes what
@@ -168,11 +174,13 @@ files from every commit, but changes every commit's hash. Seed's documents
 pin about 400 code references and step records to commits, Classic's Log of its
 Compass migration cites Seed's commits, and the repository is public on
 GitHub. The history packs to about 5.6 MB, so a rewrite would save little.
-The REPL transcripts committed in 2018 were searched and hold no
-credentials. The one credential in the history, the password hash in
-`keys.sexp`, would stay in every existing clone and in GitHub's caches
-after a rewrite; changing the password is the remedy for it, not a
-rewrite.
+Two searches for credentials have been made: the REPL transcripts
+committed in 2018 hold none, and no file name in the history suggests
+one. The only credential found is the password hash in `keys.sexp`. No
+secret scanner has yet been run over the whole history; step 0 runs one.
+A credential in the history, like the hash, would stay in every existing
+clone and in GitHub's caches after a rewrite; changing it is the remedy,
+not a rewrite.
 **Decision:** History is not rewritten. Files are removed from the tree
 going forward, and `git gc` packs the loose objects locally.
 **Alternatives:** Rewriting on a trial clone with git-filter-repo, then
@@ -185,9 +193,11 @@ about 5 MB.
 ### SEED-DRAFT-legacycleanup-D2 — Generated files stay tracked until the JavaScript distribution
 
 **Status:** Proposed
-**Context:** The portal's page needs `ext.js` and `ext.css`, which are built
-from vendor bundles that only npm can produce. If the bundles were no longer
-tracked, a fresh clone could not serve the page without npm. Seed's own
+**Context:** The portal's page needs `ext.js`, which is built from vendor
+bundles that only npm can produce, and `ext.css`, which joins the Bulma and
+Bulmaswatch stylesheets that `retrieve-flat-source` downloads. If `ext.js`
+or the bundles were no longer tracked, a fresh clone could not serve the
+page without npm. Seed's own
 generated files, `int.js`, `int.css`, `index.html` and the CodeMirror
 interface's `cm-app.js`, are tracked deliberately, and tests check that
 `int.js`, `index.html` and `cm-app.js` match a fresh build
@@ -195,9 +205,10 @@ interface's `cm-app.js`, are tracked deliberately, and tests check that
 jsdom load the tracked CodeMirror bundle.
 **Decision:** Seed's generated files stay tracked, as now. The vendor
 bundles that are tracked now, the CodeMirror and ProseMirror interfaces'
-`iface.bundle.js`, and `ext.js` and `ext.css`, stay tracked, rebuilt for
-production (SEED-DRAFT-legacycleanup-D3). They stop being tracked when a
-JavaScript distribution serves prebuilt bundles, which is later work.
+`iface.bundle.js` and `ext.js`, stay tracked, rebuilt for production
+(SEED-DRAFT-legacycleanup-D3), and `ext.css` stays tracked, unchanged. The
+bundles and `ext.js` stop being tracked when a JavaScript distribution
+serves prebuilt bundles, which is later work.
 **Alternatives:** Stop tracking every vendor bundle now — rejected: a fresh
 clone would need npm until the distribution exists. Build the distribution
 in this plan — rejected: it is a design of its own (it separates Seed's
@@ -246,12 +257,18 @@ files are what make the tree hard to read.
 grammar. They are separate repositories, cloned inside Seed's tree and
 recorded as submodules without a `.gitmodules`. The CodeMirror interface
 depends on the packed build of `codemirror-lang-lisp` in its `vendor/`
-directory, not on the clones, so Seed builds without them.
+directory, not on the clones, so Seed builds without them. That packed
+build matches, byte for byte, the uncommitted `dist/` in the `llezer`
+clone. Its repository's only commit, "Initial commit" of 2023-10-31,
+gives the package another name, and `dist/` is not tracked there, so no
+commit yet records the source the packed build came from.
 **Decision:** The two submodule entries are removed from Seed's index, and
 their owner moves the clones out of Seed's tree, keeping their uncommitted
-work. The CodeMirror interface keeps `vendor/codemirror-lang-lisp-0.1.0.tgz`,
-and a short `vendor/README.md` names the repository and commit it was built
-from and how to rebuild it.
+work. The owner first commits the work in `llezer`; a build from that
+commit is confirmed to reproduce `vendor/codemirror-lang-lisp-0.1.0.tgz`,
+or replaces it if it differs. The CodeMirror interface keeps the packed
+build, and a short `vendor/README.md` names the repository and commit it
+was built from and how to rebuild it.
 **Alternatives:** Adding a `.gitmodules` to make them proper submodules —
 rejected: Seed does not need them to build, and submodules add a step to
 every clone for something only the grammar's developer uses. The grammar
@@ -279,15 +296,22 @@ into `ext.js` and served by the portal, not loaded from their addresses.
 ### SEED-DRAFT-legacycleanup-D7 — `.gitignore` names only what is not tracked
 
 **Status:** Proposed
-**Context:** `.gitignore` names `iface.bundle.js` and `*/package-lock.json`,
-but files matching both are tracked, and the reproducible builds the Log
-records depend on the lock files. A rule that contradicts the index
-misleads a reader about what is generated, and hides a new file that should
-have been added.
+**Context:** `.gitignore` ignores `iface.bundle.js`, though two such bundles
+are tracked, and `ui-browser/static/` has an untracked `.gitignore` that
+ignores everything in it, though four scripts there are tracked. The rule
+`*/package-lock.json` ignores no tracked lock file, since it matches only
+one level below the root, but it reads as if lock files were not to be
+tracked, and the reproducible builds the Log records depend on them. A rule
+that contradicts the index, or that does not do what it reads as doing,
+misleads a reader about what is generated, and can hide a new file that
+should have been added.
 **Decision:** `.gitignore` lists only what is not tracked: editor backups,
 compiled Lisp, `node_modules/`, the client tests' fixtures, and the outputs
-that are not tracked, such as the pragmatic-dnd interface's bundle. Lock
-files are tracked wherever a `package.json` is. Rules for files that no
+that are not tracked, such as the pragmatic-dnd interface's bundle and the
+two stylesheets downloaded into `ui-browser/static/`. The rules for that
+directory move into the root `.gitignore`, naming the files, and its own
+`.gitignore` is deleted. Lock files are tracked wherever a `package.json`
+is. Rules for files that no
 longer exist, such as older builds' `main.js` and `portal.js`, are
 removed.
 **Alternatives:** Keeping the rules for the vendor bundles in anticipation
@@ -313,7 +337,8 @@ The test directory's layout is left to the regrouping of the repository
 **Alternatives:** Restructuring the tests into one test directory for each
 system now — deferred: it moves every test file, and belongs with the
 regrouping of the systems they test. Converting every `is` — rejected: Square
-keeps `is` for scalars and predicates, which most of Seed's assertions are.
+keeps `is` for scalars, predicates and equality, and many of Seed's
+assertions are of those kinds; step 6's review establishes which are not.
 
 ## What is removed
 
@@ -368,12 +393,29 @@ Description: Two entries of `*flat-sources*` in the new form. Each names a
 key, a versioned address, an optional local file name, and the SHA-256
 digest of the file.
 
-The digests are taken from the files tracked in `ui-browser/static/` once
-each is confirmed to be the version its address names; Mousetrap's tracked
-file announces version 1.6.5, and Bulmaswatch's address moves to the
-versioned `bulmaswatch@0.8.1` on unpkg. `retrieve-flat-source` fetches with
-Dexador's `:force-binary t`, computes the digest with Ironclad, and takes the
-function that fetches as a parameter, so that the tests can supply octets
+Not every library is tracked. Of the six, the four scripts in
+`ui-browser/static/` are tracked. The Bulma and Bulmaswatch stylesheets are
+downloaded into the same directory on the first build and are not tracked:
+they are ignored by that directory's own untracked `.gitignore`, whose rules
+SEED-DRAFT-legacycleanup-D7 moves to the root. A fresh clone does not need
+them, because `ext.css`, which joins them, is tracked.
+
+All six are published on npm, at the versions the entries name or, for
+Mousetrap and Bulmaswatch, will name — `htmx.org`, `alpinejs`,
+`mousetrap`, `dygraphs`, `bulma` and `bulmaswatch` — and unpkg serves the
+files of those packages. Each digest
+is established the same way, tracked or not: the file is taken from its
+package's tarball, after checking the tarball against the integrity digest
+the npm registry publishes for it, and compared with the file at the
+entry's address and with the copy in `ui-browser/static/`. Dygraph's
+current address on dygraphs.com, its file on unpkg and the tracked copy
+already have the same SHA-256. Mousetrap's tracked file announces version
+1.6.5; its address and Bulmaswatch's move to their versioned addresses on
+unpkg.
+
+`retrieve-flat-source` fetches with Dexador's `:force-binary t`, computes
+the digest with Ironclad, and takes the function that fetches as a
+parameter, so that the tests, in `seed.client.test`, can supply octets
 without a network. The callers in `portals/portal.demo1/demo1.lisp` change to
 the new entry form; `systems/abcd` and `systems/demo.sheet` import the
 function and the list but do not call it.
@@ -383,14 +425,20 @@ function and the list but do not call it.
 Each step is verified by the same checks, run before the first step to
 record a baseline:
 
-- the six test systems, through `asdf:test-system` once
-  SEED-DRAFT-legacycleanup-D8 has linked them, and by their runners before
-  that;
-- the client's tests in jsdom, which load the CodeMirror bundle;
-- loading `portal.demo1` in a fresh image, starting it, and passing the CMS's
-  checklist in a browser: the list, create and edit views, the editor in
-  Markdown, the metadata panel, and keyboard navigation into and out of
-  CodeMirror;
+- the six test systems, each in a fresh image:
+  `(asdf:test-system "seed.generate.test")`, and likewise
+  `"seed.modulate2.test"`, `"seed.keys.test"`, `"seed.bridge.classic.test"`,
+  `"seed.cms.test"` and `"seed.client.test"`; once
+  SEED-DRAFT-legacycleanup-D8 has linked them, `asdf:test-system` on each
+  main system runs the same suites;
+- the client's tests in jsdom, which `seed.client.test` runs with
+  `node --test client.test.js` in `test/client/`, after `npm install` there
+  has installed jsdom; they load the CodeMirror bundle;
+- in a fresh image, `(asdf:load-system "portal.demo1")`, then
+  `(portal.demo1::contact-start)`, which serves the portal on port 9090,
+  and passing the CMS's checklist in a browser: the list, create and edit
+  views, the editor in Markdown, the metadata panel, and keyboard
+  navigation into and out of CodeMirror;
 - `compass check`, for the steps that change documents.
 
 ## Scope and Non-Goals
@@ -422,8 +470,9 @@ record a baseline:
   survives. The client's tests and the browser checklist cover the editor
   and its keymap at the lowest precedence.
 - **The grammar's uncommitted work.** The clones in `llezer` and
-  `lezer-common-lisp` have uncommitted changes. They are moved, not deleted,
-  and only by their owner.
+  `lezer-common-lisp` have uncommitted changes, and the packed build Seed
+  uses comes from the uncommitted work in `llezer`. They are committed, then
+  moved, not deleted, and only by their owner.
 - **The wiki demo.** SEED-0018 is about to change `portal.demo1`. The
   removals and the rebuilt bundles should land before its work begins, so
   that the two do not conflict.
@@ -466,7 +515,7 @@ Table: Prior practice and what this plan draws from each.
 | npm's lock files and `npm ci` (from general knowledge) | Reproducible installs from a tracked lock file (SEED-DRAFT-legacycleanup-D7) |
 | webpack's devtool documentation (from general knowledge) | `eval` source maps are meant for development only (SEED-DRAFT-legacycleanup-D3) |
 | Subresource Integrity (cited above) | An address paired with a digest of the expected content (SEED-DRAFT-legacycleanup-D6) |
-| Quicklisp's dists (from general knowledge) | Each release listed with a digest of its archive, checked on download |
+| Quicklisp's dists (read in the installed client's `dist.lisp`) | Each release is listed with its archive's size and MD5 and SHA-1 digests, but the client checks only the size; the digests Seed's libraries need are the part Quicklisp's client leaves out |
 | The Square standard (cited above) | FiveAM with cl-hamcrest, the assertion rule, and the `test-op` contract (SEED-DRAFT-legacycleanup-D8) |
 
 ## Roadmap
@@ -475,14 +524,19 @@ Each step ends with the verification passed, is committed on its own, and
 is recorded in the Log.
 
 1. **Step 0 — Baseline.** Run the verification and record the results.
-   The grammar repositories' owner commits or saves their uncommitted work.
+   Run a secret scanner, such as gitleaks, over the whole history and
+   record what it finds (SEED-DRAFT-legacycleanup-D1). The grammar
+   repositories' owner commits their uncommitted work, in `llezer` the
+   source of the packed build (SEED-DRAFT-legacycleanup-D5).
 2. **Step 1 — Removals** (SEED-DRAFT-legacycleanup-D4). Remove the files in
    "What is removed", after searching the tree once more for each; prune
    `ui-browser/package.json` to `canvas-datagrid` and refresh its lock file.
 3. **Step 2 — Submodules and `.gitignore`** (SEED-DRAFT-legacycleanup-D5,
    SEED-DRAFT-legacycleanup-D7). Remove the two submodule entries from the
-   index; the owner moves the clones out of the tree; add
-   `vendor/README.md` to the CodeMirror interface; rewrite `.gitignore`;
+   index; the owner moves the clones out of the tree; confirm that a build
+   from `llezer`'s new commit reproduces the packed build, and add
+   `vendor/README.md` to the CodeMirror interface naming that commit;
+   rewrite `.gitignore`, moving the rules of `ui-browser/static/` into it;
    run `git gc` locally.
 4. **Step 3 — Production builds** (SEED-DRAFT-legacycleanup-D3). Set
    production mode and no devtool in the CodeMirror, ProseMirror and
@@ -491,7 +545,8 @@ is recorded in the Log.
    is the same when repeated.
 5. **Step 4 — Fetching libraries** (SEED-DRAFT-legacycleanup-D6). Rewrite
    `retrieve-flat-source` and the entries of `*flat-sources*`, with digests;
-   update the portal's calls; tests, without a network, for a digest that
+   update the portal's calls; tests in `seed.client.test`, without a
+   network, for a digest that
    matches, one that does not, an existing file, and a file found at the
    pathname it is written to. Confirm that rebuilding `ext.js` downloads
    nothing.
