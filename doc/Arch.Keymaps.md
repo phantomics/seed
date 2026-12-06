@@ -1558,7 +1558,9 @@ own screen reader.
 
 ## Roadmap
 
-1. **The initial implementation: step 8 of SEED-0015.** It covers point
+1. **The initial implementation: step 8 of SEED-0015.** Landed at
+   `028c690`, in four parts that SEED-0016 records, with its checklist
+   run in a browser and the trial with a screen reader shelved. It covers point
    navigation and edit mode, without sorting or section movement:
    - the keys system: reading and canonicalising the notation; the
      keyboard's vocabulary, with five slots; the form-tree and edit modes,

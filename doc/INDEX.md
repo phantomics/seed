@@ -27,6 +27,7 @@ Table: Documents in the SEED namespace.
 | [SEED-0015](Plan.ClassicCMS.md) | The Classic CMS in the New Grammar: Development Plan | Plan | project | Accepted | — |
 | [SEED-0016](Log.ClassicCMS.md) | Classic CMS Development Log | Log | project | Accepted | — |
 | [SEED-0017](Arch.Keymaps.md) | The Keymapping Architecture | Architecture | project | Accepted | — |
+| [SEED-DRAFT-wikidemo](Plan.WikiDemo.md) | A Simple Wiki Demo: Development Plan | Plan | project | Draft | — |
 
 Table: Decision, open-question, and memo records in the SEED namespace.
 
@@ -124,6 +125,16 @@ Table: Decision, open-question, and memo records in the SEED namespace.
 | [SEED-DRAFT-classiccmslog-D11](Log.ClassicCMS.md#seed-draft-classiccmslog-d11--a-submissions-fields-are-kept-as-drafts) | Decision | A submission's fields are kept as drafts | Implemented | SEED-0016 |
 | [SEED-DRAFT-classiccmslog-D12](Log.ClassicCMS.md#seed-draft-classiccmslog-d12--the-values-after-name-and-record-in-a-dx-form-are-evaluated) | Decision | The values after :name and :record in a dx form are evaluated | Implemented | SEED-0016 |
 | [SEED-DRAFT-classiccmslog-D13](Log.ClassicCMS.md#seed-draft-classiccmslog-d13--the-client-builds-the-same-in-any-image) | Decision | The client builds the same in any image | Implemented | SEED-0016 |
+| [SEED-DRAFT-wikidemo-D1](Plan.WikiDemo.md#seed-draft-wikidemo-d1--the-wiki-has-an-imprint-of-its-own) | Decision | The wiki has an imprint of its own | Proposed | SEED-DRAFT-wikidemo |
+| [SEED-DRAFT-wikidemo-D2](Plan.WikiDemo.md#seed-draft-wikidemo-d2--authoring-is-a-branch-of-its-own-keyed-by-anchor) | Decision | Authoring is a branch of its own, keyed by anchor | Proposed | SEED-DRAFT-wikidemo |
+| [SEED-DRAFT-wikidemo-D3](Plan.WikiDemo.md#seed-draft-wikidemo-d3--public-pages-are-composed-by-classiccomposer-and-rendered-by-lexis) | Decision | Public pages are composed by classic.composer and rendered by Lexis | Proposed | SEED-DRAFT-wikidemo |
+| [SEED-DRAFT-wikidemo-D4](Plan.WikiDemo.md#seed-draft-wikidemo-d4--a-system-may-declare-a-public-face-which-the-portal-serves) | Decision | A system may declare a public face, which the portal serves | Proposed | SEED-DRAFT-wikidemo |
+| [SEED-DRAFT-wikidemo-D5](Plan.WikiDemo.md#seed-draft-wikidemo-d5--a-pages-address-is-its-slug-unique-in-the-wiki) | Decision | A page's address is its slug, unique in the wiki | Proposed | SEED-DRAFT-wikidemo |
+| [SEED-DRAFT-wikidemo-D6](Plan.WikiDemo.md#seed-draft-wikidemo-d6--visitors-see-published-pages-only) | Decision | Visitors see published pages only | Proposed | SEED-DRAFT-wikidemo |
+| [SEED-DRAFT-wikidemo-D7](Plan.WikiDemo.md#seed-draft-wikidemo-d7--links-to-missing-pages-are-marked-in-the-page) | Decision | Links to missing pages are marked in the page | Proposed | SEED-DRAFT-wikidemo |
+| [SEED-DRAFT-wikidemo-D8](Plan.WikiDemo.md#seed-draft-wikidemo-d8--a-hyperlink-is-an-atom-whose-by-is-linking) | Decision | A hyperlink is an atom whose BY is :linking | Proposed | SEED-DRAFT-wikidemo |
+| [SEED-DRAFT-wikidemo-D9](Plan.WikiDemo.md#seed-draft-wikidemo-d9--navigation-keys-are-encoded-in-paths) | Decision | Navigation keys are encoded in paths | Proposed | SEED-DRAFT-wikidemo |
+| [SEED-DRAFT-wikidemo-D10](Plan.WikiDemo.md#seed-draft-wikidemo-d10--page-bodies-are-bounded-and-their-html-escaped) | Decision | Page bodies are bounded, and their HTML escaped | Proposed | SEED-DRAFT-wikidemo |
 | [SEED-O1](Survey.InterfaceModels.md#seed-o1--can-isasby-serve-as-a-narrow-waist-for-inter-domain-composition) | Open question | Can IS/AS/BY serve as a narrow waist for inter-domain composition? | — | SEED-0005 |
 | [SEED-O2](Survey.InterfaceModels.md#seed-o2--how-do-derived-interfaces-reach-hand-crafted-quality) | Open question | How do derived interfaces reach hand-crafted quality? | — | SEED-0005 |
 | [SEED-O3](Survey.InterfaceModels.md#seed-o3--which-media-should-be-targeted-after-the-web) | Open question | Which media should be targeted after the web? | — | SEED-0005 |
@@ -195,3 +206,8 @@ Table: Decision, open-question, and memo records in the SEED namespace.
 | [SEED-O69](Arch.Keymaps.md#seed-o69--the-aural-mediums-design) | Open question | The aural medium's design | — | SEED-0017 |
 | [SEED-DRAFT-classiccms-O11](Plan.ClassicCMS.md#seed-draft-classiccms-o11--how-do-keymaps-reach-the-text-editors) | Open question | How do keymaps reach the text editors? | — | SEED-0015 |
 | [SEED-DRAFT-interfacemodels-O6](Survey.InterfaceModels.md#seed-draft-interfacemodels-o6--should-seed-declare-dependencies-and-triggers) | Open question | Should Seed declare dependencies and triggers? | — | SEED-0005 |
+| [SEED-DRAFT-wikidemo-O1](Plan.WikiDemo.md#seed-draft-wikidemo-o1--how-are-public-faces-declared) | Open question | How are public faces declared? | — | SEED-DRAFT-wikidemo |
+| [SEED-DRAFT-wikidemo-O2](Plan.WikiDemo.md#seed-draft-wikidemo-o2--should-seed-render-public-pages-itself) | Open question | Should Seed render public pages itself? | — | SEED-DRAFT-wikidemo |
+| [SEED-DRAFT-wikidemo-O3](Plan.WikiDemo.md#seed-draft-wikidemo-o3--slugs-of-non-ascii-titles) | Open question | Slugs of non-ASCII titles | — | SEED-DRAFT-wikidemo |
+| [SEED-DRAFT-wikidemo-O4](Plan.WikiDemo.md#seed-draft-wikidemo-o4--unpublished-changes-to-published-pages) | Open question | Unpublished changes to published pages | — | SEED-DRAFT-wikidemo |
+| [SEED-DRAFT-wikidemo-O5](Plan.WikiDemo.md#seed-draft-wikidemo-o5--where-links-are-read-from) | Open question | Where links are read from | — | SEED-DRAFT-wikidemo |

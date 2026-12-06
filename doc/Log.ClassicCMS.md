@@ -2618,15 +2618,53 @@ Table: Files changed in step 8d2, at `028c690`.
 | `test/test-collections.lisp` | Modified | The focus mark's test revised; empty modes |
 
 
+## Update 2026-12-05 — Step 8: the checklist in a browser
+
+The checklist of step 8 was run by hand in a desktop browser on Linux,
+against the client of `028c690`. The trial with a screen reader is
+shelved: NVDA needs Windows, and installing a screen reader on the
+machine at hand raised problems. Orca, GNOME's screen reader, which works
+with Firefox and Chrome, is the candidate when it is taken up, with the
+browsers' accessibility inspectors for a first look at the roles, names
+and descriptions SEED-D73 gives; whether a screen reader's browse mode
+takes the arrows before the page does (SEED-O60) is still to be learnt.
+
+Table: The checklist's results.
+
+| Item | Result |
+|---|---|
+| Tab to the bank, Enter on "new", Ctrl+Down to the title | As designed. Tab reaches "new" at the third press, after the portal's sidebar, whose old-grammar elements keep the browser's tab order |
+| Enter on the title to edit, Escape back to its stop | As designed |
+| Up, Down, Left and Right, and the group outlined | As designed |
+| Enter on the body, Escape out of the editor | As designed. With no selection, one Escape leaves the editor; a second, at the stop, does nothing, since the form-tree mode has nothing to cancel. With a selection, the first Escape collapses it |
+| A tag added from the entry | As designed. The entry is reached by Enter on the list field's group, which goes down to its first child — the entry when there are no tags — and a second Enter edits it; after Enter adds a tag, the entry is empty and ready for the next |
+| Space, the Menu key and Shift with F10 | Not visible. Their announcements go to a live region hidden from sight, so a sighted user sees nothing happen; the keyboard used has no Menu key |
+| A reload while editing | A field's draft is sent when the field changes, which is when it loses focus: a title left with Escape survives a reload, a title being typed does not. The editor sends its draft after a pause in typing. A list field's entry is never a draft, as intended: text kept there across a reload would look like an item never added |
+| The roles with a screen reader | Shelved |
+
+Two findings are left for later (Outstanding Work):
+
+- **Announcements seen.** A sighted keyboard user takes an announcement
+  no one can see for a key that does not work. A visible status line —
+  a short message in the pane, fading — would serve both, and screen
+  readers would still read it.
+- **Drafts of fields while typing.** Fields send their drafts when they
+  lose focus, the editor after a pause in typing. Sending a field's
+  draft after a pause too, or sending pending drafts when the page is
+  left, would make a reload keep what was typed, at the cost of a
+  request at each pause.
+
 ## Outstanding Work
 
-- Step 8 of SEED-0015: the checklist in a browser and with NVDA — the
-  list, create and edit views by keyboard, the editor and the metadata
-  panel, the announcements, a reload while editing, and a first trial of
-  the roles, with whether NVDA's browse mode takes the arrows first
-  (SEED-O60). To review from 8d2: a tab stop for each bank and the work
-  area; no point set on a first visit; and the visited memory shared by
-  the create and edit forms, whose keys match. Then step 9, sorting.
+- Step 8 of SEED-0015: the trial with a screen reader, shelved — Orca
+  and the browsers' accessibility inspectors on Linux, or NVDA when a
+  Windows machine is available — with whether browse mode takes the
+  arrows first (SEED-O60). From the checklist: a visible status line for
+  announcements, and drafts of fields sent while typing. To review from
+  8d2: a tab stop for each bank and the work area; no point set on a
+  first visit; and the visited memory shared by the create and edit
+  forms, whose keys match.
+- The wiki demo, now being planned, and step 9 of SEED-0015, sorting.
 - Correct Seed's ProseMirror bootstrap and add `prosemirror-keymap`, when
   `:provision-document` arrives.
 - Show an article's author by name in the metadata panel, through a

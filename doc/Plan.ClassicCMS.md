@@ -1766,9 +1766,9 @@ Each step is recorded in a Log (SEED-0016) as it lands.
      closed set, saving the categories alone; Save and Create sending the
      categories too; removing the last category refused. Tests in
      `seed.cms.test`.
-9. **Step 8 — Keyboard navigation.** Done at `028c690`, but for the
-   checklist in a browser and with NVDA, which remains (the Log's update
-   on 8d2). Begun with the Arch document on
+9. **Step 8 — Keyboard navigation.** Done at `028c690`, and its
+   checklist run in a browser; the trial with a screen reader is shelved
+   (the Log's update on the checklist). Begun with the Arch document on
    Seed's keymapping, `doc/Arch.Keymaps.md` (SEED-0017), whose
    authorship the Log records; it proposed answers to
    SEED-DRAFT-classiccms-O11 (SEED-D60) and SEED-O56
