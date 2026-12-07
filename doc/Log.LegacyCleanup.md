@@ -522,11 +522,68 @@ Table: Files changed in step 4, at `9665a54`.
 | `test/helpers-client.lisp`, `test/package-client.lisp`, `test/seed.client.test.asd` | Modified | The suite, its helpers, and the fast run |
 
 
+## Update 2026-12-06 — Step 5: the systems' metadata
+
+Landed at `bb50a1b`. Each system's definition names its author and says
+what the system is.
+
+### Descriptions and authors
+
+Nine definitions still carried Quickproject's placeholder description,
+"Describe … here", and seven of them its placeholder author, "Your Name
+<your.name@example.com>". Each was given a description of what the system
+is, read from its components and its main source, and the authors were
+given as the other systems give them.
+
+Table: The descriptions given at `bb50a1b`.
+
+| System | Description, in short |
+|---|---|
+| `seed.generate` | Seed's core: the `seed` and `branch` macros, growing a branch's output, adapters, and Philo's file access |
+| `seed.modulate` | Seed's first interface grammar, in use until `seed.modulate2` supplants it |
+| `pla.browser.common` | Tools shared by the browser platforms, among them downloading the browser's libraries |
+| `pla.browser.maple` | The browser platform: a portal's page, styles and client, the keyboard's manifest, and the editors' interfaces |
+| `portal.demo1` | The demonstration portal |
+| `seed.access` | The `authorize` macro, which gates a portal's interface |
+| `seed.contact.http` | The HTTP service through which a portal's page renders views and posts to branches, and which serves its static files |
+| `abcd` | Chart analyses of currency prices, each from a template, computed with April and charted with `app.chart` |
+| `demo.sheet` | A demonstration of spreadsheet cells, graphs and charts, computed with April over price data |
+
+The licence fields were left as they are (SEED-O75), as were the template
+variables of `templates/template.charts/system.asd`, which Quickproject
+fills when it makes a system from the template. `demo.access` and
+`seed.modulate2` already had descriptions of what they are.
+
+### `pla.browser.common`'s dependency
+
+Step 4 found that `pla.browser.common` could not be loaded on its own,
+since its package uses `seed.generate`, which its definition did not name.
+`platform/browser/pla.browser.common/pla.browser.common.asd@bb50a1b` now
+names it, with a comment saying why, and the system loads on its own.
+
+### Verification
+
+Each changed definition was loaded, and ASDF gave the new author and
+description for each. Each test system passed in a fresh image, with the
+counts of step 4: 69, 394, 124, 49, 115, and 63 checks with 48 jsdom
+tests. The portal, served on port 9191 from a fresh image, gave the same
+output as at the baseline to the check by keyboard in jsdom, with no error
+logged. `compass check` reported nothing.
+
+### Files
+
+Table: Files changed in step 5, at `bb50a1b`.
+
+| File | Action | Description |
+|---|---|---|
+| `generate/seed.generate.asd`, `modulate/seed.modulate.asd`, `portals/portal.demo1/portal.demo1.asd`, `seed.contact.http/seed.contact.http.asd`, `systems/abcd/abcd.asd`, `systems/demo.sheet/demo.sheet.asd` | Modified | Description and author |
+| `platform/browser/pla.browser.common/pla.browser.common.asd` | Modified | Description, author, and the dependency on `seed.generate` |
+| `platform/browser/pla.browser.maple/pla.browser.maple.asd`, `seed.access/seed.access.asd` | Modified | Description |
+
+
 ## Outstanding Work
 
-- **Steps 5 to 7 of SEED-0019:** the systems' metadata, with
-  `pla.browser.common`'s missing dependency on `seed.generate`; the tests;
-  and the documents.
+- **Steps 6 and 7 of SEED-0019:** the tests, and the documents.
 - **`eval` in the page,** outside SEED-0019: htmx evaluates the `js:`
   expression in `#main`'s `hx-vals`, and canvas-datagrid calls `eval`, so
   the page needs `'unsafe-eval'` under a Content Security Policy until
