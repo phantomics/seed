@@ -51,15 +51,15 @@ decisions:
   - SEED-D40
   - SEED-D41
   - SEED-D45
-  - SEED-DRAFT-classiccms-D19
-  - SEED-DRAFT-classiccms-D20
-  - SEED-DRAFT-classiccms-D21
-  - SEED-DRAFT-classiccms-D22
-  - SEED-DRAFT-classiccms-D23
-  - SEED-DRAFT-classiccms-D24
-  - SEED-DRAFT-classiccms-D25
-  - SEED-DRAFT-classiccms-D26
-  - SEED-DRAFT-classiccms-D27
+  - SEED-D92
+  - SEED-D93
+  - SEED-D94
+  - SEED-D95
+  - SEED-D96
+  - SEED-D97
+  - SEED-D98
+  - SEED-D99
+  - SEED-D100
 open-questions:
   - SEED-O46
   - SEED-O47
@@ -71,7 +71,7 @@ open-questions:
   - SEED-O53
   - SEED-O54
   - SEED-O56
-  - SEED-DRAFT-classiccms-O11
+  - SEED-O78
 ---
 
 # The Classic CMS in the New Grammar: Development Plan
@@ -110,20 +110,20 @@ The revision of 2026-11-21, made after steps 4–6 had landed, details step
 7, the metadata panel. The Classic→fx bridge becomes a system of its own,
 which generates the panel's fields from a lens the CMS holds, making
 editable only the slots the branch can write
-(SEED-DRAFT-classiccms-D19 to SEED-DRAFT-classiccms-D21). List fields are
-edited on the server, as drafts (SEED-DRAFT-classiccms-D22), and a node's
-label is declared beside its name (SEED-DRAFT-classiccms-D23). Its records
+(SEED-D92 to SEED-D94). List fields are
+edited on the server, as drafts (SEED-D95), and a node's
+label is declared beside its name (SEED-D96). Its records
 are Proposed.
 
 The revision of 2026-11-27, made after step 7 had landed, settles how the
 key bindings of step 8 are declared. They are tables, laid out as code
 charts, with one macro for each kind of table
-(SEED-DRAFT-classiccms-D24); they write keys in an abstract notation that
-each medium renders (SEED-DRAFT-classiccms-D25); and they are a Seed system
-of their own (SEED-DRAFT-classiccms-D26). Step 8 now begins with an Arch
+(SEED-D97); they write keys in an abstract notation that
+each medium renders (SEED-D98); and they are a Seed system
+of their own (SEED-D99). Step 8 now begins with an Arch
 document on Seed's keymapping across media and modalities, which sets the
 tables' notation and takes up how keymaps reach text editors
-(SEED-DRAFT-classiccms-O11). Its records are Proposed.
+(SEED-O78). Its records are Proposed.
 
 The revision of 2026-12-04, made after the Arch document on keymapping
 (SEED-0017) and the records of the revision of 2026-11-27 were
@@ -131,7 +131,7 @@ accepted, details step 8 as that document's initial implementation: point
 navigation and a field's edit mode, in four parts. Sorting moves to a step 9
 of its own, and section movement, the mode menu and hint mode follow the
 plan. A pane's control banks become a row of any number of siblings to its
-work area (SEED-DRAFT-classiccms-D27). Its record is Proposed.
+work area (SEED-D100). Its record is Proposed.
 
 Code references are pinned to revision `7a82b07`, except those added by the
 revision of 2026-11-18, which are pinned to `f55f092`, those added by the
@@ -918,7 +918,7 @@ view's own description rather than separate `:uimod` requests.
   the panes fetch the content in a separate request, the banks are built by
   separate calls.
 
-### SEED-DRAFT-classiccms-D19 — The bridge generates a panel's fields from a lens
+### SEED-D92 — The bridge generates a panel's fields from a lens
 
 **Status:** Accepted
 **Context:** The Survey's metadata panel (SEED-0011, "The metadata panel")
@@ -961,7 +961,7 @@ slot or of the instance (SEED-O20).
   `:required`, which Classic's metadata has no notion of, so the branch
   would need to override generated fields at once.
 
-### SEED-DRAFT-classiccms-D20 — The branch says which slots are writable
+### SEED-D93 — The branch says which slots are writable
 
 **Status:** Accepted
 **Context:** Classic's slot metadata says how a slot is stored, not whether
@@ -980,7 +980,7 @@ operations the branch has — in increment E, of its operations (SEED-0009)
 - Inferring it from the slot's persistence — rejected: how a slot is
   stored says nothing about which writes exist or are permitted.
 
-### SEED-DRAFT-classiccms-D21 — The bridge is a system of its own
+### SEED-D94 — The bridge is a system of its own
 
 **Status:** Accepted
 **Context:** `modulate2` must not depend on Classic, and the wiki
@@ -995,7 +995,7 @@ test system, `seed.bridge.classic.test`. `demo.access` depends on it.
 - The bridge inside `modulate2` — rejected: it would make the grammar
   depend on one application.
 
-### SEED-DRAFT-classiccms-D22 — List fields, edited on the server as drafts
+### SEED-D95 — List fields, edited on the server as drafts
 
 **Status:** Accepted
 **Context:** An article's categories are a list. The Tier-1 `:reducing`
@@ -1039,7 +1039,7 @@ server owns the interface model, so that a terminal medium can share it.
 - Add and remove as branch actions — rejected: each branch would implement
   the same draft edits, and they would enter every branch's closed set.
 
-### SEED-DRAFT-classiccms-D23 — A node's label is declared beside its name
+### SEED-D96 — A node's label is declared beside its name
 
 **Status:** Accepted
 **Context:** An `:entering` field shows its camel-cased name as its label,
@@ -1060,7 +1060,7 @@ label is its name, as now.
   rejected: the text would not be associated with the field for assistive
   technology, and generated and hand-written fields would differ.
 
-### SEED-DRAFT-classiccms-D24 — Key bindings are tables, one macro for each kind
+### SEED-D97 — Key bindings are tables, one macro for each kind
 
 **Status:** Accepted
 **Context:** SEED-D37 declares key bindings once in Lisp, and has each
@@ -1133,7 +1133,7 @@ This refines SEED-D37.
 - Bindings written as Mousetrap calls in `maple` — rejected: they would
   exist only in the browser.
 
-### SEED-DRAFT-classiccms-D25 — Keys are written in an abstract notation
+### SEED-D98 — Keys are written in an abstract notation
 
 **Status:** Accepted
 **Context:** The React-era tables wrote keys in the string syntax of one
@@ -1150,7 +1150,7 @@ on keymapping that step 8 begins with.
 at first, but they make one library's syntax the format every other medium
 must translate from.
 
-### SEED-DRAFT-classiccms-D26 — Keymaps are a system of their own
+### SEED-D99 — Keymaps are a system of their own
 
 **Status:** Accepted
 **Context:** The vocabulary of SEED-D37 is independent of any medium.
@@ -1167,7 +1167,7 @@ them in their own ways. The navigation projection (SEED-D38) stays in
 - The tables in `maple` — rejected: they would be the browser's, and a
   terminal medium would need its own.
 
-### SEED-DRAFT-classiccms-D27 — A pane's control banks are a row of any number
+### SEED-D100 — A pane's control banks are a row of any number
 
 **Status:** Implemented
 **Context:** SEED-D45 gives each branch view two control banks, primary and
@@ -1207,9 +1207,9 @@ Table: Attributes the web medium renders for the client, and the decisions that 
 | `data-seed-submits` | `:submitting` controls | The collection submitted | SEED-D35 |
 | `data-seed-field`, `data-seed-in` | Fields | The field's name, and every collection it belongs to | SEED-D35 |
 | `role="toolbar"` | The primary and secondary control banks | A bank of view-wide controls | SEED-D45 |
-| `data-seed-list`, `data-seed-item` | List fields, and their items (step 7) | A field whose value is the list of its items' values | SEED-DRAFT-classiccms-D22 |
-| `data-seed-list-op`, `data-seed-list-index` | A list field's add and remove controls (step 7) | The edit to post as the envelope's `list` element | SEED-DRAFT-classiccms-D22 |
-| `data-seed-list-entry` | A list field's entry for a new item (step 7) | The text the add control posts; not itself a field | SEED-DRAFT-classiccms-D22 |
+| `data-seed-list`, `data-seed-item` | List fields, and their items (step 7) | A field whose value is the list of its items' values | SEED-D95 |
+| `data-seed-list-op`, `data-seed-list-index` | A list field's add and remove controls (step 7) | The edit to post as the envelope's `list` element | SEED-D95 |
+| `data-seed-list-entry` | A list field's entry for a new item (step 7) | The text the add control posts; not itself a field | SEED-D95 |
 | `x-data`, `data-seed-params` | Widgets | The registered component's name, and its parameters as JSON | SEED-D32 |
 | `data-nav`, `data-nav-key`, `role`, `tabindex` | Stops and groups (step 8) | The navigation projection | SEED-D38, SEED-D40 |
 | `data-seed-sort`, with item keys | Sortable sequences (step 9) | The move operation | SEED-D41 |
@@ -1219,7 +1219,7 @@ focus, any drafts not yet sent and reported widget state (SEED-D34), and
 every response may name the regions to refresh (SEED-D33). A field's
 draft is also sent on its own when the field changes. From step 7, an
 envelope may carry a `list` element, an edit of a list field's draft
-(SEED-DRAFT-classiccms-D22).
+(SEED-D95).
 
 ### The round trip of a form
 
@@ -1303,7 +1303,7 @@ the metadata panel arrives (step 7).
 
 ### The metadata panel
 
-The bridge (SEED-DRAFT-classiccms-D19 to SEED-DRAFT-classiccms-D21) maps
+The bridge (SEED-D92 to SEED-D94) maps
 each property of the lens to a field from the slot's metadata — its
 persistence, its type and its format, read through Classic's metaclass —
 the lens entry's display mode, and whether the branch can write it.
@@ -1313,7 +1313,7 @@ Table: How the bridge maps a slot to a field.
 | Slot | Writable | Not writable |
 |---|---|---|
 | A text slot (`:persistence :triple`, a string) | `:entering` | `:observing` |
-| A list (a list type, or `:display :list`) | A list field, `:extending` and `:reducing` (SEED-DRAFT-classiccms-D22) | The list, `:observing` |
+| A list (a list type, or `:display :list`) | A list field, `:extending` and `:reducing` (SEED-D95) | The list, `:observing` |
 | A date (a timestamp, or `:display :date`) | — | `:observing`, formatted as a date, with the AS role `:date` |
 | A relation (`:persistence :relation`) | — (`:choosing` or `:navigating` later) | `:observing` |
 | A derived slot (`:persistence :derived`) | — | `:observing` |
@@ -1366,8 +1366,8 @@ errors arriving at step 4; the Log (SEED-0016) records each.
 For the metadata panel (step 7):
 
 - `:label` in `dx`, rendered associated with its field
-  (SEED-DRAFT-classiccms-D23).
-- List fields (SEED-DRAFT-classiccms-D22): the `:extending` default, and
+  (SEED-D96).
+- List fields (SEED-D95): the `:extending` default, and
   the `:reducing` default for list fields; their values as lists in
   submissions, drafts and validation; and the envelope's `list` element,
   applied by `adapt-envelope`
@@ -1378,9 +1378,9 @@ For the metadata panel (step 7):
 
 For navigation (step 8): the navigation projection and its attributes
 (SEED-D38, SEED-D40), with the roles of SEED-D73 and each
-pane as a row of siblings (SEED-DRAFT-classiccms-D27). The key declaration
+pane as a row of siblings (SEED-D100). The key declaration
 is not `modulate2`'s: it is in the keys system
-(SEED-DRAFT-classiccms-D26), and `maple` renders it, with the client's
+(SEED-D99), and `maple` renders it, with the client's
 walker. For sorting (step 9): the `:sorting` default with the `:move`
 operation (SEED-D41).
 
@@ -1502,7 +1502,7 @@ save or update that would remove an article's last category, with an error
 on the field, rather than report a save that kept the old categories.
 
 **Writable slots, said twice.** The slots the CMS tells the bridge it can
-write (SEED-DRAFT-classiccms-D20) repeat what its calls to `edit-article`
+write (SEED-D93) repeat what its calls to `edit-article`
 accept, and the two could drift apart until increment E derives them from
 the branch's operations. The CMS's tests save every writable field.
 
@@ -1646,7 +1646,7 @@ modifier slot with Up and Down — Control with Up and Down on a keyboard —
 moves to the previous or next member of a pane's row of banks and work area.
 Built at step 8 (`028c690`).
 
-### SEED-DRAFT-classiccms-O11 — How do keymaps reach the text editors?
+### SEED-O78 — How do keymaps reach the text editors?
 
 In edit mode (SEED-D39) a text editor holds the keys, and the editors have
 their own conventions for binding them: CodeMirror's keymaps bind commands
@@ -1690,8 +1690,8 @@ Table: Prior systems and what this plan draws from each.
 | Paredit and structural editors | Movement over the tree of forms rather than over text or the screen (SEED-D38) |
 | WAI-ARIA tree views and roving `tabindex` | Keyboard focus that stays real DOM focus; the tree view's axes, held in reserve (SEED-D38) |
 | The W3C's CSS spatial-navigation proposal | Geometric movement, considered and rejected (SEED-D38) |
-| Seed's React-era key UI, `specify-key-ui` (cited above) | Keys grouped by kind and mode; a navigational table of prefixes by directions over alias sets; several keys for one action; a character keymap laid out as a keyboard chart (SEED-DRAFT-classiccms-D24) |
-| SpecOps's `defcodetable` (cited above) | A table laid out as a labelled grid, with a header row, row heads and `_` for empty cells, expanding to a lookup in both directions (SEED-DRAFT-classiccms-D24) |
+| Seed's React-era key UI, `specify-key-ui` (cited above) | Keys grouped by kind and mode; a navigational table of prefixes by directions over alias sets; several keys for one action; a character keymap laid out as a keyboard chart (SEED-D97) |
+| SpecOps's `defcodetable` (cited above) | A table laid out as a labelled grid, with a header row, row heads and `_` for empty cells, expanding to a lookup in both directions (SEED-D97) |
 | The old grammar's `uir-call` roles | Generated click handlers that pass the scope's `mode` to `fetch-contact` — superseded by the delegated listener (SEED-D27) |
 
 
@@ -1771,8 +1771,8 @@ Each step is recorded in a Log (SEED-0016) as it lands.
    parts, each committed and logged on its own:
    - **7a — Labels and list fields,** done at `874f700`, in `modulate2`
      and the client, with no Classic code. `:label` beside `:name`, associated with its field
-     (SEED-DRAFT-classiccms-D23). List fields
-     (SEED-DRAFT-classiccms-D22): their items, the `:reducing` default's
+     (SEED-D96). List fields
+     (SEED-D95): their items, the `:reducing` default's
      remove controls and the `:extending` default's entry and add control;
      their values as lists in submissions, drafts and validation, with
      JSON arrays read as lists; the envelope's `list` element, applied to
@@ -1781,7 +1781,7 @@ Each step is recorded in a Log (SEED-0016) as it lands.
      with `closest`; the tracked client build regenerated. Tests in
      `seed.modulate2.test` and `seed.client.test`.
    - **7b — The bridge,** done at `f0076b3`, the system `seed.bridge.classic`
-     (SEED-DRAFT-classiccms-D19 to SEED-DRAFT-classiccms-D21): the lens
+     (SEED-D92 to SEED-D94): the lens
      found in a theme's lenses, or else the branch's; one field for each
      property, mapped as in "The metadata panel"; labels; an error for a
      property naming no slot. Tests in `seed.bridge.classic.test`.
@@ -1796,7 +1796,7 @@ Each step is recorded in a Log (SEED-0016) as it lands.
    (the Log's update on the checklist). Begun with the Arch document on
    Seed's keymapping, `doc/Arch.Keymaps.md` (SEED-0017), whose
    authorship the Log records; it proposed answers to
-   SEED-DRAFT-classiccms-O11 (SEED-D60) and SEED-O56
+   SEED-O78 (SEED-D60) and SEED-O56
    (SEED-D61, refined by SEED-D70). Detailed by
    the revision of 2026-12-04 as that document's initial implementation:
    point navigation and a field's edit mode, without sorting or section
@@ -1808,7 +1808,7 @@ Each step is recorded in a Log (SEED-0016) as it lands.
      keymap can be installed at `Prec.lowest`; the bundle rebuilt, and the
      editor checked unchanged. Mousetrap added to the client test harness.
    - **8b — The keys system,** done at `7dd384c`, `seed.keys`, in `keys/`
-     (SEED-DRAFT-classiccms-D26): the notation read and canonicalised
+     (SEED-D99): the notation read and canonicalised
      (SEED-D47, SEED-D48); the keyboard's
      vocabulary — the arrows, the keypad and `hjkl` (off), Seed's trigger
      keys, five slots, the Menu key or Shift with F10, and `a`
@@ -1825,7 +1825,7 @@ Each step is recorded in a Log (SEED-0016) as it lands.
      `:record` — the article list's rows carry `edit-article`'s index —
      else its position (SEED-D40); the roles and roving `tabindex` of
      SEED-D73, with each field's wrapper focusable; a pane as
-     a row of siblings (SEED-DRAFT-classiccms-D27); old-grammar regions left
+     a row of siblings (SEED-D100); old-grammar regions left
      unmarked, so that navigation does not enter them, until the secondary
      bank is rebuilt in the new grammar. Tests in `seed.modulate2.test`.
      Assigning the roving `tabindex` moved to 8d, since only the client
