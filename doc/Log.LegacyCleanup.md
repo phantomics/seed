@@ -13,6 +13,15 @@ relates-to:
   - SEED-0016
   - SEED-0018
 cites:
+  - title:     "Square: Software QUality Assurance Regimen & Ethos (SQUARE-0001), version 0.2.0"
+    locator:   "~/src/chat/square/Spec.Square.md"
+    external:  true
+  - title:     "Square's Membership Matchers Plan (SQUARE-0003): has-item, has-items and every-item (SQUARE-D6), the phantomics fork of cl-hamcrest (SQUARE-D7), Square's version, 0.2.0 (SQUARE-D8)"
+    locator:   "~/src/chat/square/doc/Plan.MembershipMatchers.md"
+    external:  true
+  - title:     "phantomics/cl-hamcrest, the fork providing hamcrest/fiveam and the membership matchers"
+    locator:   "https://github.com/phantomics/cl-hamcrest, at 03b47a9"
+    external:  true
   - title:     "gitleaks, a scanner for secrets in Git repositories"
     locator:   "https://github.com/gitleaks/gitleaks, release v8.30.1 (gitleaks_8.30.1_linux_x64.tar.gz, SHA-256 551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb, as the release's checksums file gives it)"
     external:  true
@@ -581,9 +590,162 @@ Table: Files changed in step 5, at `bb50a1b`.
 | `platform/browser/pla.browser.maple/pla.browser.maple.asd`, `seed.access/seed.access.asd` | Modified | Description |
 
 
+## Update 2026-12-07 — Step 6: the tests
+
+Landed in two commits: the defects the review found and the links from the
+main systems at `4c441e9`, and the assertions converted to cl-hamcrest's
+matchers, with Square's block in `AGENTS.md`, at `b887c8e` (SEED-D91).
+
+### The review
+
+The six test systems were reviewed against Square with the `square-review`
+skill, by three reviewers reading two systems each. All six were
+non-conforming on the three counts SEED-D91 expected — no cl-hamcrest, the
+`is`-versus-`assert-that` rule not followed, no `test-op` link from a main
+system — and otherwise close to conforming: no homegrown assertion
+framework, no bare `sleep`, no `handler-case` with `fail`, no exact
+assertion on a report string, and a docstring stating an invariant on every
+test. The reviewers listed about 170 places where Square's rule calls for a
+matcher, and what should stay `is`; nine defects that made tests unreliable
+or misleading; and nits, which are recorded under Outstanding Work.
+
+The review found that the Quicklisp release of cl-hamcrest has no
+`hamcrest/fiveam`, `has-accessors` or `instance-of`; only the phantomics
+fork, which Classic already uses, does. It also found that Square had no
+matcher for inclusion: a check that a list includes a member could not sit
+inside a composite matcher, nor could "every member" be stated without the
+vacuous `(is (every …))`. Before the conversion, the fork gained
+`has-item`, `has-items` and `every-item`, and Square was amended to take
+them, in its Membership Matchers Plan (SQUARE-0003: SQUARE-D6 blesses the
+three, SQUARE-D7 names the fork as the provider of the vocabulary, and
+SQUARE-D8 gives Square its version, 0.2.0). The conversion followed the
+amended standard (SQUARE-0001, version 0.2.0), against the fork at
+`03b47a9`.
+
+### The defects, at `4c441e9`
+
+Table: The defects the review found, and their corrections.
+
+| Defect | Correction |
+|---|---|
+| `run-suite` with a name that names no suite ran nothing and reported success, in all six systems | `%resolve-suite-name` signals an error unless the name names a suite (`test/helpers-m2.lisp:%resolve-suite-name@4c441e9`, and likewise in each helpers file); a test in each system's root suite, `run-suite-rejects-unknown-names`, failed before the correction |
+| `with-source-root`, added in step 4, drew its directory's name from the default random state, so fresh images reused names, and did not empty the directory first | A freshly seeded random state, and the directory emptied before and after (`test/helpers-client.lisp:with-source-root@4c441e9`) |
+| A bridge test was named `labels`, `CL:LABELS`, in FiveAM's global registry | Renamed `field-labels` |
+| `edit-view-has-the-panel` compared the article's date with the clock's, and could fail at midnight | Compares the article's own creation date |
+| Two tests checked the whole image's keyword package for a name anything could intern | Each checks the name absent first; the CMS's uses a name nothing else would intern, and modulate2's unintern its name in an `unwind-protect` |
+| `removing-the-last-category-refused` checked Save after Update in one session, so Save's check could pass on Update's leftover error | Split into `update-refuses-removing-the-last-category` and `save-refuses-removing-the-last-category`, each from a fresh session |
+| `branch-context-restored-after-call` assumed the global context was NIL beforehand | Binds a known context, and checks it is restored |
+| Docstrings promised checks their tests did not make | The tests check them: an entering atom's label and input; a sequence's items; the header of an atom with controls; all four trigger keys; that Hyper forms no combo; and the manifest read from the page itself (`test/helpers-client.lisp:page-attribute@4c441e9`); three docstrings describing mechanics or history reworded |
+| The jsdom tests ran in Node with no timeout | Launched and polled against a deadline of 300 seconds, and ended if they overrun (`test/helpers-client.lisp:run-node-tests@4c441e9`); Node 20.0 has no `--test-timeout`. With a deadline of one second, the overrun was reported and no Node process was left |
+
+The six main systems — `seed.generate`, `seed.modulate2`, `seed.keys`,
+`seed.bridge.classic`, `pla.browser.maple` for the client's tests, and
+`portal.demo1` for the CMS's, since it loads the CMS branch — gained
+`:in-order-to` links to their test systems
+(`keys/seed.keys.asd@4c441e9`, and likewise), so that
+`asdf:test-system` on each runs its tests.
+
+### The conversion, at `b887c8e`
+
+Each test system depends on `hamcrest/fiveam` and imports `assert-that` and
+only the matchers it uses. The assertions were converted where Square's
+rule calls for a matcher, and not wholesale, by three agents working from
+the review's lists, then checked; the owner decided that:
+
+- membership in a BY or AS list is folded into the matcher stating the
+  rest of the contract as `has-item`, so that it still means "includes";
+- a list of one element whose exact contents are the result is converted
+  to `contains`, like longer ones;
+- a vacuous `(is (every …))` becomes `every-item`.
+
+Table: The kinds of conversion, at `b887c8e`.
+
+| Kind | Example |
+|---|---|
+| Several accessors of one manifestation or Classic article | `(assert-that m (instance-of 'mfn-atom (has-accessors 'mfn-value "hello" 'mfn-by (contains :observing))))` |
+| Membership folded in | `(has-accessors 'mfn-by (has-item :entering) 'mfn-value "Hello")` |
+| Plists: control values, contexts, field descriptors, the envelope's output and place | `(has-plist-entries :collection :article :action :save)` |
+| Parsed JSON | `(has-hash-entries "index" 3 "articleKind" "post")` |
+| Several attributes of one rendered node | `(assert-that (tree-attrs node) (has-plist-entries :role "form" …) (hasnt-plist-keys :x-init))`, through a new helper (`test/helpers-m2.lisp:tree-attrs@b887c8e`) |
+| Lists whose exact contents are the result | `(assert-that (philo p :items :region t) (contains '(a) '(x y z) '(c)))` |
+| Errors, exactly or among others | `(contains (has-plist-entries :field :keywords :collection :article))` |
+| Every member | `(every-item (has-accessors 'mfn-by (has-item :observing)))` |
+
+`is` stays for scalars, single attributes and accessors, notation values
+in the keys system, golden masters, `search` containment, predicates, and
+absences no matcher expresses. Several checks became stricter: error
+replies must be strings and errors name their collection; Philo's three
+offset tests check the whole region, so that nothing extra was written;
+the manifest's `opaque` must be present and exactly `true`; both of a
+reduced sequence's controls are checked, where one was; and a reported
+visited map is checked whole. The branch context's plist is checked by its
+entries and its length, so that its exact key set stays the contract while
+its order, incidental to a plist, no longer is. In
+`sibling-keys-are-distinct`, a check that passed vacuously when there were
+no groups now asserts that there are groups, then compares each group's
+keys with themselves without duplicates.
+
+`AGENTS.md@b887c8e` gained Square's block, with Seed's facts: the shared
+test directory, a known deviation (SEED-O76); the six test systems and the
+main systems that run them; the run commands; the phantomics fork at
+`03b47a9` or later; and Square's version, 0.2.0.
+
+### Verification
+
+Each converted assertion was checked to fail on wrong values. Four mutants
+of the code under test, each run against the suites it concerns, failed
+the converted assertions meant for them: a view's root without its region
+attribute; a control's label altered; the bridge's observed fields made
+`:entering`, which failed five bridge tests; and a manifest's `opaque`
+given as anything but a boolean.
+
+Table: The test systems after step 6, run through their main systems, at `b887c8e`.
+
+| Main system | Test system | Checks before | Checks after | Result |
+|---|---|---|---|---|
+| `seed.generate` | `seed.generate.test` | 69 | 65 | All pass |
+| `seed.modulate2` | `seed.modulate2.test` | 394 | 320 | All pass |
+| `seed.keys` | `seed.keys.test` | 124 | 117 | All pass |
+| `seed.bridge.classic` | `seed.bridge.classic.test` | 49 | 31 | All pass |
+| `portal.demo1` | `seed.cms.test` | 115 | 106 | All pass |
+| `pla.browser.maple` | `seed.client.test` | 63, and 48 jsdom tests | 59, and 48 jsdom tests | All pass |
+
+The counts are those of step 5 and those after; the defects' corrections
+first added 25 checks, and the conversion, folding several `is` forms into
+one `assert-that`, then removed more. Each system was run in a fresh image
+with `asdf:test-system` on its main system. The portal, served on port
+9191 from a fresh image, gave the same output as at the baseline to the
+check by keyboard in jsdom. `compass check` reported nothing.
+
+### Files
+
+Table: Files changed in step 6, at `4c441e9` and `b887c8e`.
+
+| File | Action | Description |
+|---|---|---|
+| `test/helpers.lisp`, `helpers-m2.lisp`, `helpers-keys.lisp`, `helpers-bridge.lisp`, `helpers-cms.lisp`, `helpers-client.lisp` | Modified | `run-suite` refuses unknown names; `with-source-root`, `page-attribute`, `run-node-tests`; `tree-attrs` |
+| `test/test-*.lisp`, all eleven | Modified | The defects' corrections; the conversion |
+| `test/package*.lisp`, all six | Modified | `assert-that` and the matchers used |
+| `test/seed.*.test.asd`, all six | Modified | Depend on `hamcrest/fiveam` |
+| `generate/seed.generate.asd`, `modulate2/seed.modulate2.asd`, `keys/seed.keys.asd`, `bridge.classic/seed.bridge.classic.asd`, `platform/browser/pla.browser.maple/pla.browser.maple.asd`, `portals/portal.demo1/portal.demo1.asd` | Modified | `:in-order-to` links to their tests |
+| `AGENTS.md` | Modified | Square's block |
+
+
 ## Outstanding Work
 
-- **Steps 6 and 7 of SEED-0019:** the tests, and the documents.
+- **Step 7 of SEED-0019:** the documents.
+- **The review's nits,** left from step 6 for the regrouping of the
+  repository's layout (SEED-O76) or a later pass over the tests: about 20
+  tests checking more than one behaviour; five suite descriptions that
+  restate their names; file preambles that do not say whether their tests
+  are pure; `run-all-tests` without `&key skip-slow` in five systems, and
+  runners built on `run!` rather than `run`, `explain!` and
+  `results-status`; `write-fixtures` exported beside the two runners;
+  `signals error` where a narrower condition would be exact; three
+  helpers in test files that other files depend on (`dx`, `field-named`,
+  `tag-form`), and `field-named` in `helpers-bridge.lisp`, now unused;
+  `local-time` used by the CMS's tests without being declared; and the
+  client's digest test reaching `portal.demo1` by system name.
 - **`eval` in the page,** outside SEED-0019: htmx evaluates the `js:`
   expression in `#main`'s `hx-vals`, and canvas-datagrid calls `eval`, so
   the page needs `'unsafe-eval'` under a Content Security Policy until

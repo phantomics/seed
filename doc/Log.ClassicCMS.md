@@ -454,6 +454,13 @@ movement over the tree of forms rather than the page
 (SEED-D34). The resolution is recorded when the revision
 is accepted.
 
+**Resolution:** 2026-12-07 — accepted: answered by the Plan's revision of
+2026-11-18 (SEED-0015): data addresses stay on the server, apart from
+navigation keys (SEED-D40); the navigation model is a projection of the
+manifestation tree, moved through as the tree of forms (SEED-D38); and focus
+and drafts are reported state, owned by the server (SEED-D34), each pane's
+place kept by the client between requests (SEED-D71). Built at step 8, the
+projection at `133ace4` and the client at `028c690`.
 
 ## Files
 

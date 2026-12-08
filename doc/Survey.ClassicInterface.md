@@ -752,6 +752,12 @@ form for the whole object)? Slot-level gives finer control;
 instance-level keeps the bridge simpler and matches how lenses are
 specified.
 
+**Resolution:** 2026-12-07 — accepted: answered by SEED-DRAFT-classiccms-D19,
+in the Plan for the Classic CMS (SEED-0015), which proposes both levels, each
+where it belongs: the bridge generates one field for each of a lens's slots,
+and the branch composes them into the form of the instance. Built at step 7
+of SEED-0015 (`b25e85b`).
+
 ### SEED-O21 — Format migration UX
 
 When a user promotes a Markdown document to Lexis-native, what does the

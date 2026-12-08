@@ -1535,6 +1535,10 @@ built at step 4: constraints are properties of entry, on the BY axis, as
 `(:by :entering :required)`. The resolution is recorded when it is
 accepted.
 
+**Resolution:** 2026-12-07 — accepted: answered by SEED-DRAFT-classiccmslog-D9,
+in the CMS's Log (SEED-0016): a constraint is a property of entry, on the BY
+axis, as `(:by :entering :required)`. Built at step 4 (`0c00316`).
+
 ### SEED-O47 — How are errors represented?
 
 Are field errors manifestations with an AS role such as `:error`, attached
@@ -1547,6 +1551,11 @@ built at step 4: errors are annotations kept beside the drafts, marked on
 the fields they concern, with errors of a whole form shown as an alert at
 the top of its collection. The resolution is recorded when it is
 accepted.
+
+**Resolution:** 2026-12-07 — accepted: answered by SEED-DRAFT-classiccmslog-D10,
+in the CMS's Log (SEED-0016): errors are annotations kept beside the drafts,
+marked on the fields they concern, with errors of a whole form shown as an
+alert at the top of its collection. Built at step 4 (`0c00316`).
 
 ### SEED-O48 — Effect classes on controls now?
 
@@ -1571,6 +1580,11 @@ The revision of 2026-11-18 proposes an answer: with the context in data
 attributes (SEED-D31), a listener needs no Alpine scope,
 and SEED-D27 now uses one delegated listener from step 2.
 The resolution is recorded when that is accepted.
+
+**Resolution:** 2026-12-07 — accepted: answered by SEED-D27, as revised on
+2026-11-18: one delegated listener on the document, which needs no Alpine
+scope since the context is declared in data attributes (SEED-D31). Built at
+step 2 (`d4ae092`).
 
 ### SEED-O51 — Addressing articles
 
@@ -1626,6 +1640,12 @@ the second modifier slot with Up and Down — Control with Up and Down on a
 keyboard — moves to the primary and secondary banks
 (SEED-D61).
 
+**Resolution:** 2026-12-07 — accepted: answered by SEED-D61, in the Arch
+document on keymapping (SEED-0017), as refined by SEED-D70: the second
+modifier slot with Up and Down — Control with Up and Down on a keyboard —
+moves to the previous or next member of a pane's row of banks and work area.
+Built at step 8 (`028c690`).
+
 ### SEED-DRAFT-classiccms-O11 — How do keymaps reach the text editors?
 
 In edit mode (SEED-D39) a text editor holds the keys, and the editors have
@@ -1644,6 +1664,11 @@ keeps its own keymaps, and Seed's edit-mode bindings are rendered into them
 at the lowest precedence, so that the editor's commands take each key first
 (SEED-D60).
 
+**Resolution:** 2026-12-07 — accepted: answered by SEED-D60, in the Arch
+document on keymapping (SEED-0017): each editor keeps its own keymaps, and
+Seed's edit-mode bindings are rendered into them at the lowest precedence.
+Built for CodeMirror at step 8 (`17ea41e` and `028c690`); ProseMirror waits
+for `:provision-document`.
 
 ## Prior Art
 

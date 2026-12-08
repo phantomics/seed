@@ -110,7 +110,10 @@ also describes how the tables reach the text editors that hold the keys in
 edit mode. It was written in service of the CMS's step 8, keyboard
 navigation, and proposes answers to two of that plan's questions:
 SEED-DRAFT-classiccms-O11 (how keymaps reach the editors) and SEED-O56 (how
-the control banks are reached). None of it is built yet.
+the control banks are reached). Its initial implementation, step 8 of
+SEED-0015 — the keys system, the navigation projection, and the browser's
+client, with point navigation and edit mode — landed at `028c690` (the
+Roadmap's first item); the rest is not yet built.
 
 ## Canonical Terms
 

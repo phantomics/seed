@@ -18,8 +18,11 @@ relates-to:
   - SEED-0017
   - SEED-0018
 cites:
-  - title:     "Square: Software QUality Assurance Regimen & Ethos"
-    locator:   "~/src/chat/square/Square.md"
+  - title:     "Square: Software QUality Assurance Regimen & Ethos (SQUARE-0001), version 0.2.0"
+    locator:   "~/src/chat/square/Spec.Square.md"
+    external:  true
+  - title:     "Square's Membership Matchers Plan (SQUARE-0003): has-item, has-items and every-item (SQUARE-D6), the phantomics fork of cl-hamcrest (SQUARE-D7), Square's version, 0.2.0 (SQUARE-D8)"
+    locator:   "~/src/chat/square/doc/Plan.MembershipMatchers.md"
     external:  true
   - title:     "Subresource Integrity, W3C Recommendation"
     locator:   "https://www.w3.org/TR/SRI/"
