@@ -22,16 +22,16 @@ decisions:
   - SEED-D42
   - SEED-D43
   - SEED-D44
-  - SEED-DRAFT-classiccmslog-D4
-  - SEED-DRAFT-classiccmslog-D5
-  - SEED-DRAFT-classiccmslog-D6
-  - SEED-DRAFT-classiccmslog-D7
-  - SEED-DRAFT-classiccmslog-D8
-  - SEED-DRAFT-classiccmslog-D9
-  - SEED-DRAFT-classiccmslog-D10
-  - SEED-DRAFT-classiccmslog-D11
-  - SEED-DRAFT-classiccmslog-D12
-  - SEED-DRAFT-classiccmslog-D13
+  - SEED-D101
+  - SEED-D102
+  - SEED-D103
+  - SEED-D104
+  - SEED-D105
+  - SEED-D106
+  - SEED-D107
+  - SEED-D108
+  - SEED-D109
+  - SEED-D110
 open-questions:
   - SEED-O55
 ---
@@ -252,7 +252,7 @@ regions learn to re-render themselves.
   not the banks.
 
 
-### SEED-DRAFT-classiccmslog-D4 — A manifestation declares its context only where it changes
+### SEED-D101 — A manifestation declares its context only where it changes
 
 **Status:** Implemented
 **Context:** SEED-D31 puts the address on a branch view's root, but a
@@ -272,7 +272,7 @@ no recorded context declares none.
   a manifestation cannot always know where it will be rendered, as the
   bank controls show.
 
-### SEED-DRAFT-classiccmslog-D5 — A collection states its record with :record, beside :name
+### SEED-D102 — A collection states its record with :record, beside :name
 
 **Status:** Implemented
 **Context:** SEED-D34 keys drafts by the record a collection edits — an
@@ -290,7 +290,7 @@ above it, gives its fields no record.
 - A compound name, `:name (:article 3)` — rejected: it complicates every
   place that matches by name.
 
-### SEED-DRAFT-classiccmslog-D6 — A self-submitting field names its action in the :submitting sub-form
+### SEED-D103 — A self-submitting field names its action in the :submitting sub-form
 
 **Status:** Implemented
 **Context:** SEED-D35 says a field that submits itself "names its action
@@ -304,7 +304,7 @@ membership error.
 **Alternatives:** The field's name as its action — rejected: it would tie
 the branch's actions to its field names.
 
-### SEED-DRAFT-classiccmslog-D7 — The envelope is read by a stage that takes the view's forms
+### SEED-D104 — The envelope is read by a stage that takes the view's forms
 
 **Status:** Implemented
 **Context:** `adapt-from-json` keeps only the keys a branch declares,
@@ -327,7 +327,7 @@ as strong parameters and drafts stored by branch code — rejected: the
 field list would be written twice, and every branch would repeat the
 draft handling.
 
-### SEED-DRAFT-classiccmslog-D8 — The client's requests go out one at a time
+### SEED-D105 — The client's requests go out one at a time
 
 **Status:** Implemented
 **Context:** Leaving a field sends its draft on `change`, and the click
@@ -345,7 +345,7 @@ completed. A failed request is logged and does not stop the queue.
   it on `change` — rejected as the only means: a draft must also reach
   the server when no submission follows.
 
-### SEED-DRAFT-classiccmslog-D9 — Constraints on entry are written on the BY axis
+### SEED-D106 — Constraints on entry are written on the BY axis
 
 **Status:** Implemented
 **Context:** SEED-O46 asks how a constraint such as "required" is written.
@@ -366,7 +366,7 @@ medium marks a required field `aria-required`. This answers SEED-O46.
 - A `(:constraints …)` sub-form grouping every constraint — not chosen:
   it adds a level the common case does not need.
 
-### SEED-DRAFT-classiccmslog-D10 — Errors are annotations the medium renders
+### SEED-D107 — Errors are annotations the medium renders
 
 **Status:** Implemented
 **Context:** SEED-O47 asks how errors are represented, and where errors of
@@ -385,7 +385,7 @@ injected beside the fields — rejected: they would change the tree, which
 membership and, later, navigation read; as annotations, a terminal can
 render the same errors its own way.
 
-### SEED-DRAFT-classiccmslog-D11 — A submission's fields are kept as drafts
+### SEED-D108 — A submission's fields are kept as drafts
 
 **Status:** Implemented
 **Context:** SEED-D28 keeps a failed submission's values, so that the form
@@ -399,7 +399,7 @@ fails, the values are already there.
 a helper, when its validation fails — rejected: every branch would repeat
 it, and a branch that forgot would lose the user's input.
 
-### SEED-DRAFT-classiccmslog-D12 — The values after :name and :record in a dx form are evaluated
+### SEED-D109 — The values after :name and :record in a dx form are evaluated
 
 **Status:** Implemented
 **Context:** The `dx` macro quotes every list in a new-grammar spec, so
@@ -415,7 +415,7 @@ in the spec are AS, BY and IS sub-forms, and are still quoted.
 first — rejected: the macro would silently store a form whenever the
 binding was forgotten, as it did here.
 
-### SEED-DRAFT-classiccmslog-D13 — The client builds the same in any image
+### SEED-D110 — The client builds the same in any image
 
 **Status:** Implemented
 **Context:** Parenscript numbers the variables it renames, such as `args1`,
@@ -612,7 +612,7 @@ declare it:
 
 Both grammars bind `modulate/modulate.lisp:*rendered-context*@d4ae092`
 while rendering a root, so what is rendered inside does not repeat the
-same context (SEED-DRAFT-classiccmslog-D4). In the served page, the CMS
+same context (SEED-D101). In the served page, the CMS
 pane declares `demo.access`/`cms` and its primary bank does not repeat it;
 the edit view's Back control, rendered in the frame's own request,
 declares it itself.
@@ -762,9 +762,9 @@ article form arrives at step 4.
 ### Before the step
 
 Three choices the Plan had left open were settled first: how a collection
-states its record (SEED-DRAFT-classiccmslog-D5), where a self-submitting
-field names its action (SEED-DRAFT-classiccmslog-D6), and how a branch
-reads the envelope (SEED-DRAFT-classiccmslog-D7).
+states its record (SEED-D102), where a self-submitting
+field names its action (SEED-D103), and how a branch
+reads the envelope (SEED-D104).
 
 The open item from step 2 was settled by reading the built client. The
 Alpine build in `ext.js` starts Alpine in a microtask queued as its script
@@ -837,7 +837,7 @@ renders of a pane's banks and content (SEED-D45).
 ### The envelope adapter
 
 `modulate2/modulate2.lisp:adapt-envelope@86ed9a0`
-(SEED-DRAFT-classiccmslog-D7) loads the branch's drafts and focus, kept
+(SEED-D104) loads the branch's drafts and focus, kept
 in the session under `:seed-reported` by branch, into
 `generate/generate.lisp:*reported-state*@86ed9a0`, which
 `generate/generate.lisp:channel-fns@86ed9a0` now binds afresh for each
@@ -879,7 +879,7 @@ The `:seed-dispatch-defs` element of `maple.lisp` was extended:
   on a field's `change`, or after a pause of 800 ms in an editor; a
   request carries any still pending, except those it submits.
 - `platform/browser/pla.browser.maple/maple.lisp:seed-post@86ed9a0`
-  queues every request (SEED-DRAFT-classiccmslog-D8).
+  queues every request (SEED-D105).
 - A click activates a control but not a field; Enter in a field with
   `data-seed-submits` activates it; after an htmx swap, the field marked
   `data-seed-focus` is focused; every request reports the field holding
@@ -1033,10 +1033,10 @@ new-grammar body, and was removed at step 5.)
 ### Before the step
 
 Three choices were settled first: constraints are written on the BY axis
-(SEED-DRAFT-classiccmslog-D9, answering SEED-O46); errors are annotations
-the medium renders (SEED-DRAFT-classiccmslog-D10, answering SEED-O47);
+(SEED-D106, answering SEED-O46); errors are annotations
+the medium renders (SEED-D107, answering SEED-O47);
 and the adapter keeps a submission's fields as drafts
-(SEED-DRAFT-classiccmslog-D11).
+(SEED-D108).
 
 ### Validation and errors
 
@@ -1063,7 +1063,7 @@ and the adapter keeps a submission's fields as drafts
   `modulate2/modulate2.lisp:resolve-membership@0c00316` now also gives a
   collection its resolved record, for its errors.
 - `modulate2/modulate2.lisp:receive-envelope@0c00316` merges a
-  submission's fields into the drafts (SEED-DRAFT-classiccmslog-D11).
+  submission's fields into the drafts (SEED-D108).
 
 ### The editor in Markdown
 
@@ -1136,13 +1136,13 @@ In `systems/demo.access/seed.lisp`:
   so drafts were stored under the unevaluated form, and the text
   protocol's lookup for `:new` found none. `modulate/modulate.lisp:dx@0c00316`
   now evaluates the values after `:name` and `:record`
-  (SEED-DRAFT-classiccmslog-D12).
+  (SEED-D109).
 - The check that the tracked client is current failed in some runs,
   because Parenscript numbered renamed variables from a counter that
   depended on what the image had compiled first.
   `platform/browser/pla.browser.maple/maple.lisp:build-script-misc@0c00316`
   now builds with the counter starting at zero, and the check compares
-  exactly (SEED-DRAFT-classiccmslog-D13).
+  exactly (SEED-D110).
 
 ### Verification
 
@@ -1403,8 +1403,8 @@ Table: Files changed in step 6, at `39a5aa9`.
 Landed at `874f700`, after the Plan's revision of 2026-11-21 detailed step
 7 in three parts. This first part builds, in `modulate2` and the client,
 the two pieces the metadata panel needs that do not depend on Classic: a
-label declared beside a node's name (SEED-DRAFT-classiccms-D23) and list
-fields edited on the server as drafts (SEED-DRAFT-classiccms-D22). No
+label declared beside a node's name (SEED-D96) and list
+fields edited on the server as drafts (SEED-D95). No
 branch uses either yet; the CMS's panel comes at 7c.
 
 ### Labels
@@ -1551,7 +1551,7 @@ Table: Files changed in step 7a, at `874f700`.
 ## Update 2026-11-22 — Step 7b: the bridge
 
 Landed at `f0076b3`. The Classic→fx bridge is the system
-`seed.bridge.classic`, in `bridge.classic/`, as SEED-DRAFT-classiccms-D21
+`seed.bridge.classic`, in `bridge.classic/`, as SEED-D94
 provides. It depends on `seed.modulate2`, `classic` (for the slot
 metadata's readers), `classic.schema.alpha` (for lenses), `closer-mop` and
 `local-time`, and exports `panel-lens`, `lens-fields` and the condition
@@ -1563,7 +1563,7 @@ metadata's readers), `classic.schema.alpha` (for lenses), `closer-mop` and
 a purpose, the lens Classic's `find-lens` finds among a theme's resolved
 lenses — for the class or a superclass — when the branch supplies them;
 or else the branch's own lens, if it describes the class or a superclass
-of it for that purpose; or else `nil` (SEED-DRAFT-classiccms-D19).
+of it for that purpose; or else `nil` (SEED-D92).
 
 ### Generating fields
 
@@ -1573,7 +1573,7 @@ keyword. The kind of a slot
 (`bridge.classic/bridge.lisp:slot-kind@f0076b3`) comes from the lens
 entry's display mode and the slot's Classic options, and the field
 (`bridge.classic/bridge.lisp:slot-field@f0076b3`) from its kind and
-whether the branch can write it (SEED-DRAFT-classiccms-D20), as the
+whether the branch can write it (SEED-D93), as the
 Plan's table describes:
 
 Table: The fields the bridge generates, at `f0076b3`.
@@ -1588,7 +1588,7 @@ Table: The fields the bridge generates, at `f0076b3`.
 
 Each field is labelled with the branch's label for its slot, or else with
 the slot's name made readable, so `date-created` becomes "Date created"
-(SEED-DRAFT-classiccms-D23). A slot without a value, or unbound, is shown
+(SEED-D96). A slot without a value, or unbound, is shown
 empty. Without an instance, as when one is being created, only the
 writable slots are generated, empty.
 
@@ -1600,7 +1600,7 @@ written:
   lens written in a branch's package must name Classic's exported slot
   symbols, such as `classic.schema.alpha:keywords`; a property naming no
   slot of the class, as a symbol from the wrong package does, signals a
-  `bridge-error`, as SEED-DRAFT-classiccms-D19 provides.
+  `bridge-error`, as SEED-D92 provides.
 - **A writable slot the bridge has no field for** — a date, a relation or
   a derived slot — signals a `bridge-error` rather than being shown
   observed, on the same principle: the branch has said it can write the
@@ -1666,18 +1666,18 @@ lens, in Classic's format, for `publication-article` with the purpose
 state, the date created displayed as a date, and the author. It names
 Classic's exported slot symbols, as the bridge requires. The blog has no
 theme, so the CMS supplies no theme's lenses, and the bridge uses this one
-(SEED-DRAFT-classiccms-D19).
+(SEED-D92).
 
 `systems/demo.access/seed.lisp:cms-meta-panel@b25e85b` is the nested `:meta`
 collection of the fields the bridge generates, with only the categories
-writable and labelled "Categories" (SEED-DRAFT-classiccms-D20). In the edit
+writable and labelled "Categories" (SEED-D93). In the edit
 view it shows the state, date and author observed, and has its own Update
 control carrying the article's index. In the create view it holds only the
 categories, empty, and no Update control; Create submits them with the
 rest. The article form
 (`systems/demo.access/seed.lisp:cms-article-form@b25e85b`) places the
 panel after the body, and labels the title "Title"
-(SEED-DRAFT-classiccms-D23). `demo.access` depends on `seed.bridge.classic`.
+(SEED-D96). `demo.access` depends on `seed.bridge.classic`.
 
 Classic stores an article's author as the URI of a person, so the panel
 shows that URI. Showing the person's name would need a sublens in the
@@ -1793,17 +1793,17 @@ and expansion to a lookup in both directions.
 From the answers given in that review, the revision adds three Proposed
 records and an open question:
 
-- SEED-DRAFT-classiccms-D24: key bindings are tables laid out as code
+- SEED-D97: key bindings are tables laid out as code
   charts, with one macro for each kind of table — vocabulary, mode and
   layer — expanding to data with lookups in both directions; SpecOps's
   convention is followed, not its macro.
-- SEED-DRAFT-classiccms-D25: keys are written in an abstract notation that
+- SEED-D98: keys are written in an abstract notation that
   each medium renders, since Seed targets the browser, a terminal and other
   media.
-- SEED-DRAFT-classiccms-D26: keymaps are a Seed system of their own,
+- SEED-D99: keymaps are a Seed system of their own,
   provisionally `seed.keys`; `modulate2` holds the expression ontology and
   `maple` the browser's abstractions.
-- SEED-DRAFT-classiccms-O11: how keymaps reach CodeMirror and, later,
+- SEED-O78: how keymaps reach CodeMirror and, later,
   ProseMirror, left for the Arch document.
 
 Its Roadmap begins step 8 with that document.
@@ -1857,7 +1857,7 @@ twenty-one records and leaves twelve questions open. Its design:
   medium reads them directly (SEED-D59).
 - **The editors** keep their own keymaps, and Seed's edit-mode bindings are
   rendered into them at the lowest precedence (SEED-D60). This
-  proposes an answer to SEED-DRAFT-classiccms-O11, which stays in the Plan.
+  proposes an answer to SEED-O78, which stays in the Plan.
 - **The control banks** are reached with the second slot and Up or Down,
   Control with Up or Down on a keyboard (SEED-D61). This
   proposes an answer to SEED-O56, which stays in the Plan.
@@ -1889,10 +1889,10 @@ The document's first draft was revised in review before this entry:
   continuous movement and pointing, and editors that bind Tab — are the
   document's open questions.
 
-The Plan's SEED-DRAFT-classiccms-D24 now lists key tables among the kinds
+The Plan's SEED-D97 now lists key tables among the kinds
 of table, and describes vocabulary and mode tables as the Arch document
 does. The Plan relates to the Arch document, and its
-SEED-DRAFT-classiccms-O11 and SEED-O56 name the records that propose their
+SEED-O78 and SEED-O56 name the records that propose their
 answers.
 
 ### Sources consulted
@@ -1957,7 +1957,7 @@ changed.
   waiting for the server, and reported (SEED-D69).
 - **The control banks** are a variable number of siblings to a pane's work
   area, not two fixed banks, reached by stepping along the row
-  (SEED-D70, SEED-DRAFT-classiccms-D27). The old-grammar
+  (SEED-D70, SEED-D100). The old-grammar
   secondary bank is left out of navigation until it is rebuilt in the new
   grammar.
 - **Each pane's place,** its focus and last-visited memory, is kept in the
@@ -1985,7 +1985,7 @@ changed.
 The Arch document gains SEED-D67 to SEED-D73
 and SEED-O69, its examples follow the banks' new operation,
 and its roadmap begins with the initial implementation. The Plan's revision
-of 2026-12-04 adds SEED-DRAFT-classiccms-D27, refining SEED-D45, and
+of 2026-12-04 adds SEED-D100, refining SEED-D45, and
 details step 8 in four parts:
 
 - **8a:** CodeMirror's preparation;
@@ -2096,7 +2096,7 @@ Table: Files changed in step 8a, at `17ea41e`.
 ## Update 2026-12-04 — Step 8b: the keys system
 
 Landed at `7dd384c`. The keys system is the system `seed.keys`, in
-`keys/` (SEED-DRAFT-classiccms-D26), depending only on jzon. It holds the
+`keys/` (SEED-D99), depending only on jzon. It holds the
 notation, vocabulary and mode tables with their checks and lookups, the
 rule that resolves a press, mode manifests as JSON, and the standard tables
 of step 8, as the Arch document on keymapping (SEED-0017) specifies them.
@@ -2271,7 +2271,7 @@ Tier-1 defaults have added their controls
 - **Always groups:** toolbars — sequences with `(:as :controls)` — list
   fields, and the root of each rendered tree, even with one stop, so that
   a client finds a pane's row of control banks and work area
-  (SEED-DRAFT-classiccms-D27, SEED-D70) among its outermost marked
+  (SEED-D100, SEED-D70) among its outermost marked
   elements, the banks being the toolbars among them.
 - **Unmarked:** observed values, the wrappers rendering adds, and anything
   that is not a manifestation, such as an old-grammar region — today the

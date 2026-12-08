@@ -1530,12 +1530,12 @@ constraint that belongs elsewhere — a BY property of entry, or a separate
 `:constraints` sub-form? The same question will arise for lengths, formats
 and ranges.
 
-SEED-DRAFT-classiccmslog-D9, in the Log (SEED-0016), proposes an answer,
+SEED-D106, in the Log (SEED-0016), proposes an answer,
 built at step 4: constraints are properties of entry, on the BY axis, as
 `(:by :entering :required)`. The resolution is recorded when it is
 accepted.
 
-**Resolution:** 2026-12-07 — accepted: answered by SEED-DRAFT-classiccmslog-D9,
+**Resolution:** 2026-12-07 — accepted: answered by SEED-D106,
 in the CMS's Log (SEED-0016): a constraint is a property of entry, on the BY
 axis, as `(:by :entering :required)`. Built at step 4 (`0c00316`).
 
@@ -1546,13 +1546,13 @@ to the field they concern, or annotations on the field itself that the
 medium renders? Where are form-level errors, such as a permission error,
 shown?
 
-SEED-DRAFT-classiccmslog-D10, in the Log (SEED-0016), proposes an answer,
+SEED-D107, in the Log (SEED-0016), proposes an answer,
 built at step 4: errors are annotations kept beside the drafts, marked on
 the fields they concern, with errors of a whole form shown as an alert at
 the top of its collection. The resolution is recorded when it is
 accepted.
 
-**Resolution:** 2026-12-07 — accepted: answered by SEED-DRAFT-classiccmslog-D10,
+**Resolution:** 2026-12-07 — accepted: answered by SEED-D107,
 in the CMS's Log (SEED-0016): errors are annotations kept beside the drafts,
 marked on the fields they concern, with errors of a whole form shown as an
 alert at the top of its collection. Built at step 4 (`0c00316`).

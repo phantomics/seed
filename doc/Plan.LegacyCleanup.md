@@ -148,7 +148,7 @@ which the Square standard requires beside FiveAM, and no main system links
 its `test-op` to its tests (SEED-0016 lists the first as outstanding work).
 Seven open questions have answers that have since been accepted, but record
 no resolution: SEED-O20, SEED-O46, SEED-O47, SEED-O50, SEED-O55, SEED-O56
-and SEED-DRAFT-classiccms-O11. SEED-0017 still says that none of it is
+and SEED-O78. SEED-0017 still says that none of it is
 built, though step 8 of SEED-0015 built its first part, and `AGENTS.md` says
 that Seed federates with no repositories, though `compass.sexp` lists four.
 
@@ -208,7 +208,7 @@ page without npm. Seed's own
 generated files, `int.js`, `int.css`, `index.html` and the CodeMirror
 interface's `cm-app.js`, are tracked deliberately, and tests check that
 `int.js`, `index.html` and `cm-app.js` match a fresh build
-(SEED-DRAFT-classiccmslog-D13). The client's tests in
+(SEED-D110). The client's tests in
 jsdom load the tracked CodeMirror bundle.
 **Decision:** Seed's generated files stay tracked, as now. The vendor
 bundles that are tracked now, the CodeMirror and ProseMirror interfaces'
@@ -570,6 +570,6 @@ is recorded in the Log.
    CMS's tests; add Square's block to `AGENTS.md`.
 8. **Step 7 — Documents.** Done at `a174468`. Prepare, for the steward to record, the
    resolutions of SEED-O20, SEED-O46, SEED-O47, SEED-O50, SEED-O55, SEED-O56
-   and SEED-DRAFT-classiccms-O11, each naming the accepted record that
+   and SEED-O78, each naming the accepted record that
    answers it; correct SEED-0017's statement that none of it is built; and
    correct `AGENTS.md`'s list of federated repositories.

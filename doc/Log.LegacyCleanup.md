@@ -748,13 +748,13 @@ Table: The open questions resolved at `a174468`.
 
 | Question | Answered by | Built at |
 |---|---|---|
-| SEED-O20, the bridge's granularity | SEED-DRAFT-classiccms-D19: fields for slots, composed by the branch into the instance's form | `b25e85b` |
-| SEED-O46, how constraints are written | SEED-DRAFT-classiccmslog-D9: on the BY axis | `0c00316` |
-| SEED-O47, how errors are represented | SEED-DRAFT-classiccmslog-D10: annotations the medium renders | `0c00316` |
+| SEED-O20, the bridge's granularity | SEED-D92: fields for slots, composed by the branch into the instance's form | `b25e85b` |
+| SEED-O46, how constraints are written | SEED-D106: on the BY axis | `0c00316` |
+| SEED-O47, how errors are represented | SEED-D107: annotations the medium renders | `0c00316` |
 | SEED-O50, generated handlers or one listener | SEED-D27, as revised, with SEED-D31: one delegated listener | `d4ae092` |
 | SEED-O55, the navigation model | SEED-D40, SEED-D38, SEED-D34 and SEED-D71 | `133ace4`, `028c690` |
 | SEED-O56, reaching the control banks by keyboard | SEED-D61, refined by SEED-D70 | `028c690` |
-| SEED-DRAFT-classiccms-O11, keymaps and the text editors | SEED-D60 | `17ea41e`, `028c690` |
+| SEED-O78, keymaps and the text editors | SEED-D60 | `17ea41e`, `028c690` |
 
 Three of the answering records and one of the questions are accepted but
 still carry provisional identifiers; once numbered, the references to them

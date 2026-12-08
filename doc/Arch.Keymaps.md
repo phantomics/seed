@@ -109,7 +109,7 @@ device cannot reach directly stays reachable through a menu. The document
 also describes how the tables reach the text editors that hold the keys in
 edit mode. It was written in service of the CMS's step 8, keyboard
 navigation, and proposes answers to two of that plan's questions:
-SEED-DRAFT-classiccms-O11 (how keymaps reach the editors) and SEED-O56 (how
+SEED-O78 (how keymaps reach the editors) and SEED-O56 (how
 the control banks are reached). Its initial implementation, step 8 of
 SEED-0015 — the keys system, the navigation projection, and the browser's
 client, with point navigation and edit mode — landed at `028c690` (the
@@ -197,8 +197,8 @@ Table: What each influence contributes to this design, and what it rejects.
 
 | Influence | Contributes | Rejected |
 |---|---|---|
-| Seed's React-era key UI (cited above) | Keys grouped by kind and by mode; a navigational table of keys by directions over alias sets; several keys for one action; letter keys held as modifiers of others, written as combos such as `"e h"`; a character keymap laid out as a keyboard chart | Implicit column meanings; empty cells padded with functions; actions repeated across directions; translation mixed with meaning; one library's options and Parenscript functions in cells; macros generating macros (SEED-DRAFT-classiccms-D24) |
-| SpecOps's `defcodetable` (cited above) | A table laid out as a labelled grid: a header row, row heads, `_` for an empty cell; expansion to a lookup in both directions | Sharing the macro itself: its cells are characters indexed by codes (SEED-DRAFT-classiccms-D24) |
+| Seed's React-era key UI (cited above) | Keys grouped by kind and by mode; a navigational table of keys by directions over alias sets; several keys for one action; letter keys held as modifiers of others, written as combos such as `"e h"`; a character keymap laid out as a keyboard chart | Implicit column meanings; empty cells padded with functions; actions repeated across directions; translation mixed with meaning; one library's options and Parenscript functions in cells; macros generating macros (SEED-D97) |
+| SpecOps's `defcodetable` (cited above) | A table laid out as a labelled grid: a header row, row heads, `_` for an empty cell; expansion to a lookup in both directions | Sharing the macro itself: its cells are characters indexed by codes (SEED-D97) |
 | GNU Emacs (cited above; SEED-0006) | The modifier names Shift, Control, Meta, Super and Hyper, with the key labelled Alt issuing Meta; key sequences as vectors; modes; `M-x`, which reaches any command by name; `describe-key` and `describe-mode` | Its separate Alt modifier, which keyboards rarely issue; keymaps as imperative, mutable structures |
 | Vim (from general knowledge) | Modes as the main organiser of keys; `hjkl` as directions | Modes the client owns |
 | Jef Raskin's quasimodes (*The Humane Interface*, from general knowledge) | A mode held only while a key is held, which a person cannot forget they are in (SEED-D55) | — |
@@ -216,9 +216,9 @@ Table: What each influence contributes to this design, and what it rejects.
 
 ## Settled Decisions
 
-The Plan's SEED-DRAFT-classiccms-D24 (tables, one macro for each kind),
-SEED-DRAFT-classiccms-D25 (an abstract notation) and
-SEED-DRAFT-classiccms-D26 (a system of their own, provisionally `seed.keys`)
+The Plan's SEED-D97 (tables, one macro for each kind),
+SEED-D98 (an abstract notation) and
+SEED-D99 (a system of their own, provisionally `seed.keys`)
 are the ground of this document, and are not repeated here. The records
 below build on them. The four kinds of table they settle are vocabulary
 tables (SEED-D50), mode tables (SEED-D52,
@@ -266,7 +266,7 @@ the media design below tabulates.
 ### SEED-D47 — Keys, chords and sequences
 
 **Status:** Accepted
-**Context:** SEED-DRAFT-classiccms-D25 requires an abstract notation and
+**Context:** SEED-D98 requires an abstract notation and
 leaves its details to this document.
 **Decision:**
 
@@ -358,7 +358,7 @@ not required to follow it. A person may reassign the slots
 ### SEED-D50 — Vocabulary tables describe a device
 
 **Status:** Accepted
-**Context:** SEED-DRAFT-classiccms-D24 has vocabulary tables translate a
+**Context:** SEED-D97 has vocabulary tables translate a
 device's inputs into terms. With slots and universal commands added to the
 directions and triggers, a vocabulary table is also the description of
 what its device can supply.
@@ -555,7 +555,7 @@ the device.
 ### SEED-D58 — Tables are data, checked when they are defined
 
 **Status:** Accepted
-**Context:** SEED-DRAFT-classiccms-D24 requires each table to expand to
+**Context:** SEED-D97 requires each table to expand to
 data with lookups in both directions.
 **Decision:**
 
@@ -624,7 +624,7 @@ key, with precedence among keymaps: CodeMirror by extension precedence,
 ProseMirror by the order of its plugins. Seed's CodeMirror editor uses
 `minimalSetup`, whose keymap binds Escape to `simplifySelection`; that
 command returns false when there is a single cursor and nothing to
-simplify, so the key passes on. SEED-DRAFT-classiccms-O11 asks how keymaps
+simplify, so the key passes on. SEED-O78 asks how keymaps
 should reach the editors.
 **Decision:** Each editor keeps its own keymaps. Seed's edit mode — the
 anti trigger, whose `:cancel` pops the edit mode, the primary trigger of a
@@ -636,7 +636,7 @@ native keymap and installed at the lowest precedence: in CodeMirror with
 commands take each key first, and Seed's operation runs only when they
 decline it. Escape therefore first collapses a selection, and a second
 press leaves edit mode. Mousetrap does not reach into the editors. This
-proposes an answer to SEED-DRAFT-classiccms-O11.
+proposes an answer to SEED-O78.
 **Alternatives:**
 - Mousetrap's bindings reaching into the editors, through the `bindGlobal`
   extension or the `mousetrap` class — rejected, as SEED-D39 rejected it as
@@ -924,7 +924,7 @@ next, one at a time; returning to the work area restores the point
 remembered there (SEED-D71). With one bank, either press may
 reach it; with three or more, the row is walked. The operation is `:bank`
 with `:previous` or `:next`. This refines SEED-D61; the Plan
-for the CMS refines SEED-D45 to match (SEED-DRAFT-classiccms-D27).
+for the CMS refines SEED-D45 to match (SEED-D100).
 **Alternatives:** A key for each of a fixed set of banks — rejected: the
 number of banks varies.
 
@@ -1065,7 +1065,7 @@ Table: Presses written in Seed's notation.
 
 ## The tables
 
-Each kind of table has its own macro (SEED-DRAFT-classiccms-D24). The names
+Each kind of table has its own macro (SEED-D97). The names
 below are provisional, as the system's name is.
 
 ### Vocabulary tables

@@ -563,6 +563,11 @@ for a dedicated Classic conversation, not dependencies for early CMS work.
    `:markdown` display mode ("Lexis tree from Markdown parse") but nothing
    implements it. The Markdown→Lexis reader (see below) would provide the
    missing implementation.
+
+   *Since written (2026-12-08):* classic.composer now implements the
+   `:markdown` display mode through Lexis's Markdown reader (CCOMPOSER-0008,
+   classic.composer's commit `ac700d0`), so that a Markdown body renders
+   without a theme or lens; the wiki demo's Plan (SEED-0018) relies on it.
 5. **Clearing a slot through `edit-article`.** `edit-article` applies only
    the arguments that are not `nil`, so it cannot clear an article's
    categories. Distinguishing an argument not given from one given as
@@ -580,6 +585,13 @@ CMS design depends on their resolution.
 
 Lexis has no block-level reader and no Markdown→Lexis parser. Classic's
 Composer `:markdown` display mode is specified but unimplemented.
+
+*Since written (2026-12-08):* Lexis now has the reader this section
+recommends: the system `lexis.markdown`, whose `markdown->lexis` adapts
+3bmd's parse, with tables, definition lists, wiki links and raw HTML
+escaped by default (LEXIS-0002, and Lexis's `doc/Ref.Markdown.md`); the
+Composer uses it. SEED-0018's "Starting point: Lexis and classic.composer"
+gives the current account.
 
 The recommended approach is to adapt an existing library rather than write
 a parser. **3bmd** (already available via Quicklisp) is a Markdown parser
@@ -638,6 +650,15 @@ it is a link to another page.
 The suggestion: Lexis should change to target-first `[[target|display]]`
 and allow contexts (like wiki mode) to interpret a bare `[[target]]` as
 a page link rather than an intra-document cross-reference.
+
+*Since written (2026-12-08):* Lexis kept its display-first order for its
+own notation (LEXIS-DRAFT-rendermarkdown-D14, in LEXIS-0002), but Markdown's
+wiki links are read by 3bmd, target first, as `[[Target]]` and
+`[[Target|Display]]`, and each becomes whatever a resolver the caller gives
+returns — by default a reference within the document. A wiki gives a
+resolver to its pages, which answers the next section's question by the
+caller rather than by a flag or the source format (SEED-0018, "The
+Survey's open questions", on SEED-O28).
 
 ### Bare `[[target]]` in wiki contexts
 
@@ -701,6 +722,11 @@ identifier management and the interaction with `compass check`.
 5. **Lexis's link order is wrong for wikis.** The display-first
    `[[display|uri]]` conflicts with every wiki format. This must be
    resolved in Lexis before wiki `[[links]]` work as expected.
+
+*Since written (2026-12-08):* limits 4 and 5 no longer hold. Lexis reads
+Markdown, and Markdown's wiki links are target first and resolved as the
+caller says (the notes under "Suggested Lexis Changes"); the wiki demo is
+planned on that basis in SEED-0018.
 6. **No account context in the session.** Workflow controls need to know
    which account is acting. The demo currently uses `*default-account*`
    globally; real permission filtering requires session-scoped identity.
@@ -752,7 +778,7 @@ form for the whole object)? Slot-level gives finer control;
 instance-level keeps the bridge simpler and matches how lenses are
 specified.
 
-**Resolution:** 2026-12-07 — accepted: answered by SEED-DRAFT-classiccms-D19,
+**Resolution:** 2026-12-07 — accepted: answered by SEED-D92,
 in the Plan for the Classic CMS (SEED-0015), which proposes both levels, each
 where it belongs: the bridge generates one field for each of a lens's slots,
 and the branch composes them into the form of the instance. Built at step 7

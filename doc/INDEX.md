@@ -127,25 +127,25 @@ Table: Decision, open-question, and memo records in the SEED namespace.
 | [SEED-D89](Plan.LegacyCleanup.md#seed-d89--downloaded-libraries-are-pinned-and-checked) | Decision | Downloaded libraries are pinned and checked | Accepted | SEED-0019 |
 | [SEED-D90](Plan.LegacyCleanup.md#seed-d90--gitignore-names-only-what-is-not-tracked) | Decision | .gitignore names only what is not tracked | Accepted | SEED-0019 |
 | [SEED-D91](Plan.LegacyCleanup.md#seed-d91--test-suites-adopt-cl-hamcrest-and-test-op-in-place) | Decision | Test suites adopt cl-hamcrest and test-op in place | Accepted | SEED-0019 |
-| [SEED-DRAFT-classiccms-D19](Plan.ClassicCMS.md#seed-draft-classiccms-d19--the-bridge-generates-a-panels-fields-from-a-lens) | Decision | The bridge generates a panel's fields from a lens | Accepted | SEED-0015 |
-| [SEED-DRAFT-classiccms-D20](Plan.ClassicCMS.md#seed-draft-classiccms-d20--the-branch-says-which-slots-are-writable) | Decision | The branch says which slots are writable | Accepted | SEED-0015 |
-| [SEED-DRAFT-classiccms-D21](Plan.ClassicCMS.md#seed-draft-classiccms-d21--the-bridge-is-a-system-of-its-own) | Decision | The bridge is a system of its own | Accepted | SEED-0015 |
-| [SEED-DRAFT-classiccms-D22](Plan.ClassicCMS.md#seed-draft-classiccms-d22--list-fields-edited-on-the-server-as-drafts) | Decision | List fields, edited on the server as drafts | Accepted | SEED-0015 |
-| [SEED-DRAFT-classiccms-D23](Plan.ClassicCMS.md#seed-draft-classiccms-d23--a-nodes-label-is-declared-beside-its-name) | Decision | A node's label is declared beside its name | Accepted | SEED-0015 |
-| [SEED-DRAFT-classiccms-D24](Plan.ClassicCMS.md#seed-draft-classiccms-d24--key-bindings-are-tables-one-macro-for-each-kind) | Decision | Key bindings are tables, one macro for each kind | Accepted | SEED-0015 |
-| [SEED-DRAFT-classiccms-D25](Plan.ClassicCMS.md#seed-draft-classiccms-d25--keys-are-written-in-an-abstract-notation) | Decision | Keys are written in an abstract notation | Accepted | SEED-0015 |
-| [SEED-DRAFT-classiccms-D26](Plan.ClassicCMS.md#seed-draft-classiccms-d26--keymaps-are-a-system-of-their-own) | Decision | Keymaps are a system of their own | Accepted | SEED-0015 |
-| [SEED-DRAFT-classiccms-D27](Plan.ClassicCMS.md#seed-draft-classiccms-d27--a-panes-control-banks-are-a-row-of-any-number) | Decision | A pane's control banks are a row of any number | Proposed | SEED-0015 |
-| [SEED-DRAFT-classiccmslog-D4](Log.ClassicCMS.md#seed-draft-classiccmslog-d4--a-manifestation-declares-its-context-only-where-it-changes) | Decision | A manifestation declares its context only where it changes | Implemented | SEED-0016 |
-| [SEED-DRAFT-classiccmslog-D5](Log.ClassicCMS.md#seed-draft-classiccmslog-d5--a-collection-states-its-record-with-record-beside-name) | Decision | A collection states its record with :record, beside :name | Implemented | SEED-0016 |
-| [SEED-DRAFT-classiccmslog-D6](Log.ClassicCMS.md#seed-draft-classiccmslog-d6--a-self-submitting-field-names-its-action-in-the-submitting-sub-form) | Decision | A self-submitting field names its action in the :submitting sub-form | Implemented | SEED-0016 |
-| [SEED-DRAFT-classiccmslog-D7](Log.ClassicCMS.md#seed-draft-classiccmslog-d7--the-envelope-is-read-by-a-stage-that-takes-the-views-forms) | Decision | The envelope is read by a stage that takes the view's forms | Implemented | SEED-0016 |
-| [SEED-DRAFT-classiccmslog-D8](Log.ClassicCMS.md#seed-draft-classiccmslog-d8--the-clients-requests-go-out-one-at-a-time) | Decision | The client's requests go out one at a time | Implemented | SEED-0016 |
-| [SEED-DRAFT-classiccmslog-D9](Log.ClassicCMS.md#seed-draft-classiccmslog-d9--constraints-on-entry-are-written-on-the-by-axis) | Decision | Constraints on entry are written on the BY axis | Implemented | SEED-0016 |
-| [SEED-DRAFT-classiccmslog-D10](Log.ClassicCMS.md#seed-draft-classiccmslog-d10--errors-are-annotations-the-medium-renders) | Decision | Errors are annotations the medium renders | Implemented | SEED-0016 |
-| [SEED-DRAFT-classiccmslog-D11](Log.ClassicCMS.md#seed-draft-classiccmslog-d11--a-submissions-fields-are-kept-as-drafts) | Decision | A submission's fields are kept as drafts | Implemented | SEED-0016 |
-| [SEED-DRAFT-classiccmslog-D12](Log.ClassicCMS.md#seed-draft-classiccmslog-d12--the-values-after-name-and-record-in-a-dx-form-are-evaluated) | Decision | The values after :name and :record in a dx form are evaluated | Implemented | SEED-0016 |
-| [SEED-DRAFT-classiccmslog-D13](Log.ClassicCMS.md#seed-draft-classiccmslog-d13--the-client-builds-the-same-in-any-image) | Decision | The client builds the same in any image | Implemented | SEED-0016 |
+| [SEED-D92](Plan.ClassicCMS.md#seed-d92--the-bridge-generates-a-panels-fields-from-a-lens) | Decision | The bridge generates a panel's fields from a lens | Accepted | SEED-0015 |
+| [SEED-D93](Plan.ClassicCMS.md#seed-d93--the-branch-says-which-slots-are-writable) | Decision | The branch says which slots are writable | Accepted | SEED-0015 |
+| [SEED-D94](Plan.ClassicCMS.md#seed-d94--the-bridge-is-a-system-of-its-own) | Decision | The bridge is a system of its own | Accepted | SEED-0015 |
+| [SEED-D95](Plan.ClassicCMS.md#seed-d95--list-fields-edited-on-the-server-as-drafts) | Decision | List fields, edited on the server as drafts | Accepted | SEED-0015 |
+| [SEED-D96](Plan.ClassicCMS.md#seed-d96--a-nodes-label-is-declared-beside-its-name) | Decision | A node's label is declared beside its name | Accepted | SEED-0015 |
+| [SEED-D97](Plan.ClassicCMS.md#seed-d97--key-bindings-are-tables-one-macro-for-each-kind) | Decision | Key bindings are tables, one macro for each kind | Accepted | SEED-0015 |
+| [SEED-D98](Plan.ClassicCMS.md#seed-d98--keys-are-written-in-an-abstract-notation) | Decision | Keys are written in an abstract notation | Accepted | SEED-0015 |
+| [SEED-D99](Plan.ClassicCMS.md#seed-d99--keymaps-are-a-system-of-their-own) | Decision | Keymaps are a system of their own | Accepted | SEED-0015 |
+| [SEED-D100](Plan.ClassicCMS.md#seed-d100--a-panes-control-banks-are-a-row-of-any-number) | Decision | A pane's control banks are a row of any number | Implemented | SEED-0015 |
+| [SEED-D101](Log.ClassicCMS.md#seed-d101--a-manifestation-declares-its-context-only-where-it-changes) | Decision | A manifestation declares its context only where it changes | Implemented | SEED-0016 |
+| [SEED-D102](Log.ClassicCMS.md#seed-d102--a-collection-states-its-record-with-record-beside-name) | Decision | A collection states its record with :record, beside :name | Implemented | SEED-0016 |
+| [SEED-D103](Log.ClassicCMS.md#seed-d103--a-self-submitting-field-names-its-action-in-the-submitting-sub-form) | Decision | A self-submitting field names its action in the :submitting sub-form | Implemented | SEED-0016 |
+| [SEED-D104](Log.ClassicCMS.md#seed-d104--the-envelope-is-read-by-a-stage-that-takes-the-views-forms) | Decision | The envelope is read by a stage that takes the view's forms | Implemented | SEED-0016 |
+| [SEED-D105](Log.ClassicCMS.md#seed-d105--the-clients-requests-go-out-one-at-a-time) | Decision | The client's requests go out one at a time | Implemented | SEED-0016 |
+| [SEED-D106](Log.ClassicCMS.md#seed-d106--constraints-on-entry-are-written-on-the-by-axis) | Decision | Constraints on entry are written on the BY axis | Implemented | SEED-0016 |
+| [SEED-D107](Log.ClassicCMS.md#seed-d107--errors-are-annotations-the-medium-renders) | Decision | Errors are annotations the medium renders | Implemented | SEED-0016 |
+| [SEED-D108](Log.ClassicCMS.md#seed-d108--a-submissions-fields-are-kept-as-drafts) | Decision | A submission's fields are kept as drafts | Implemented | SEED-0016 |
+| [SEED-D109](Log.ClassicCMS.md#seed-d109--the-values-after-name-and-record-in-a-dx-form-are-evaluated) | Decision | The values after :name and :record in a dx form are evaluated | Implemented | SEED-0016 |
+| [SEED-D110](Log.ClassicCMS.md#seed-d110--the-client-builds-the-same-in-any-image) | Decision | The client builds the same in any image | Implemented | SEED-0016 |
 | [SEED-O1](Survey.InterfaceModels.md#seed-o1--can-isasby-serve-as-a-narrow-waist-for-inter-domain-composition) | Open question | Can IS/AS/BY serve as a narrow waist for inter-domain composition? | — | SEED-0005 |
 | [SEED-O2](Survey.InterfaceModels.md#seed-o2--how-do-derived-interfaces-reach-hand-crafted-quality) | Open question | How do derived interfaces reach hand-crafted quality? | — | SEED-0005 |
 | [SEED-O3](Survey.InterfaceModels.md#seed-o3--which-media-should-be-targeted-after-the-web) | Open question | Which media should be targeted after the web? | — | SEED-0005 |
@@ -223,5 +223,5 @@ Table: Decision, open-question, and memo records in the SEED namespace.
 | [SEED-O75](Plan.LegacyCleanup.md#seed-o75--the-licence) | Open question | The licence | — | SEED-0019 |
 | [SEED-O76](Plan.LegacyCleanup.md#seed-o76--the-test-directorys-layout) | Open question | The test directory's layout | — | SEED-0019 |
 | [SEED-O77](Plan.LegacyCleanup.md#seed-o77--placeholder-npm-interfaces) | Open question | Placeholder npm interfaces | — | SEED-0019 |
-| [SEED-DRAFT-classiccms-O11](Plan.ClassicCMS.md#seed-draft-classiccms-o11--how-do-keymaps-reach-the-text-editors) | Open question | How do keymaps reach the text editors? | — | SEED-0015 |
+| [SEED-O78](Plan.ClassicCMS.md#seed-o78--how-do-keymaps-reach-the-text-editors) | Open question | How do keymaps reach the text editors? | — | SEED-0015 |
 | [SEED-DRAFT-interfacemodels-O6](Survey.InterfaceModels.md#seed-draft-interfacemodels-o6--should-seed-declare-dependencies-and-triggers) | Open question | Should Seed declare dependencies and triggers? | — | SEED-0005 |
