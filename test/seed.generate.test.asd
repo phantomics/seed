@@ -7,7 +7,7 @@
   :author "Andrew Sengul"
   :license "GPL-3.0"
   :serial t
-  :depends-on ("seed.generate" "fiveam")
+  :depends-on ("seed.generate" "fiveam" "hamcrest/fiveam")
   :components ((:file "package")
                (:file "helpers")
                (:file "test-philo")

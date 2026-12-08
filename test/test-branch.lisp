@@ -25,19 +25,21 @@
 (def-test branch-context-bound-by-single-function ()
   "A branch made of a single function binds its system and branch while it
    runs."
-  (is (equal '(:system :demo.access :branch :cms)
-             (funcall (build-branch-function :demo.access :cms (list (context-reader)))
-                      nil nil))))
+  (assert-that (funcall (build-branch-function :demo.access :cms (list (context-reader)))
+                        nil nil)
+               (has-plist-entries :system :demo.access :branch :cms)
+               (has-length 4)))
 
 (def-test branch-context-bound-by-pipeline ()
   "A branch made of a pipeline of functions binds its context for every stage."
   (let ((pass-through '(lambda (state input)
                          (declare (ignore state))
                          input)))
-    (is (equal '(:system :demo.access :branch :cms)
-               (funcall (build-branch-function :demo.access :cms
-                                               (list pass-through (context-reader)))
-                        nil nil)))))
+    (assert-that (funcall (build-branch-function :demo.access :cms
+                                                 (list pass-through (context-reader)))
+                          nil nil)
+                 (has-plist-entries :system :demo.access :branch :cms)
+                 (has-length 4))))
 
 (def-test branch-context-restored-after-call ()
   "The binding lasts only for the branch's call: afterwards the context is
@@ -57,8 +59,12 @@
                           (list (funcall ,inner state nil)
                                 seed.generate:*branch-context*))))))
     (destructuring-bind (inner-context outer-context) (funcall outer nil nil)
-      (is (equal '(:system :demo.access :branch :catalog) inner-context))
-      (is (equal '(:system :demo.access :branch :cms) outer-context)))))
+      (assert-that inner-context
+                   (has-plist-entries :system :demo.access :branch :catalog)
+                   (has-length 4))
+      (assert-that outer-context
+                   (has-plist-entries :system :demo.access :branch :cms)
+                   (has-length 4)))))
 
 (def-test branch-context-reported-state-fresh ()
   "Each call starts with no reported state, which its pipeline may set for

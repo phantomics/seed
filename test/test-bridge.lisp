@@ -56,7 +56,7 @@
   "The bridge generates one field for each of the lens's properties, in the
    lens's order, each named after its slot."
   (let ((fields (generated '(author headline (keywords :display :list)) (test-article))))
-    (is (equal '(:author :headline :keywords) (mapcar #'mfn-name fields)))))
+    (assert-that (mapcar #'mfn-name fields) (contains :author :headline :keywords))))
 
 (def-test text-slot ()
   "A text slot is an :entering field when the branch can write it, and an
@@ -64,10 +64,8 @@
   (let* ((article (test-article :headline "Hello"))
          (written (first (generated '(headline) article :writable '(headline))))
          (observed (first (generated '(headline) article))))
-    (is (member :entering (mfn-by written)))
-    (is (equal "Hello" (mfn-value written)))
-    (is (member :observing (mfn-by observed)))
-    (is (equal "Hello" (mfn-value observed)))))
+    (assert-that written (has-accessors 'mfn-by (has-item :entering) 'mfn-value "Hello"))
+    (assert-that observed (has-accessors 'mfn-by (has-item :observing) 'mfn-value "Hello"))))
 
 (def-test list-slot ()
   "A slot whose type is a list is a list field that can gain and lose items
@@ -75,19 +73,21 @@
   (let* ((article (test-article :keywords '("news" "lisp")))
          (written (first (generated '(keywords) article :writable '(keywords))))
          (observed (first (generated '(keywords) article))))
-    (is (typep written 'mfn-sequence))
-    (is (subsetp '(:extending :reducing) (mfn-by written)))
-    (is (equal '("news" "lisp") (mapcar #'mfn-value (mfn-members written))))
-    (is (typep observed 'mfn-atom))
-    (is (member :observing (mfn-by observed)))
-    (is (equal "news, lisp" (mfn-value observed)))))
+    (assert-that written
+                 (instance-of 'mfn-sequence
+                              (has-accessors 'mfn-by (has-items :extending :reducing)
+                                             'mfn-members (contains (has-accessors 'mfn-value "news")
+                                                                    (has-accessors 'mfn-value "lisp")))))
+    (assert-that observed
+                 (instance-of 'mfn-atom
+                              (has-accessors 'mfn-by (has-item :observing)
+                                             'mfn-value "news, lisp")))))
 
 (def-test list-by-display-mode ()
   "A slot the lens displays as a list is a list field, whatever its type."
   (let ((field (first (generated '((subjects :display :list)) (test-article :subjects '("a"))
                                  :writable '(subjects)))))
-    (is (typep field 'mfn-sequence))
-    (is (member :extending (mfn-by field)))))
+    (assert-that field (instance-of 'mfn-sequence (has-accessors 'mfn-by (has-item :extending))))))
 
 (def-test date-slot ()
   "A date is observed, formatted as a date, with the AS role :date; the
@@ -95,9 +95,9 @@
   (let* ((created (local-time:encode-timestamp 0 0 0 9 21 11 2026))
          (field (first (generated '((date-created :display :date))
                                   (test-article :date-created created)))))
-    (is (member :observing (mfn-by field)))
-    (is (member :date (mfn-as field)))
-    (is (equal "2026-11-21" (mfn-value field)))
+    (assert-that field (has-accessors 'mfn-by (has-item :observing)
+                                      'mfn-as (has-item :date)
+                                      'mfn-value "2026-11-21"))
     (signals bridge-error
       (generated '(date-created) (test-article :date-created created)
                  :writable '(date-created)))))
@@ -107,9 +107,10 @@
    writing either."
   (let* ((article (test-article :author "Ada" :word-count 120))
          (fields (generated '(author word-count) article)))
-    (is (equal "Ada" (mfn-value (field-named fields :author))))
-    (is (equal "120" (mfn-value (field-named fields :word-count))))
-    (is (every (lambda (f) (member :observing (mfn-by f))) fields))
+    (assert-that fields
+                 (has-items (has-accessors 'mfn-name :author 'mfn-value "Ada")
+                            (has-accessors 'mfn-name :word-count 'mfn-value "120"))
+                 (every-item (has-accessors 'mfn-by (has-item :observing))))
     (signals bridge-error (generated '(author) article :writable '(author)))
     (signals bridge-error (generated '(word-count) article :writable '(word-count)))))
 
@@ -119,37 +120,38 @@
   (let* ((article (test-article :body "*Hi*"))
          (written (first (generated '(body) article :writable '(body))))
          (observed (first (generated '(body) article))))
-    (is (member :provision-text (mfn-by written)))
-    (is (member :markdown (mfn-as written)))
-    (is (equal "*Hi*" (mfn-value written)))
-    (is (member :observing (mfn-by observed)))
-    (is (equal "*Hi*" (mfn-value observed)))))
+    (assert-that written (has-accessors 'mfn-by (has-item :provision-text)
+                                        'mfn-as (has-item :markdown)
+                                        'mfn-value "*Hi*"))
+    (assert-that observed (has-accessors 'mfn-by (has-item :observing) 'mfn-value "*Hi*"))))
 
 (def-test field-labels ()
   "A field is labelled with the branch's label for its slot, or else with
    the slot's name made readable."
   (let ((fields (generated '(keywords date-created) (test-article)
                            :labels '((keywords . "Categories")))))
-    (is (equal "Categories" (mfn-label (field-named fields :keywords))))
-    (is (equal "Date created" (mfn-label (field-named fields :date-created))))))
+    (assert-that fields
+                 (has-items (has-accessors 'mfn-name :keywords 'mfn-label "Categories")
+                            (has-accessors 'mfn-name :date-created 'mfn-label "Date created")))))
 
 (def-test slot-without-a-value-is-empty ()
   "A slot without a value, or unbound, is shown empty."
   (let ((fields (generated '(author summary (keywords :display :list)) (test-article)
                            :writable '(summary keywords))))
-    (is (equal "" (mfn-value (field-named fields :author))))
-    (is (equal "" (mfn-value (field-named fields :summary))))
-    (is (null (mfn-members (field-named fields :keywords))))))
+    (assert-that fields
+                 (has-items (has-accessors 'mfn-name :author 'mfn-value "")
+                            (has-accessors 'mfn-name :summary 'mfn-value "")
+                            (has-accessors 'mfn-name :keywords 'mfn-members nil)))))
 
 (def-test without-an-instance ()
   "Without an instance, as when creating one, only the writable slots are
    generated, empty."
   (let ((fields (generated '((keywords :display :list) author headline) nil
                            :writable '(keywords headline))))
-    (is (equal '(:keywords :headline) (mapcar #'mfn-name fields)))
-    (is (typep (first fields) 'mfn-sequence))
-    (is (null (mfn-members (first fields))))
-    (is (equal "" (mfn-value (second fields))))))
+    (assert-that fields
+                 (contains (instance-of 'mfn-sequence
+                                        (has-accessors 'mfn-name :keywords 'mfn-members nil))
+                           (has-accessors 'mfn-name :headline 'mfn-value "")))))
 
 (def-test property-naming-no-slot-signals ()
   "A lens property naming no slot of the class is an error, not a field
@@ -170,7 +172,8 @@
                                            :writable '(keywords headline))))
          (fields (view-fields collection))
          (tree (render collection)))
-    (is (equal '(:keywords :headline) (mapcar (lambda (f) (getf f :name)) fields)))
+    (assert-that fields (contains (has-plist-entries :name :keywords :collection :meta)
+                                  (has-plist-entries :name :headline :collection :meta)))
     (is (search "Ada" (format nil "~s" tree)))
     (is (search "data-seed-item" (string-downcase (format nil "~s" tree))))))
 

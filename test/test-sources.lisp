@@ -95,11 +95,11 @@
 (def-test sources-retrieved-as-a-list ()
   "A list of keys retrieves each library, returning their paths in order."
   (with-source-root (root)
-    (is (equal '("./static/alpha.js" "./static/beta-local.css")
-               (retrieve-flat-source '(:alpha :beta) *package* (test-sources) "./static/"
-                                     :fetch (lambda (address)
-                                              (octets (if (search "alpha" address) "alpha" "beta")))
-                                     :root root)))))
+    (assert-that (retrieve-flat-source '(:alpha :beta) *package* (test-sources) "./static/"
+                                       :fetch (lambda (address)
+                                                (octets (if (search "alpha" address) "alpha" "beta")))
+                                       :root root)
+                 (contains "./static/alpha.js" "./static/beta-local.css"))))
 
 (def-test source-entry-without-digest-is-refused ()
   "An entry that names no digest is an error: no library is used

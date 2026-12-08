@@ -49,15 +49,15 @@
 
 (def-test resolve-is-explicit ()
   "An explicit IS without the :- sentinel is used as given."
-  (is (equal '(:pathname) (resolve-is "foo" '(:pathname)))))
+  (assert-that (resolve-is "foo" '(:pathname)) (contains :pathname)))
 
 (def-test resolve-is-sentinel ()
   "The :- sentinel prepends the inferred type to the asserted specializers."
-  (is (equal '(:string :pathname) (resolve-is "foo" '(:- :pathname)))))
+  (assert-that (resolve-is "foo" '(:- :pathname)) (contains :string :pathname)))
 
 (def-test resolve-is-nil ()
   "A nil explicit IS falls back to pure inference."
-  (is (equal '(:integer) (resolve-is 42 nil))))
+  (assert-that (resolve-is 42 nil) (contains :integer)))
 
 ;;; =======================================================================
 ;;; Expression: fx → manifestation
@@ -68,33 +68,32 @@
 (def-test express-atom-string ()
   "A bare string fx form becomes an mfn-atom with inferred :string IS."
   (let ((m (express-new '(fx "hello" (:by :observing)))))
-    (is (typep m 'mfn-atom))
-    (is (equal "hello" (mfn-value m)))
-    (is (equal '(:string) (mfn-is m)))
-    (is (equal '(:observing) (mfn-by m)))))
+    (assert-that m (instance-of 'mfn-atom
+                                (has-accessors 'mfn-value "hello"
+                                               'mfn-is (contains :string)
+                                               'mfn-by (contains :observing))))))
 
 (def-test express-atom-integer ()
   "An integer fx form with :as :counter keeps its AS role."
   (let ((m (express-new '(fx 42 (:as :counter) (:by :observing)))))
-    (is (typep m 'mfn-atom))
-    (is (equal 42 (mfn-value m)))
-    (is (equal '(:integer) (mfn-is m)))
-    (is (member :counter (mfn-as m)))))
+    (assert-that m (instance-of 'mfn-atom
+                                (has-accessors 'mfn-value 42
+                                               'mfn-is (contains :integer)
+                                               'mfn-as (has-item :counter))))))
 
 (def-test express-sequence ()
   "An fx list with sub-fx forms becomes an mfn-sequence with mfn-atom members."
   (let ((m (express-new '(fx ((fx "a" (:by :observing))
                               (fx "b" (:by :observing)))
                              (:by :observing)))))
-    (is (typep m 'mfn-sequence))
-    (is (= 2 (length (mfn-members m))))
-    (is (every (lambda (c) (typep c 'mfn-atom)) (mfn-members m)))))
+    (assert-that m (instance-of 'mfn-sequence
+                                (has-accessors 'mfn-members (contains (instance-of 'mfn-atom)
+                                                                      (instance-of 'mfn-atom)))))))
 
 (def-test express-is-sentinel ()
   "The :- sentinel in fx metadata produces inferred + asserted IS."
   (let ((m (express-new '(fx "foo" (:is :- :pathname) (:by :observing)))))
-    (is (typep m 'mfn-atom))
-    (is (equal '(:string :pathname) (mfn-is m)))))
+    (assert-that m (instance-of 'mfn-atom (has-accessors 'mfn-is (contains :string :pathname))))))
 
 (def-test express-named-atom ()
   "A named fx form carries its name in the manifestation."
@@ -110,61 +109,57 @@
 (def-test construct-atom ()
   "A dx spec with a single non-list child builds an mfn-atom."
   (let ((m (construct '(:by :observing :name :title) "hello")))
-    (is (typep m 'mfn-atom))
-    (is (equal "hello" (mfn-value m)))
-    (is (eq :title (mfn-name m)))
-    (is (equal '(:observing) (mfn-by m)))))
+    (assert-that m (instance-of 'mfn-atom
+                                (has-accessors 'mfn-value "hello"
+                                               'mfn-name :title
+                                               'mfn-by (contains :observing))))))
 
 (def-test construct-nil-child ()
   "A dx spec with nil children builds an mfn-atom."
   (let ((m (construct '(:by :observing) nil)))
-    (is (typep m 'mfn-atom))
-    (is (null (mfn-value m)))))
+    (assert-that m (instance-of 'mfn-atom (has-accessors 'mfn-value nil)))))
 
 (def-test construct-sequence ()
   "A dx spec with a list of children builds an mfn-sequence."
   (let ((m (construct '(:as :workspace :by :observing) (list "a" "b"))))
-    (is (typep m 'mfn-sequence))
-    (is (= 2 (length (mfn-members m))))
-    (is (member :workspace (mfn-as m)))))
+    (assert-that m (instance-of 'mfn-sequence
+                                (has-accessors 'mfn-members (has-length 2)
+                                               'mfn-as (has-item :workspace))))))
 
 (def-test construct-layout ()
   "A (:layout ...) sub-form in :as is extracted into the layout slot."
   (let ((m (construct '(:as :workspace (:layout :horizontal :even) :by :observing)
                       (list "a" "b"))))
-    (is (equal '(:horizontal :even) (mfn-layout m)))))
+    (assert-that (mfn-layout m) (contains :horizontal :even))))
 
 (def-test construct-valence ()
   "A (:valence ...) sub-form in :by is extracted into the valence slot."
   (let ((m (construct '(:by :observing (:valence (-2 4)))
                       (list "h1" "h2" "b1" "b2" "b3" "b4"))))
-    (is (equal '(-2 4) (mfn-valence m)))))
+    (assert-that (mfn-valence m) (contains -2 4))))
 
 (def-test construct-is-sentinel ()
   "The :- sentinel in a dx spec yields the IS inferred from the value,
    followed by the specializers asserted after it."
   (let ((m (construct '(:is :- :pathname :by :observing) "/tmp/foo")))
-    (is (typep m 'mfn-atom))
-    (is (equal '(:string :pathname) (mfn-is m)))))
+    (assert-that m (instance-of 'mfn-atom (has-accessors 'mfn-is (contains :string :pathname))))))
 
 (def-test construct-is-inferred-when-absent ()
   "When no :is is given, IS is inferred from the value."
   (let ((m (construct '(:by :observing) 42)))
-    (is (equal '(:integer) (mfn-is m)))))
+    (assert-that (mfn-is m) (contains :integer))))
 
 (def-test construct-default-by ()
   "When no :by is given, the default is (:observing)."
   (let ((m (construct '(:name :x) "test")))
-    (is (equal '(:observing) (mfn-by m)))))
+    (assert-that (mfn-by m) (contains :observing))))
 
 (def-test construct-mixed-children ()
   "Manifestation and non-manifestation children mix in a sequence."
   (let* ((child (make-instance 'mfn-atom :value "pre-built" :by '(:observing)))
          (m (construct '(:by :observing) (list child "plain"))))
-    (is (typep m 'mfn-sequence))
-    (is (= 2 (length (mfn-members m))))
-    (is (eq child (first (mfn-members m))))
-    (is (typep (second (mfn-members m)) 'mfn-atom))))
+    (assert-that m (instance-of 'mfn-sequence
+                                (has-accessors 'mfn-members (contains child (instance-of 'mfn-atom)))))))
 
 ;;; =======================================================================
 ;;; Controls and Tier-1 defaults
@@ -176,18 +171,17 @@
   "make-control builds an mfn-atom with :activating modality and :controls AS,
    carrying its action, label and the navigation key of its target."
   (let ((c (make-control :edit "Edit" :target :title)))
-    (is (typep c 'mfn-atom))
-    (is (equal '(:activating) (mfn-by c)))
-    (is (member :controls (mfn-as c)))
-    (is (equal :edit (getf (mfn-value c) :action)))
-    (is (equal "Edit" (getf (mfn-value c) :label)))
-    (is (equal :title (getf (mfn-value c) :target)))))
+    (assert-that c (instance-of 'mfn-atom
+                                (has-accessors 'mfn-by (contains :activating)
+                                               'mfn-as (has-item :controls)
+                                               'mfn-value (has-plist-entries :action :edit
+                                                                             :label "Edit"
+                                                                             :target :title))))))
 
 (def-test make-control-args ()
   "make-control carries its arguments, as a plist, in its value."
   (let ((c (make-control :edit "Edit" :args '(:index 3))))
-    (is (equal '(:index 3) (getf (mfn-value c) :args)))
-    (is (null (getf (mfn-value c) :target)))))
+    (assert-that (mfn-value c) (has-plist-entries :args '(:index 3) :target nil))))
 
 (def-test make-control-no-args ()
   "A control made without arguments carries none."
@@ -202,9 +196,10 @@
                              :by '(:reducing)
                              :members (list m1 m2))))
     (apply-modality-defaults (make-web-medium) seq)
-    (is (= 1 (length (mfn-controls m1))))
-    (is (= 1 (length (mfn-controls m2))))
-    (is (eq :remove (getf (mfn-value (first (mfn-controls m1))) :action)))))
+    (assert-that (list m1 m2)
+                 (every-item (has-accessors 'mfn-controls
+                                            (contains (has-accessors 'mfn-value
+                                                                     (has-plist-entries :action :remove))))))))
 
 (def-test reducing-targets-navigation-keys ()
   "A :reducing remove control targets its member by navigation key — the
@@ -260,9 +255,9 @@
          (tree (generate (make-web-medium) m)))
     (is (eq :button (tree-tag tree)))
     (is (search "mfn-control" (tree-class tree)))
-    (is (equal "save" (tree-attr tree :data-action)))
-    (is (null (tree-attr tree :data-args)))
-    (is (null (tree-attr tree :data-target)))))
+    (assert-that (tree-attrs tree)
+                 (has-plist-entries :data-action "save")
+                 (hasnt-plist-keys :data-args :data-target))))
 
 (def-test render-control-args-as-json ()
   "A control's arguments render as a JSON object in data-args, with
@@ -270,9 +265,7 @@
   (let* ((tree (generate (make-web-medium)
                          (make-control :edit "Edit" :args '(:index 3 :article-kind "post"))))
          (args (com.inuoe.jzon:parse (tree-attr tree :data-args))))
-    (is (hash-table-p args))
-    (is (eql 3 (gethash "index" args)))
-    (is (equal "post" (gethash "articleKind" args)))))
+    (assert-that args (has-hash-entries "index" 3 "articleKind" "post"))))
 
 (def-test render-control-target-key ()
   "A control's target renders as a navigation key: a name camel-cased as
@@ -324,7 +317,7 @@
          (tree (generate (make-web-medium) seq)))
     (is (eq :div (tree-tag tree)))
     (is (search "mfn-sequence" (tree-class tree)))
-    (is (equal '("mfn-item" "mfn-item") (mapcar #'tree-class (tree-children tree))))))
+    (assert-that (mapcar #'tree-class (tree-children tree)) (contains "mfn-item" "mfn-item"))))
 
 (def-test render-provision-text-server ()
   "A :provision-text atom with a (system branch) value renders the registered
@@ -337,9 +330,11 @@
          (tree (generate (make-web-medium) m)))
     (is (eq :div (tree-tag tree)))
     (is (search "provision-text" (tree-class tree)))
-    (is (equal "seedEditor" (tree-attr tree :x-data)))
-    (is (search "\"branch\":\"cms\"" (tree-attr tree :data-seed-params)))
-    (is (null (tree-attr tree :x-init)))))
+    (assert-that (tree-attrs tree)
+                 (has-plist-entries :x-data "seedEditor")
+                 (hasnt-plist-keys :x-init))
+    (assert-that (com.inuoe.jzon:parse (tree-attr tree :data-seed-params))
+                 (has-hash-entries "branch" "cms"))))
 
 (def-test render-provision-text-direct ()
   "A :provision-text atom with a string value renders a div with data-content."
@@ -397,9 +392,7 @@
 (def-test bridge-dx-new-grammar ()
   "The dx macro with keyword specs produces a manifestation via the bridge."
   (let ((m (seed.modulate::dx (:by :observing :name :test) "hello")))
-    (is (typep m 'mfn-atom))
-    (is (equal "hello" (mfn-value m)))
-    (is (eq :test (mfn-name m)))))
+    (assert-that m (instance-of 'mfn-atom (has-accessors 'mfn-value "hello" 'mfn-name :test)))))
 
 (def-test bridge-join-root-renders-context ()
   "An old-grammar component with a :join — the root of a dual-bank pane —
@@ -410,9 +403,9 @@
                (seed.modulate::dx (seed.modulate::uic-series :join (list :demo.access :cms)
                                                              :type (:column))
                    (list "a" "b")))))
-    (is (equal "demo.access" (tree-attr tree :data-seed-system)))
-    (is (equal "cms" (tree-attr tree :data-seed-branch)))
-    (is (equal "cms" (tree-attr tree :data-seed-region)))))
+    (assert-that (tree-attrs tree) (has-plist-entries :data-seed-system "demo.access"
+                                                      :data-seed-branch "cms"
+                                                      :data-seed-region "cms"))))
 
 (def-test bridge-join-root-not-repeated-inside ()
   "A manifestation of the same branch rendered inside a :join root does not
@@ -448,22 +441,22 @@
    branch's context."
   (let ((c (let ((seed.generate:*branch-context* '(:system :demo.access :branch :cms)))
              (make-control :new "new"))))
-    (is (equal '(:system :demo.access :branch :cms) (mfn-context c)))))
+    (assert-that (mfn-context c) (has-plist-entries :system :demo.access :branch :cms) (has-length 4))))
 
 (def-test context-captured-by-dx ()
   "A manifestation built by a new-grammar dx form records the branch context,
    as do its members."
   (let ((m (let ((seed.generate:*branch-context* '(:system :demo.access :branch :cms)))
              (seed.modulate::dx (:as :controls) (list "a" (make-control :new "new"))))))
-    (is (equal '(:system :demo.access :branch :cms) (mfn-context m)))
-    (is (every (lambda (member) (equal (mfn-context m) (mfn-context member)))
-               (mfn-members m)))))
+    (assert-that m (has-accessors 'mfn-context (has-all (has-plist-entries :system :demo.access :branch :cms)
+                                                        (has-length 4))
+                                  'mfn-members (every-item (has-accessors 'mfn-context (mfn-context m)))))))
 
 (def-test context-captured-by-express ()
   "A manifestation expressed from a stored fx form records the branch context."
   (let ((m (let ((seed.generate:*branch-context* '(:system :demo.access :branch :catalog)))
              (express-new '(fx "x" (:by :observing))))))
-    (is (equal '(:system :demo.access :branch :catalog) (mfn-context m)))))
+    (assert-that (mfn-context m) (has-plist-entries :system :demo.access :branch :catalog) (has-length 4))))
 
 (def-test context-absent-outside-a-branch ()
   "A manifestation built outside any branch's function has no context."
@@ -475,10 +468,10 @@
   (let* ((c (let ((seed.generate:*branch-context* '(:system :demo.access :branch :cms)))
               (make-control :back "Back")))
          (tree (generate (make-web-medium) c)))
-    (is (equal "demo.access" (tree-attr tree :data-seed-system)))
-    (is (equal "cms" (tree-attr tree :data-seed-branch)))
-    (is (equal "cms" (tree-attr tree :data-seed-region)))
-    (is (equal "back" (tree-attr tree :data-action)))))
+    (assert-that (tree-attrs tree) (has-plist-entries :data-seed-system "demo.access"
+                                                      :data-seed-branch "cms"
+                                                      :data-seed-region "cms"
+                                                      :data-action "back"))))
 
 (def-test context-kept-under-another-binding ()
   "A manifestation rendered while another branch's function runs keeps the
@@ -519,13 +512,12 @@
          (tree (let ((seed.generate:*branch-context* '(:system :demo.access :branch :view)))
                  (generate (make-web-medium) seq)))
          (button (find-tree tree (lambda (node) (eq :button (tree-tag node))))))
-    (is (equal '(:system :demo.access :branch :cms)
-               (mfn-context (first (mfn-controls (first (mfn-members seq)))))))
+    (assert-that (mfn-context (first (mfn-controls (first (mfn-members seq)))))
+                 (has-plist-entries :system :demo.access :branch :cms) (has-length 4))
     (is (not (null button)))
     (is (null (tree-attr button :data-seed-branch)))))
 
 (def-test context-absent-renders-no-attributes ()
   "A manifestation with no recorded context renders no context attributes."
   (let ((tree (generate (make-web-medium) (make-control :new "new"))))
-    (is (null (tree-attr tree :data-seed-branch)))
-    (is (null (tree-attr tree :data-seed-region)))))
+    (assert-that (tree-attrs tree) (hasnt-plist-keys :data-seed-branch :data-seed-region))))

@@ -9,7 +9,7 @@
   :author "Andrew Sengul"
   :license "GPL-3.0"
   :serial t
-  :depends-on ("seed.keys" "fiveam" "com.inuoe.jzon")
+  :depends-on ("seed.keys" "fiveam" "hamcrest/fiveam" "com.inuoe.jzon")
   :components ((:file "package-keys")
                (:file "helpers-keys")
                (:file "test-keys"))

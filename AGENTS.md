@@ -35,3 +35,41 @@ provisional `<NAMESPACE>-DRAFT-<slug>` identifiers until a steward assigns
 numbers; code references in Log/Plan are commit-pinned (`path:symbol@revision`),
 never bare line numbers; documents authored with LLM help carry `provenance:`;
 an assistant never sets `approved-by` or an authoritative status.
+
+## Testing — Square (Common Lisp)
+
+Automated tests in this project follow **Square** (Software QUality Assurance
+Regimen & Ethos). Use the `square-*` skills rather than improvising a suite:
+
+- `square-author` — scaffold the test system and write conforming `def-test`s.
+- `square-review` — judgment-level conformance review before accepting tests.
+- `square-run` — run the suite via the ASDF `test-op` seam and triage failures.
+
+The skills carry the standard and its reference bundle. Load @Spec.Square.md on
+demand only if you need the source text — do not preload it.
+
+Project-specific facts the skills cannot infer:
+
+- Compass namespace: SEED
+- Test directory: test/, shared by six test systems, each with its own package
+  and helpers file (a known deviation, SEED-O76)
+- Test-system form: a sibling system named for the system it tests, with
+  `.test`: seed.generate.test, seed.modulate2.test, seed.keys.test,
+  seed.bridge.classic.test, seed.client.test (for pla.browser.maple) and
+  seed.cms.test (for portal.demo1, which loads the CMS branch)
+- Run command: `sbcl --non-interactive --eval '(asdf:test-system :seed.keys)'`,
+  likewise for seed.generate, seed.modulate2, seed.bridge.classic,
+  pla.browser.maple and portal.demo1; seed.client.test also runs the client's
+  jsdom tests in Node (`npm install` in test/client first), which
+  `(seed.client.test:run-all-tests :skip-slow t)` leaves out
+- cl-hamcrest: the phantomics fork at 03b47a9 or later, found by ASDF at
+  ~/quicklisp/local-projects/cl-hamcrest      <!-- the Quicklisp release lacks
+  hamcrest/fiveam, has-accessors, instance-of, and the membership matchers -->
+- Square version: 0.2.0
+
+Essentials (full rules in Spec.Square.md): FiveAM + cl-hamcrest only — no homegrown
+assertion macros or alternative frameworks; every test isolated via a
+`with-clean-*` fixture; no bare `sleep` in async tests (poll with a timeout);
+every `def-test` opens with a docstring stating the invariant it proves;
+inclusion is `has-item`/`has-items` and "every member" is `every-item`, never a
+vacuous `(is (every …))`.

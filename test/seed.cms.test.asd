@@ -9,7 +9,7 @@
   :author "Andrew Sengul"
   :license "GPL-3.0"
   :serial t
-  :depends-on ("portal.demo1" "fiveam" "com.inuoe.jzon")
+  :depends-on ("portal.demo1" "fiveam" "hamcrest/fiveam" "com.inuoe.jzon")
   :components ((:file "package-cms")
                (:file "helpers-cms")
                (:file "test-cms"))

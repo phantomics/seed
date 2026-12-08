@@ -13,7 +13,7 @@
   :author "Andrew Sengul"
   :license "GPL-3.0"
   :serial t
-  :depends-on ("seed.modulate2" "pla.browser.maple" "fiveam" "com.inuoe.jzon" "parenscript"
+  :depends-on ("seed.modulate2" "pla.browser.maple" "fiveam" "hamcrest/fiveam" "com.inuoe.jzon" "parenscript"
                "ironclad" "cl-ppcre")
   :components ((:file "package-client")
                (:file "helpers-client")

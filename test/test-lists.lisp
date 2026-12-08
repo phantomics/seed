@@ -17,8 +17,7 @@
    and :record are."
   (let* ((text "Categories")
          (m (dx (:by :entering :name :keywords :label text) "")))
-    (is (equal "Categories" (mfn-label m)))
-    (is (eq :keywords (mfn-name m)))))
+    (assert-that m (has-accessors 'mfn-label "Categories" 'mfn-name :keywords))))
 
 (def-test express-label ()
   "A stored fx form may carry :label, as a dx form may."
@@ -105,14 +104,14 @@
   "A named sequence that is :extending or :reducing is a list field: it
    belongs to the collections around it, and its items are not fields."
   (let ((fields (view-fields (tag-form))))
-    (is (equal '(:meta :article) (getf (field-named fields :tags) :collections)))
-    (is (equal '(:title :tags) (mapcar (lambda (f) (getf f :name)) fields)))))
+    (assert-that (field-named fields :tags) (has-plist-entries :collections (contains :meta :article)))
+    (assert-that fields (contains (has-plist-entries :name :title)
+                                  (has-plist-entries :name :tags)))))
 
 (def-test empty-list-field-is-a-sequence ()
   "A list field with no items is still a sequence, and still a field."
   (let ((m (construct '(:by :extending :reducing :name :tags) nil)))
-    (is (typep m 'mfn-sequence))
-    (is (null (mfn-members m)))
+    (assert-that m (instance-of 'mfn-sequence (has-accessors 'mfn-members nil)))
     (is (field-named (view-fields (tag-form :tags nil)) :tags))))
 
 (def-test unnamed-reducing-sequence-is-not-a-field ()
@@ -130,11 +129,12 @@
   (let* ((tree (generate (make-web-medium) (tag-form)))
          (field (list-element tree))
          (entry (find-tree field (lambda (n) (tree-attr n :data-seed-list-entry)))))
-    (is (equal "meta article" (tree-attr field :data-seed-in)))
-    (is (tree-attr field :data-seed-list))
-    (is (equal '("news" "lisp") (rendered-items tree)))
-    (is (equal '("0" "1") (mapcar (lambda (n) (tree-attr n :data-seed-list-index))
-                                  (list-ops tree "reduce"))))
+    (assert-that (tree-attrs field) (has-plist-entries :data-seed-in "meta article"
+                                                       :data-seed-list "true"))
+    (assert-that (rendered-items tree) (contains "news" "lisp"))
+    (assert-that (mapcar (lambda (n) (tree-attr n :data-seed-list-index))
+                         (list-ops tree "reduce"))
+                 (contains "0" "1"))
     (is (= 1 (length (list-ops tree "extend"))))
     (is (eq :input (tree-tag entry)))
     (is (null (tree-attr entry :data-seed-field)))
@@ -169,7 +169,7 @@
                                                 ("item" . "rust"))))
         (is (equal '(:ok t) output))
         (is-true final))
-      (is (equal '("news" "lisp" "rust") (field-draft :tags 3))))))
+      (assert-that (field-draft :tags 3) (contains "news" "lisp" "rust")))))
 
 (def-test list-edits-build-on-the-draft ()
   "Each edit applies to the field's draft, when it has one; a list emptied
@@ -178,7 +178,7 @@
     (let ((session (make-session)))
       (adapt-tags session (envelope :list '(("field" . "tags") ("op" . "extend") ("item" . "rust"))))
       (adapt-tags session (envelope :list '(("field" . "tags") ("op" . "reduce") ("index" . 0))))
-      (is (equal '("lisp" "rust") (field-draft :tags 3)))
+      (assert-that (field-draft :tags 3) (contains "lisp" "rust"))
       (adapt-tags session (envelope :list '(("field" . "tags") ("op" . "reduce") ("index" . 0))))
       (adapt-tags session (envelope :list '(("field" . "tags") ("op" . "reduce") ("index" . 0))))
       (multiple-value-bind (value found) (field-draft :tags 3)
@@ -191,8 +191,8 @@
   (in-cms ()
     (adapt-tags (make-session) (envelope :list '(("field" . "tags") ("op" . "extend")
                                                  ("item" . "rust"))))
-    (is (equal '("news" "lisp" "rust") (rendered-items (generate (make-web-medium) (tag-form)))))
-    (is (equal '("news" "lisp") (rendered-items (generate (make-web-medium) (tag-form :record 5)))))))
+    (assert-that (rendered-items (generate (make-web-medium) (tag-form))) (contains "news" "lisp" "rust"))
+    (assert-that (rendered-items (generate (make-web-medium) (tag-form :record 5))) (contains "news" "lisp"))))
 
 (def-test list-extend-blank-or-duplicate-ignored ()
   "Adding a blank item, or one already in the list, changes nothing; an item
@@ -203,7 +203,7 @@
       (adapt-tags session (envelope :list '(("field" . "tags") ("op" . "extend") ("item" . "news"))))
       (is (null (nth-value 1 (field-draft :tags 3))))
       (adapt-tags session (envelope :list '(("field" . "tags") ("op" . "extend") ("item" . " rust "))))
-      (is (equal '("news" "lisp" "rust") (field-draft :tags 3))))))
+      (assert-that (field-draft :tags 3) (contains "news" "lisp" "rust")))))
 
 (def-test list-edit-with-drafts ()
   "Drafts sent with a list edit are stored with it."
@@ -212,7 +212,7 @@
       (adapt-tags session (envelope :drafts '(("title" . "Unsaved"))
                                     :list '(("field" . "tags") ("op" . "extend") ("item" . "rust"))))
       (is (equal "Unsaved" (field-draft :title 3)))
-      (is (equal '("news" "lisp" "rust") (field-draft :tags 3))))))
+      (assert-that (field-draft :tags 3) (contains "news" "lisp" "rust")))))
 
 (def-test list-edits-rejected ()
   "A list edit is rejected, and nothing is stored, when its index is out of
@@ -243,8 +243,8 @@
     (let* ((session (make-session))
            (output (adapt-tags session (envelope :action "update-meta" :collection "meta"
                                                  :fields `(("tags" . #("news" "rust")))))))
-      (is (equal '("news" "rust") (getf (getf output :fields) :tags)))
-      (is (equal '("news" "rust") (field-draft :tags 3))))))
+      (assert-that (getf (getf output :fields) :tags) (contains "news" "rust"))
+      (assert-that (field-draft :tags 3) (contains "news" "rust")))))
 
 (def-test list-draft-sent-as-a-list ()
   "A list field's draft sent as an array is kept as a list, and dropped when
@@ -252,7 +252,7 @@
   (in-cms ()
     (let ((session (make-session)))
       (adapt-tags session (envelope :drafts `(("tags" . #("rust")))))
-      (is (equal '("rust") (field-draft :tags 3)))
+      (assert-that (field-draft :tags 3) (contains "rust"))
       (adapt-tags session (envelope :drafts `(("tags" . #("news" "lisp")))))
       (is (null (nth-value 1 (field-draft :tags 3)))))))
 
@@ -273,6 +273,6 @@
   (let ((form (dx (:by :collecting :name :meta)
                   (dx (:by :extending :required :name :tags) nil)
                   (make-control :update-meta "Update" :submitting t))))
-    (is (equal '(:tags) (mapcar (lambda (e) (getf e :field))
-                                (validate-submission form :meta '(:tags nil)))))
+    (assert-that (validate-submission form :meta '(:tags nil))
+                 (contains (has-plist-entries :field :tags)))
     (is (null (validate-submission form :meta '(:tags ("news")))))))

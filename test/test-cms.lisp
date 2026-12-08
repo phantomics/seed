@@ -52,11 +52,9 @@
     (write-test-article "Third")            ; index 1
     (delete-test-article 2)
     (let ((rows (list-rows (view-tree (seed.branch.demo.access::cms-list-view)))))
-      (is (= 2 (length rows)))
+      (assert-that (mapcar #'row-edit-index rows) (contains 1 3))
       (is (search "Third" (tree-text (first rows))))
-      (is (eql 1 (row-edit-index (first rows))))
-      (is (search "First" (tree-text (second rows))))
-      (is (eql 3 (row-edit-index (second rows)))))))
+      (is (search "First" (tree-text (second rows)))))))
 
 ;;; =======================================================================
 ;;; Actions and the edit index
@@ -71,7 +69,8 @@
     ;; A name nothing else in the image interns; checked first, so that the
     ;; last check shows the branch did not intern it.
     (is (null (find-symbol "SEED-TEST-UNDECLARED-ACTION" :keyword)))
-    (is (getf (call-cms (make-session) (envelope :action "seed-test-undeclared-action")) :error))
+    (assert-that (call-cms (make-session) (envelope :action "seed-test-undeclared-action"))
+                 (has-plist-entries :error (has-type 'string)))
     (is (null (find-symbol "SEED-TEST-UNDECLARED-ACTION" :keyword)))))
 
 (def-test new-opens-the-create-view ()
@@ -111,7 +110,8 @@
   (with-clean-blog
     (write-test-article "Only")
     (let ((session (make-session)))
-      (is (getf (call-cms session (envelope :action "edit" :args '(("index" . 9)))) :error))
+      (assert-that (call-cms session (envelope :action "edit" :args '(("index" . 9))))
+                   (has-plist-entries :error (has-type 'string)))
       (is (null (session-value session :cms-mode))))))
 
 (def-test back-returns-to-the-list-and-discards-drafts ()
@@ -140,10 +140,9 @@
       (call-cms session (envelope :drafts '(("body" . "Draft body"))))
       (call-cms session (envelope :action "create" :collection "article"
                                   :fields '(("title" . "Written") ("body" . "Its body"))))
-      (let ((articles (classic.models.common:get-articles demo.access:*blog*)))
-        (is (= 1 (length articles)))
-        (is (equal "Written" (classic.schema.alpha:headline (first articles))))
-        (is (equal "Its body" (classic.schema.alpha:body (first articles)))))
+      (assert-that (classic.models.common:get-articles demo.access:*blog*)
+                   (contains (has-accessors 'classic.schema.alpha:headline "Written"
+                                            'classic.schema.alpha:body "Its body")))
       (is (null (session-value session :cms-mode)))
       (is (null (session-drafts session))))))
 
@@ -158,9 +157,7 @@
                                   :fields '(("title" . "") ("body" . "Kept body"))))
       (is (null (classic.models.common:get-articles demo.access:*blog*)))
       (is (eq :create (session-value session :cms-mode)))
-      (is (equal '(:title)
-                 (mapcar (lambda (e) (getf e :field))
-                         (getf (getf (session-value session :seed-reported) :cms) :errors))))
+      (assert-that (session-errors session) (contains (has-plist-entries :field :title)))
       (is (equal "Kept body" (load-body session))))))
 
 (def-test create-condition-reported-on-the-form ()
@@ -172,10 +169,8 @@
       (call-cms session (envelope :action "new"))
       (call-cms session (envelope :action "create" :collection "article"
                                   :fields '(("title" . "Refused") ("body" . ""))))
-      (let ((errors (getf (getf (session-value session :seed-reported) :cms) :errors)))
-        (is (= 1 (length errors)))
-        (is (null (getf (first errors) :field)))
-        (is (stringp (getf (first errors) :message))))
+      (assert-that (session-errors session)
+                   (contains (has-plist-entries :field nil :message (has-type 'string))))
       (is (null (classic.models.common:get-articles demo.access:*blog*))))))
 
 ;;; =======================================================================
@@ -208,7 +203,7 @@
         (is (search "Editing: Older" (tree-text tree)))
         (is (equal "Older" (tree-attr title :value)))
         (is (equal "article" (tree-attr save :data-seed-submits)))
-        (is (eql 2 (gethash "index" (com.inuoe.jzon:parse (tree-attr save :data-args)))))
+        (assert-that (com.inuoe.jzon:parse (tree-attr save :data-args)) (has-hash-entries "index" 2))
         (is (null (find-trees tree (lambda (n) (or (tree-attr n :|x-on:click|) (tree-attr n :x-init))))))))))
 
 (def-test edit-view-of-a-missing-article ()
@@ -245,8 +240,8 @@
       (open-edit session 2)
       (call-cms session (envelope :drafts '(("body" . "Unsaved body"))))
       (save session 2 "Revised" "Revised body")
-      (is (equal "Revised" (classic.schema.alpha:headline (test-article 2))))
-      (is (equal "Revised body" (classic.schema.alpha:body (test-article 2))))
+      (assert-that (test-article 2) (has-accessors 'classic.schema.alpha:headline "Revised"
+                                                   'classic.schema.alpha:body "Revised body"))
       (is (equal "Newer" (classic.schema.alpha:headline (test-article 1))))
       (is (eq :edit (session-value session :cms-mode)))
       (is (null (session-drafts session))))))
@@ -273,9 +268,9 @@
     (let ((session (make-session)))
       (open-edit session 1)
       (save session 1 "" "Changed body")
-      (is (equal "Kept" (classic.schema.alpha:headline (test-article 1))))
-      (is (equal "Kept body" (classic.schema.alpha:body (test-article 1))))
-      (is (equal '(:title) (mapcar (lambda (e) (getf e :field)) (session-errors session))))
+      (assert-that (test-article 1) (has-accessors 'classic.schema.alpha:headline "Kept"
+                                                   'classic.schema.alpha:body "Kept body"))
+      (assert-that (session-errors session) (contains (has-plist-entries :field :title)))
       (is (equal "Changed body" (load-body session))))))
 
 (def-test save-of-a-missing-article-rejected ()
@@ -284,7 +279,7 @@
     (write-test-article "Only")
     (let ((session (make-session)))
       (open-edit session 1)
-      (is (getf (save session 9 "Title" "Body") :error)))))
+      (assert-that (save session 9 "Title" "Body") (has-plist-entries :error (has-type 'string))))))
 
 (def-test save-condition-reported-on-the-form ()
   "A condition Classic signals while saving is reported as an error of the
@@ -296,8 +291,8 @@
       (let ((demo.access:*default-account* nil))
         (save session 1 "Refused" "Refused body"))
       (is (equal "Kept" (classic.schema.alpha:headline (test-article 1))))
-      (is (= 1 (length (session-errors session))))
-      (is (null (getf (first (session-errors session)) :field))))))
+      (assert-that (session-errors session)
+                   (contains (has-plist-entries :field nil :message (has-type 'string)))))))
 
 (def-test text-protocol-only-loads ()
   "The text protocol only loads: a request to save through it is answered
@@ -306,7 +301,8 @@
     (write-test-article "Kept" "Kept body")
     (let ((session (make-session)))
       (open-edit session 1)
-      (is (getf (call-cms session "{\"text\":[\"Replaced\"]}") :error))
+      (assert-that (call-cms session "{\"text\":[\"Replaced\"]}")
+                   (has-plist-entries :error (has-type 'string)))
       (is (equal "Kept body" (classic.schema.alpha:body (test-article 1)))))))
 
 ;;; =======================================================================
@@ -356,7 +352,7 @@
              (update (first (find-trees tree (lambda (n) (equal "update-meta" (tree-attr n :data-action)))))))
         (is (not (null meta)))
         (is (equal "meta article" (tree-attr categories :data-seed-in)))
-        (is (equal '("news" "lisp") (rendered-categories tree)))
+        (assert-that (rendered-categories tree) (contains "news" "lisp"))
         (is (search "Categories" (tree-text categories)))
         (is (search "draft" (tree-text meta)))
         ;; The article's own date, not the clock's, which may have passed
@@ -369,7 +365,7 @@
         (is (null (field-element tree "currentState")))
         (is (null (field-element tree "author")))
         (is (equal "meta" (tree-attr update :data-seed-submits)))
-        (is (eql 1 (gethash "index" (com.inuoe.jzon:parse (tree-attr update :data-args)))))))))
+        (assert-that (com.inuoe.jzon:parse (tree-attr update :data-args)) (has-hash-entries "index" 1))))))
 
 (def-test create-view-has-the-writable-panel ()
   "The create view's panel holds only the categories, empty, and no Update
@@ -393,7 +389,7 @@
       (edit-categories session "reduce" 0)
       (is (search "data-seed-item=\"lisp\"" (rendered-view session)))
       (is (null (search "data-seed-item=\"news\"" (rendered-view session))))
-      (is (equal '("news") (test-categories 1))))))
+      (assert-that (test-categories 1) (contains "news")))))
 
 (def-test update-meta-saves-the-categories-alone ()
   "Update saves the panel's categories to the article and clears the
@@ -405,9 +401,11 @@
       (call-cms session (envelope :drafts '(("title" . "Unsaved title"))))
       (edit-categories session "extend" "lisp")
       (update-meta session 1 '("news" "lisp"))
-      (is (equal '("news" "lisp") (test-categories 1)))
-      (is (equal "Tagged" (classic.schema.alpha:headline (test-article 1))))
-      (is (equal '(:title) (mapcar (lambda (d) (getf d :field)) (session-drafts session))))
+      (assert-that (test-article 1)
+                   (has-accessors 'classic.schema.alpha:keywords (contains "news" "lisp")
+                                  'classic.schema.alpha:headline "Tagged"))
+      (assert-that (session-drafts session)
+                   (contains (has-plist-entries :field :title :value "Unsaved title")))
       (is (null (session-errors session))))))
 
 (def-test update-meta-removes-a-category ()
@@ -417,7 +415,7 @@
     (let ((session (make-session)))
       (open-edit session 1)
       (update-meta session 1 '("lisp"))
-      (is (equal '("lisp") (test-categories 1))))))
+      (assert-that (test-categories 1) (contains "lisp")))))
 
 (def-test update-refuses-removing-the-last-category ()
   "Removing an article's last category, which Classic's edit-article cannot
@@ -428,8 +426,9 @@
     (let ((session (make-session)))
       (open-edit session 1)
       (update-meta session 1 '())
-      (is (equal '("news") (test-categories 1)))
-      (is (equal '(:keywords) (mapcar (lambda (e) (getf e :field)) (session-errors session)))))))
+      (assert-that (test-categories 1) (contains "news"))
+      (assert-that (session-errors session)
+                   (contains (has-plist-entries :field :keywords :collection :meta))))))
 
 (def-test save-refuses-removing-the-last-category ()
   "Saving an article with no categories, which Classic's edit-article
@@ -443,9 +442,11 @@
                                   :args '(("index" . 1))
                                   :fields `(("title" . "Retitled") ("body" . "Body")
                                             ("keywords" . #()))))
-      (is (equal '("news") (test-categories 1)))
-      (is (equal "Tagged" (classic.schema.alpha:headline (test-article 1))))
-      (is (equal '(:keywords) (mapcar (lambda (e) (getf e :field)) (session-errors session)))))))
+      (assert-that (test-article 1)
+                   (has-accessors 'classic.schema.alpha:keywords (contains "news")
+                                  'classic.schema.alpha:headline "Tagged"))
+      (assert-that (session-errors session)
+                   (contains (has-plist-entries :field :keywords :collection :article))))))
 
 (def-test empty-categories-of-an-article-without-any ()
   "An article without categories can be updated and saved with none."
@@ -472,8 +473,9 @@
                                   :args '(("index" . 1))
                                   :fields `(("title" . "Retitled") ("body" . "New body")
                                             ("keywords" . #("news" "lisp")))))
-      (is (equal '("news" "lisp") (test-categories 1)))
-      (is (equal "Retitled" (classic.schema.alpha:headline (test-article 1))))
+      (assert-that (test-article 1)
+                   (has-accessors 'classic.schema.alpha:keywords (contains "news" "lisp")
+                                  'classic.schema.alpha:headline "Retitled"))
       (is (null (session-drafts session))))))
 
 (def-test save-without-the-categories-keeps-them ()
@@ -485,7 +487,7 @@
       (open-edit session 1)
       (save session 1 "Retitled" "Body")
       (is (null (session-errors session)))
-      (is (equal '("news") (test-categories 1))))))
+      (assert-that (test-categories 1) (contains "news")))))
 
 (def-test create-writes-the-categories ()
   "Create writes the categories with the article."
@@ -495,7 +497,7 @@
       (call-cms session (envelope :action "create" :collection "article"
                                   :fields `(("title" . "Tagged") ("body" . "Body")
                                             ("keywords" . #("news")))))
-      (is (equal '("news") (test-categories 1))))))
+      (assert-that (test-categories 1) (contains "news")))))
 
 (def-test update-meta-of-a-missing-article-rejected ()
   "An update whose index names no article is answered with an error."
@@ -503,7 +505,7 @@
     (write-test-article "Only")
     (let ((session (make-session)))
       (open-edit session 1)
-      (is (getf (update-meta session 9 '("news")) :error)))))
+      (assert-that (update-meta session 9 '("news")) (has-plist-entries :error (has-type 'string))))))
 
 ;;; =======================================================================
 ;;; The navigation projection
@@ -541,7 +543,7 @@
     (let* ((tree (view-tree (seed.branch.demo.access::cms-list-view)))
            (stops (nav-children tree)))
       (is (equal "group" (tree-attr tree :data-nav)))
-      (is (equal '("1" "2") (mapcar (lambda (n) (tree-attr n :data-nav-key)) stops)))
+      (assert-that (mapcar (lambda (n) (tree-attr n :data-nav-key)) stops) (contains "1" "2"))
       (is (every (lambda (n) (equal "edit" (tree-attr n :data-action))) stops)))))
 
 (def-test views-have-distinct-keys ()

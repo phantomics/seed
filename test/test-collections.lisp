@@ -60,9 +60,9 @@
   "(:member …) in an AS spec is a structured sub-form naming collections,
    returned as the third value."
   (multiple-value-bind (roles layout member) (parse-as-spec '(:workspace (:member :article :meta)))
-    (is (equal '(:workspace) roles))
+    (assert-that roles (contains :workspace))
     (is (null layout))
-    (is (equal '(:article :meta) member))))
+    (assert-that member (contains :article :meta))))
 
 (def-test parse-by-submitting-bare ()
   "A bare :submitting submits the nearest enclosing collection."
@@ -77,8 +77,7 @@
       (parse-by-spec '((:submitting :article :action :save)))
     (declare (ignore valence adapting))
     (is (member :submitting modalities))
-    (is (eq :article (getf submits :collection)))
-    (is (eq :save (getf submits :action)))))
+    (assert-that submits (has-plist-entries :collection :article :action :save))))
 
 (def-test parse-by-submitting-action-only ()
   "(:submitting :action :login) names only the action, and submits the
@@ -88,8 +87,7 @@
     (declare (ignore valence adapting))
     (is (eq :entering (first modalities)))
     (is (member :submitting modalities))
-    (is (eq :nearest (getf submits :collection)))
-    (is (eq :login (getf submits :action)))))
+    (assert-that submits (has-plist-entries :collection :nearest :action :login))))
 
 (def-test dx-collection ()
   "A dx form with :collecting, a name and a record builds a collection that
@@ -97,10 +95,10 @@
   (let ((m (dx (:by :collecting :name :article :record 3)
                (dx (:by :entering :name :title) "")
                (dx (:by :entering :name :subtitle) ""))))
-    (is (typep m 'mfn-sequence))
-    (is (member :collecting (mfn-by m)))
-    (is (eq :article (mfn-name m)))
-    (is (eql 3 (mfn-record m)))))
+    (assert-that m (instance-of 'mfn-sequence
+                                (has-accessors 'mfn-by (has-item :collecting)
+                                               'mfn-name :article
+                                               'mfn-record 3)))))
 
 (def-test dx-evaluates-identity-values ()
   "The values given after :record and :name in a dx form are evaluated, even
@@ -110,40 +108,37 @@
     (let ((m (dx (:by :collecting :name (intern "ARTICLE" :keyword) :record (or index :new)
                   :as (:layout :horizontal))
                  (dx (:by :entering :name :title) ""))))
-      (is (eq :new (mfn-record m)))
-      (is (eq :article (mfn-name m)))
-      (is (equal '(:horizontal) (mfn-layout m))))))
+      (assert-that m (has-accessors 'mfn-record :new
+                                    'mfn-name :article
+                                    'mfn-layout (contains :horizontal))))))
 
 (def-test dx-member ()
   "A dx form with (:as (:member …)) carries the named memberships."
   (let ((m (dx (:as (:member :article) :by :entering :name :tag) "")))
-    (is (equal '(:article) (mfn-member m)))))
+    (assert-that (mfn-member m) (contains :article))))
 
 (def-test express-member-and-record ()
   "A stored fx form may carry :record and (:as (:member …)), as a dx form may."
   (let ((m (express-new '(fx ((fx "" (:name . :title) (:by :entering)))
                           (:name . :article) (:record . 7) (:by :collecting)
                           (:as (:member :page))))))
-    (is (eql 7 (mfn-record m)))
-    (is (equal '(:page) (mfn-member m)))))
+    (assert-that m (has-accessors 'mfn-record 7 'mfn-member (contains :page)))))
 
 (def-test make-control-submitting ()
   "make-control with :submitting t builds a control that submits its nearest
    collection, posting its own action; with a name, the named collection."
   (let ((nearest (make-control :save "Save" :submitting t))
         (named (make-control :save "Save" :submitting :article)))
-    (is (member :submitting (mfn-by nearest)))
-    (is (member :activating (mfn-by nearest)))
-    (is (eq :nearest (getf (mfn-submits nearest) :collection)))
-    (is (eq :save (getf (mfn-submits nearest) :action)))
+    (assert-that nearest (has-accessors 'mfn-by (has-items :submitting :activating)
+                                        'mfn-submits (has-plist-entries :collection :nearest
+                                                                        :action :save)))
     (is (eq :article (getf (mfn-submits named) :collection)))))
 
 (def-test construct-single-manifestation-child ()
   "A dx form whose only child is a manifestation builds a sequence of one,
    not an atom wrapping it."
   (let ((m (dx (:as :controls) (make-control :new "new"))))
-    (is (typep m 'mfn-sequence))
-    (is (= 1 (length (mfn-members m))))))
+    (assert-that m (instance-of 'mfn-sequence (has-accessors 'mfn-members (has-length 1))))))
 
 ;;; =======================================================================
 ;;; Membership
@@ -152,9 +147,9 @@
 (def-test membership-by-nesting ()
   "A field belongs to every collection that encloses it, innermost first."
   (let ((fields (view-fields (article-form))))
-    (is (equal '(:article) (getf (field-named fields :title) :collections)))
-    (is (equal '(:meta :article) (getf (field-named fields :status) :collections)))
-    (is (eq :meta (getf (field-named fields :status) :collection)))))
+    (assert-that (field-named fields :title) (has-plist-entries :collections (contains :article)))
+    (assert-that (field-named fields :status) (has-plist-entries :collections (contains :meta :article)
+                                                                 :collection :meta))))
 
 (def-test membership-by-member ()
   "(:as (:member …)) adds a membership to a field outside the collection."
@@ -162,8 +157,8 @@
                  (dx (:as :page)
                      (article-form)
                      (dx (:as (:member :article) :by :entering :name :tag) "")))))
-    (is (equal '(:article) (getf (field-named fields :tag) :collections)))
-    (is (eq :article (getf (field-named fields :tag) :collection)))))
+    (assert-that (field-named fields :tag) (has-plist-entries :collections (contains :article)
+                                                              :collection :article))))
 
 (def-test membership-adds-to-nesting ()
   "An explicit membership adds to those nesting gives; it does not replace
@@ -173,7 +168,7 @@
                      (dx (:by :collecting :name :search) "")
                      (dx (:by :collecting :name :article)
                          (dx (:as (:member :search) :by :entering :name :title) ""))))))
-    (is (equal '(:article :search) (getf (field-named fields :title) :collections)))))
+    (assert-that (field-named fields :title) (has-plist-entries :collections (contains :article :search)))))
 
 (def-test membership-by-inclusion ()
   "A collection that is a member of another brings its fields with it."
@@ -182,29 +177,30 @@
                      (article-form)
                      (dx (:as (:member :article) :by :collecting :name :extra)
                          (dx (:by :entering :name :tag) ""))))))
-    (is (equal '(:extra :article) (getf (field-named fields :tag) :collections)))))
+    (assert-that (field-named fields :tag) (has-plist-entries :collections (contains :extra :article)))))
 
 (def-test membership-loose-field ()
   "A field outside every collection is a collection of one, named by its
    field name."
   (let ((fields (view-fields (dx (:as :page) (dx (:by :entering :name :key) "")))))
-    (is (equal '(:key) (getf (field-named fields :key) :collections)))
-    (is (eq :key (getf (field-named fields :key) :collection)))))
+    (assert-that (field-named fields :key) (has-plist-entries :collections (contains :key)
+                                                              :collection :key))))
 
 (def-test membership-fields-are-not-descended ()
   "A field is not searched for further fields: the body editor, whose value
    (system branch) is expressed as a sequence, is one field."
   (let ((form (article-form)))
     (is (typep (node-named form :body) 'mfn-sequence))
-    (is (equal '(:title :body :status)
-               (mapcar (lambda (f) (getf f :name)) (view-fields form))))))
+    (assert-that (view-fields form) (contains (has-plist-entries :name :title)
+                                              (has-plist-entries :name :body)
+                                              (has-plist-entries :name :status)))))
 
 (def-test membership-nil-member ()
   "A collection with a nil member resolves and renders."
   (let ((form (dx (:by :collecting :name :c)
                   (dx (:by :entering :name :a) "")
                   nil)))
-    (is (equal '(:a) (mapcar (lambda (f) (getf f :name)) (view-fields form))))
+    (assert-that (view-fields form) (contains (has-plist-entries :name :a)))
     (finishes (generate (make-web-medium) form))))
 
 (def-test membership-duplicate-collection ()
@@ -290,9 +286,9 @@
    name, and its name as data-seed-collection — not as an HTML form."
   (let* ((tree (generate (make-web-medium) (article-form)))
          (forms (find-trees tree (lambda (n) (equal "form" (tree-attr n :role))))))
-    (is (equal "form" (tree-attr tree :role)))
-    (is (equal "article" (tree-attr tree :aria-label)))
-    (is (equal "article" (tree-attr tree :data-seed-collection)))
+    (assert-that (tree-attrs tree) (has-plist-entries :role "form"
+                                                      :aria-label "article"
+                                                      :data-seed-collection "article"))
     (is (= 2 (length forms)))
     (is (null (find-trees tree (tagged :form))))))
 
@@ -302,10 +298,10 @@
   (let* ((tree (generate (make-web-medium) (article-form)))
          (input (find-tree tree (tagged :input)))
          (select (find-tree tree (tagged :select))))
-    (is (equal "title" (tree-attr input :data-seed-field)))
-    (is (equal "article" (tree-attr input :data-seed-in)))
-    (is (equal "status" (tree-attr select :data-seed-field)))
-    (is (equal "meta article" (tree-attr select :data-seed-in)))))
+    (assert-that (tree-attrs input) (has-plist-entries :data-seed-field "title"
+                                                       :data-seed-in "article"))
+    (assert-that (tree-attrs select) (has-plist-entries :data-seed-field "status"
+                                                        :data-seed-in "meta article"))))
 
 (def-test render-editor-component ()
   "The :provision-text editor renders as the registered seedEditor component,
@@ -314,11 +310,10 @@
   (let* ((tree (generate (make-web-medium) (article-form)))
          (editor (find-tree tree (lambda (n) (equal "seedEditor" (tree-attr n :x-data)))))
          (params (com.inuoe.jzon:parse (tree-attr editor :data-seed-params))))
-    (is (equal "body" (tree-attr editor :data-seed-field)))
-    (is (equal "article" (tree-attr editor :data-seed-in)))
-    (is (equal "demo.access" (gethash "system" params)))
-    (is (equal "cms" (gethash "branch" params)))
-    (is (null (tree-attr editor :x-init)))))
+    (assert-that (tree-attrs editor)
+                 (has-plist-entries :data-seed-field "body" :data-seed-in "article")
+                 (hasnt-plist-keys :x-init))
+    (assert-that params (has-hash-entries "system" "demo.access" "branch" "cms"))))
 
 (def-test render-submitting-controls ()
   "A submitting control renders the collection it submits; a plain control
@@ -337,9 +332,9 @@
   (let* ((tree (generate (make-web-medium)
                          (dx (:as :page) (dx (:by :entering (:submitting :action :login) :name :key) ""))))
          (input (find-tree tree (tagged :input))))
-    (is (equal "key" (tree-attr input :data-seed-in)))
-    (is (equal "key" (tree-attr input :data-seed-submits)))
-    (is (equal "login" (tree-attr input :data-action)))))
+    (assert-that (tree-attrs input) (has-plist-entries :data-seed-in "key"
+                                                       :data-seed-submits "key"
+                                                       :data-action "login"))))
 
 (def-test render-ambiguous-view-signals ()
   "Rendering a view whose names are ambiguous signals rather than render an
@@ -445,12 +440,12 @@
                                    :fields '(("title" . "T") ("body" . "B")
                                              ("status" . "draft"))))
         (is-false final)
-        (is (equal "save" (getf output :action)))
-        (is (equal '(:index 3) (getf output :args)))
-        (is (eq :article (getf output :collection)))
-        (is (equal "T" (getf (getf output :fields) :title)))
-        (is (equal "B" (getf (getf output :fields) :body)))
-        (is (equal "draft" (getf (getf output :fields) :status)))))))
+        (assert-that output (has-plist-entries :action "save"
+                                               :args '(:index 3)
+                                               :collection :article
+                                               :fields (has-plist-entries :title "T"
+                                                                          :body "B"
+                                                                          :status "draft")))))))
 
 (def-test envelope-submission-drafts-stored ()
   "Drafts sent with a submission, for fields outside it, are stored."
@@ -511,9 +506,10 @@
                                :visited '(("@1/article" . "title") ("@1" . "article"))
                                :modes #("field-editing")))
       (let ((place (reported-place)))
-        (is (equal "@1/article/title" (getf place :focus)))
-        (is (equal "title" (rest (assoc "@1/article" (getf place :visited) :test #'equal))))
-        (is (equal '("field-editing") (getf place :modes)))))))
+        (assert-that place (has-plist-entries :focus "@1/article/title"
+                                              :visited (contains-in-any-order '("@1/article" . "title")
+                                                                              '("@1" . "article"))
+                                              :modes (contains "field-editing")))))))
 
 (def-test envelope-place-persists ()
   "A pane's place is kept in the session, for the next request; a request
@@ -525,9 +521,9 @@
     (in-cms ()
       (adapt session (envelope :focus "@1/article/body"))
       (let ((place (reported-place)))
-        (is (equal "@1/article/body" (getf place :focus)))
-        (is (equal '(("@1/article" . "title")) (getf place :visited)))
-        (is (equal '("field-editing") (getf place :modes)))))))
+        (assert-that place (has-plist-entries :focus "@1/article/body"
+                                              :visited (contains '("@1/article" . "title"))
+                                              :modes (contains "field-editing")))))))
 
 (def-test envelope-empty-modes-clear ()
   "A request reporting an empty list of local modes clears those stored: the
@@ -573,8 +569,8 @@
       (let* ((tree (generate (make-web-medium) (article-form)))
              (place (com.inuoe.jzon:parse (tree-attr tree :data-seed-place))))
         (is (equal "demo.access" (tree-attr tree :data-seed-system)))
-        (is (equal "@1/article/title" (gethash "focus" place)))
-        (is (equal "title" (gethash "@1/article" (gethash "visited" place))))
+        (assert-that place (has-hash-entries "focus" "@1/article/title"
+                                             "visited" (has-hash-entries "@1/article" "title")))
         (is (equalp #("field-editing") (gethash "modes" place)))))))
 
 (def-test place-only-on-its-own-branch ()
@@ -584,8 +580,9 @@
     (adapt (make-session) (envelope :focus "@1/article/title"))
     (let ((other (let ((seed.generate:*branch-context* '(:system :demo.access :branch :catalog)))
                    (dx (:as :page) (dx (:by :entering :name :q) "")))))
-      (is (equal "catalog" (tree-attr (generate (make-web-medium) other) :data-seed-branch)))
-      (is (null (tree-attr (generate (make-web-medium) other) :data-seed-place))))))
+      (assert-that (tree-attrs (generate (make-web-medium) other))
+                   (has-plist-entries :data-seed-branch "catalog")
+                   (hasnt-plist-keys :data-seed-place)))))
 
 (def-test clear-drafts-of-collection ()
   "Clearing a collection's drafts, after a successful submit, clears those of
@@ -685,17 +682,15 @@
 
 (def-test validate-required-blank ()
   "A required field submitted blank, or with only whitespace, is an error."
-  (is (equal '(:title) (mapcar (lambda (e) (getf e :field))
-                               (validate-submission (required-form) :article
-                                                    '(:title "" :subtitle "" :count "1")))))
-  (is (equal '(:title) (mapcar (lambda (e) (getf e :field))
-                               (validate-submission (required-form) :article
-                                                    '(:title "   " :count "1"))))))
+  (assert-that (validate-submission (required-form) :article '(:title "" :subtitle "" :count "1"))
+               (contains (has-plist-entries :field :title)))
+  (assert-that (validate-submission (required-form) :article '(:title "   " :count "1"))
+               (contains (has-plist-entries :field :title))))
 
 (def-test validate-required-missing ()
   "A required field missing from the submission is an error."
-  (is (equal '(:title) (mapcar (lambda (e) (getf e :field))
-                               (validate-submission (required-form) :article '(:count "1"))))))
+  (assert-that (validate-submission (required-form) :article '(:count "1"))
+               (contains (has-plist-entries :field :title))))
 
 (def-test validate-valid-submission ()
   "A submission meeting every field's declaration has no errors; an optional
@@ -707,16 +702,15 @@
   "A field whose IS is :integer must hold a whole number."
   (let ((errors (validate-submission (required-form) :article
                                      '(:title "A title" :count "three"))))
-    (is (equal '(:count) (mapcar (lambda (e) (getf e :field)) errors)))
-    (is (stringp (getf (first errors) :message)))))
+    (assert-that errors (contains (has-plist-entries :field :count :message (has-type 'string))))))
 
 (def-test validate-only-the-collection ()
   "Only the submitted collection's fields are validated."
   (let ((form (dx (:as :page)
                   (dx (:by :collecting :name :a) (dx (:by :entering :required :name :x) ""))
                   (dx (:by :collecting :name :b) (dx (:by :entering :required :name :y) "")))))
-    (is (equal '(:x) (mapcar (lambda (e) (getf e :field))
-                             (validate-submission form :a '(:x "")))))))
+    (assert-that (validate-submission form :a '(:x ""))
+                 (contains (has-plist-entries :field :x)))))
 
 (def-test errors-reported-and-rendered-on-fields ()
   "A field's error is rendered on it: the field is marked invalid, and its
@@ -731,7 +725,7 @@
                                                        (tree-attr n :id))))))
       (is (equal "true" (tree-attr input :aria-invalid)))
       (is (not (null message)))
-      (is (equal '("A title is needed.") (tree-children message))))))
+      (assert-that (tree-children message) (contains "A title is needed.")))))
 
 (def-test errors-keyed-by-record ()
   "A form's errors are its record's only."
@@ -753,9 +747,9 @@
     (report-errors :article (list (list :field :title :message "A title is needed.")) 3)
     (is (null (field-errors :status 3)))
     (report-errors :meta (list (list :field :status :message "Pick a status.")) 3)
-    (is (equal '("A title is needed.") (field-errors :title 3)))
+    (assert-that (field-errors :title 3) (contains "A title is needed."))
     (report-errors :article (list (list :field :status :message "Still no status.")) 3)
-    (is (equal '("Still no status.") (field-errors :status 3)))))
+    (assert-that (field-errors :status 3) (contains "Still no status."))))
 
 (def-test errors-of-the-form-rendered-as-alert ()
   "An error of the whole form, such as a refused write, is rendered as an

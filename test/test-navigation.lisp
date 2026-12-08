@@ -40,8 +40,7 @@
          (input (find-tree wrapper (tagged :input)))
          (hint (find-tree tree (lambda (n) (equal (tree-attr wrapper :aria-describedby)
                                                   (tree-attr n :id))))))
-    (is (equal "-1" (tree-attr wrapper :tabindex)))
-    (is (equal "group" (tree-attr wrapper :role)))
+    (assert-that (tree-attrs wrapper) (has-plist-entries :tabindex "-1" :role "group"))
     (is (equal "Title" (label-of tree wrapper)))
     (is (search "Enter" (tree-text hint)))
     (is (null (tree-attr input :data-nav)))
@@ -60,11 +59,10 @@
    projection are its stops and groups."
   (let* ((tree (generate (make-web-medium) (nav-form)))
          (form (nav-element tree "article")))
-    (is (equal "group" (tree-attr form :data-nav)))
-    (is (equal "form" (tree-attr form :role)))
-    (is (equal '("title" "status" "body" "#4") (nav-keys (nav-children form))))
+    (assert-that (tree-attrs form) (has-plist-entries :data-nav "group" :role "form"))
+    (assert-that (nav-keys (nav-children form)) (contains "title" "status" "body" "#4"))
     (is (equal "toolbar" (tree-attr (first (last (nav-children form))) :role)))
-    (is (equal '("save" "back") (nav-keys (nav-children (first (last (nav-children form)))))))))
+    (assert-that (nav-keys (nav-children (first (last (nav-children form))))) (contains "save" "back"))))
 
 (def-test a-node-with-one-stop-collapses-into-it ()
   "A node holding a single stop is not marked; the stop takes its key, so
@@ -74,7 +72,7 @@
                    (dx (:as :row :record 7) "Seven" (make-control :edit "edit" :args '(:index 7)))
                    (dx (:as :row :record 9) "Nine" (make-control :edit "edit" :args '(:index 9)))))
          (tree (generate (make-web-medium) rows)))
-    (is (equal '("7" "9") (nav-keys (nav-children (first (nav-elements tree))))))
+    (assert-that (nav-keys (nav-children (first (nav-elements tree)))) (contains "7" "9"))
     (is (eq :button (tree-tag (nav-element tree "7"))))
     (is (null (find-tree tree (lambda (n) (and (search "row" (or (tree-class n) ""))
                                                (tree-attr n :data-nav))))))))
@@ -87,7 +85,7 @@
                          (dx (:as :page)
                              (dx (:as :pair) (dx (:by :entering :name :a) "") (dx (:by :entering :name :b) ""))
                              (dx (:as :pair) (dx (:by :entering :name :c) "") (dx (:by :entering :name :d) ""))))))
-    (is (equal '("#0" "#1") (nav-keys (nav-children (first (nav-elements tree))))))))
+    (assert-that (nav-keys (nav-children (first (nav-elements tree)))) (contains "#0" "#1"))))
 
 (def-test toolbars-and-roots-are-always-groups ()
   "A toolbar is a group even with one control, and so is the root of a
@@ -96,10 +94,9 @@
   (let ((bank (generate (make-web-medium) (dx (:as :controls) (make-control :new "new"))))
         (view (generate (make-web-medium)
                         (dx (:as :edit-view) "No such article." (dx (:by :entering :name :x) "")))))
-    (is (equal "group" (tree-attr bank :data-nav)))
-    (is (equal "toolbar" (tree-attr bank :role)))
+    (assert-that (tree-attrs bank) (has-plist-entries :data-nav "group" :role "toolbar"))
     (is (equal "group" (tree-attr view :data-nav)))
-    (is (equal '("x") (nav-keys (nav-children view))))))
+    (assert-that (nav-keys (nav-children view)) (contains "x"))))
 
 (def-test a-list-field-is-a-group ()
   "A list field is a group keyed by its name, whose stops are each item's
@@ -109,7 +106,7 @@
          (field (nav-element tree "tags"))
          (entry (nav-element field "entry")))
     (is (equal "group" (tree-attr field :data-nav)))
-    (is (equal '("item-news" "item-lisp" "entry" "add") (nav-keys (nav-children field))))
+    (assert-that (nav-keys (nav-children field)) (contains "item-news" "item-lisp" "entry" "add"))
     (is (equal "-1" (tree-attr entry :tabindex)))
     (is (find-tree entry (lambda (n) (tree-attr n :data-seed-list-entry))))))
 
@@ -119,17 +116,22 @@
   (let* ((tree (generate (make-web-medium) (construct '(:by :reducing) (list "a" "b"))))
          (removes (nav-children tree)))
     (is (equal "group" (tree-attr tree :data-nav)))
-    (is (equal '("#0" "#1") (nav-keys removes)))
-    (is (every (lambda (n) (equal "remove" (tree-attr n :data-action))) removes))))
+    (assert-that (nav-keys removes) (contains "#0" "#1"))
+    (assert-that (mapcar #'tree-attrs removes) (every-item (has-plist-entries :data-action "remove")))))
 
 (def-test sibling-keys-are-distinct ()
   "Within every group of a form, the children's keys are distinct, so
    that a key names one place."
   (let ((tree (generate (make-web-medium) (tag-form))))
-    (dolist (group (remove-if-not (lambda (n) (equal "group" (tree-attr n :data-nav)))
-                                  (nav-elements tree)))
-      (let ((keys (nav-keys (nav-children group))))
-        (is (= (length keys) (length (remove-duplicates keys :test #'equal))))))))
+    (let ((keys (mapcar (lambda (group) (nav-keys (nav-children group)))
+                        (remove-if-not (lambda (n) (equal "group" (tree-attr n :data-nav)))
+                                       (nav-elements tree)))))
+      ;; There are groups to check, so that the loop below cannot pass
+      ;; vacuously; a failure shows the keys, and the keys without
+      ;; duplicates.
+      (is-true keys)
+      (dolist (group-keys keys)
+        (is (equal group-keys (remove-duplicates group-keys :test #'equal)))))))
 
 (def-test run-suite-rejects-unknown-names (:suite modulate2)
   "Running a suite by a name that names no suite is an error, not a run

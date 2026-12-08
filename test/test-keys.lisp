@@ -129,23 +129,24 @@
   "A term's presses are the controls that give it in the enabled alias
    sets, in the table's order."
   (let ((v (test-vocabulary)))
-    (is (equal '(:up) (term-presses v :up)))
-    (is (equal '(:up #\k) (term-presses v :up :enable '(:vi))))
-    (is (equal '(#\a) (term-presses v :exit-mode)))))
+    (assert-that (term-presses v :up) (contains :up))
+    (assert-that (term-presses v :up :enable '(:vi)) (contains :up #\k))
+    (assert-that (term-presses v :exit-mode) (contains #\a))))
 
 (def-test a-vocabulary-describes-its-device ()
   "A vocabulary's profile gives its device's slots, whether it has a
    keyboard's keys, and the terms it supplies."
   (let ((profile (vocabulary-profile (test-vocabulary))))
-    (is (= 3 (getf profile :slots)))
-    (is-true (getf profile :keys))
-    (is (equal '(:left :right :up :down) (getf profile :directions)))
-    (is (equal '(:menu :exit-mode) (getf profile :commands)))))
+    (assert-that profile
+                 (has-plist-entries :slots 3
+                                    :keys (has-type '(not null))
+                                    :directions (contains :left :right :up :down)
+                                    :commands (contains :menu :exit-mode)))))
 
 (def-test printable-alias-sets-are-marked ()
   "The alias sets made only of printable characters are marked, so that a
    medium can let a person turn them off (SEED-D62)."
-  (is (equal '(:vi :letters) (printable-alias-sets (test-vocabulary)))))
+  (assert-that (printable-alias-sets (test-vocabulary)) (contains :vi :letters)))
 
 ;;; =======================================================================
 ;;; Mode tables
@@ -197,10 +198,10 @@
   "An operation's presses on a device combine its cells with the
    vocabulary's controls for their terms and slots."
   (let ((m (test-mode)) (v (test-vocabulary)))
-    (is (equal '((:control :up)) (operation-presses m '(:bank :previous) v)))
-    (is (equal '((:control :up) (:control #\k))
-               (operation-presses m '(:bank :previous) v :enable '(:vi))))
-    (is (equal '(:enter) (operation-presses m '(:engage) v)))))
+    (assert-that (operation-presses m '(:bank :previous) v) (contains '(:control :up)))
+    (assert-that (operation-presses m '(:bank :previous) v :enable '(:vi))
+                 (contains '(:control :up) '(:control #\k)))
+    (assert-that (operation-presses m '(:engage) v) (contains :enter))))
 
 (def-test modes-declare-how-they-stack ()
   "A mode is transparent and pushed by the server unless it says it is
@@ -255,14 +256,15 @@
          (bindings (manifest-bindings manifest))
          (up (find "up" bindings :key (lambda (b) (gethash "term" b)) :test #'equal))
          (slots (coerce (gethash "slots" (gethash "vocabulary" manifest)) 'list)))
-    (is (equal "directions" (gethash "family" up)))
-    (is (equal "arrows" (gethash "set" up)))
-    (is (equal "up" (gethash "key" (gethash "control" up))))
-    (is (equalp #() (gethash "modifiers" (gethash "control" up))))
+    (assert-that up
+                 (has-hash-entries "family" "directions"
+                                   "set" "arrows"
+                                   "control" (has-hash-entries
+                                              "key" "up"
+                                              "modifiers" (has-all (has-type 'vector)
+                                                                   (has-length 0)))))
     (is (null (find "vi" bindings :key (lambda (b) (gethash "set" b)) :test #'equal)))
-    (is (equal '("alpha" "shift")
-               (let ((alpha (first slots)))
-                 (list (gethash "slot" alpha) (gethash "control" alpha)))))
+    (assert-that (first slots) (has-hash-entries "slot" "alpha" "control" "shift"))
     (is (= 3 (gethash "slotCount" (gethash "vocabulary" manifest))))))
 
 (def-test manifest-enables-alias-sets ()
@@ -283,17 +285,18 @@
          (move (find-if (lambda (c) (and (equal "left" (gethash "term" c))
                                          (equalp #() (gethash "slots" c))))
                         cells)))
-    (is (equal "test-mode" (gethash "name" mode)))
-    (is-false (gethash "opaque" mode))
-    (is-true (gethash "opaque" (second modes)))
-    (is-true (gethash "local" (second modes)))
-    (is (= 2 (gethash "layoutSlots" mode)))
-    (is (equal "bank" (gethash "operation" bank)))
-    (is (equalp #("previous") (gethash "arguments" bank)))
-    (is (equal "move" (gethash "operation" move)))
-    (is (equalp #("left") (gethash "arguments" move)))
-    (is (find "Engage" (coerce (gethash "operations" mode) 'list)
-              :key (lambda (o) (gethash "label" o)) :test #'equal))))
+    (assert-that mode
+                 (has-hash-entries "name" "test-mode"
+                                   "opaque" nil
+                                   "layoutSlots" 2
+                                   "operations" (has-item (has-hash-entries "label" "Engage"))))
+    (assert-that (second modes) (has-hash-entries "opaque" t "local" t))
+    (assert-that bank
+                 (has-hash-entries "operation" "bank"
+                                   "arguments" (contains-in-any-order "previous")))
+    (assert-that move
+                 (has-hash-entries "operation" "move"
+                                   "arguments" (contains-in-any-order "left")))))
 
 ;;; =======================================================================
 ;;; The standard tables
@@ -319,7 +322,7 @@
     (is (eq :menu (press-term v :context-menu)))
     (is (eq :menu (press-term v '(:shift :f10))))
     (is (eq :exit-mode (press-term v #\a)))
-    (is (equal '(:vi :letters) (printable-alias-sets v)))))
+    (assert-that (printable-alias-sets v) (contains :vi :letters))))
 
 (def-test the-form-tree-mode ()
   "The form-tree mode moves the point with the directions, steps along the
@@ -349,9 +352,9 @@
 (def-test the-standard-presses ()
   "On the keyboard, the form-tree mode's step back along the pane's row is
    Control with Up, on the arrows or the keypad."
-  (is (equal '((:control :up) (:control :kp-up))
-             (operation-presses (find-keymode 'form-tree) '(:bank :previous)
-                                (find-vocabulary 'keyboard)))))
+  (assert-that (operation-presses (find-keymode 'form-tree) '(:bank :previous)
+                                  (find-vocabulary 'keyboard))
+               (contains '(:control :up) '(:control :kp-up))))
 
 (def-test run-suite-rejects-unknown-names (:suite keys)
   "Running a suite by a name that names no suite is an error, not a run

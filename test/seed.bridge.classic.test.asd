@@ -9,7 +9,7 @@
   :author "Andrew Sengul"
   :license "GPL-3.0"
   :serial t
-  :depends-on ("seed.bridge.classic" "fiveam" "local-time")
+  :depends-on ("seed.bridge.classic" "fiveam" "hamcrest/fiveam" "local-time")
   :components ((:file "package-bridge")
                (:file "helpers-bridge")
                (:file "test-bridge"))

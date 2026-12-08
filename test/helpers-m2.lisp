@@ -43,6 +43,10 @@
         :when (and (keywordp k) (eql k attr))
           :return v))
 
+(defun tree-attrs (tree)
+  "The attribute plist of a Spinneret TREE: its keyword/value pairs before its first child."
+  (loop :for (k v) :on (rest tree) :by #'cddr :while (keywordp k) :append (list k v)))
+
 (defun tree-class (tree)
   "Return the :class string of a Spinneret tree."
   (tree-attr tree :class))
