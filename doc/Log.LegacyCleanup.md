@@ -731,9 +731,82 @@ Table: Files changed in step 6, at `4c441e9` and `b887c8e`.
 | `AGENTS.md` | Modified | Square's block |
 
 
+## Update 2026-12-08 — Step 7: the documents
+
+Landed at `a174468`, completing SEED-0019.
+
+### Open questions resolved
+
+Seven open questions had answers since accepted and built, but recorded no
+resolution. Compass makes recording one a person's act, so the resolutions
+were drafted, each naming the accepted record that answers it and the
+commit that built it, and the steward recorded them, as a dated
+`**Resolution:**` line at the end of each record — the form Compass gives a
+critique's findings, which it alone defines.
+
+Table: The open questions resolved at `a174468`.
+
+| Question | Answered by | Built at |
+|---|---|---|
+| SEED-O20, the bridge's granularity | SEED-DRAFT-classiccms-D19: fields for slots, composed by the branch into the instance's form | `b25e85b` |
+| SEED-O46, how constraints are written | SEED-DRAFT-classiccmslog-D9: on the BY axis | `0c00316` |
+| SEED-O47, how errors are represented | SEED-DRAFT-classiccmslog-D10: annotations the medium renders | `0c00316` |
+| SEED-O50, generated handlers or one listener | SEED-D27, as revised, with SEED-D31: one delegated listener | `d4ae092` |
+| SEED-O55, the navigation model | SEED-D40, SEED-D38, SEED-D34 and SEED-D71 | `133ace4`, `028c690` |
+| SEED-O56, reaching the control banks by keyboard | SEED-D61, refined by SEED-D70 | `028c690` |
+| SEED-DRAFT-classiccms-O11, keymaps and the text editors | SEED-D60 | `17ea41e`, `028c690` |
+
+Three of the answering records and one of the questions are accepted but
+still carry provisional identifiers; once numbered, the references to them
+will be reported as stale aliases until they are rewritten.
+
+### Stale lines corrected
+
+- SEED-0017's abstract said none of it was built; it now says that its
+  initial implementation, step 8 of SEED-0015, landed at `028c690`, and
+  the rest is not yet built (`doc/Arch.Keymaps.md@a174468`).
+- `AGENTS.md` said Seed federates with no repositories; the owner
+  corrected it at `4c441e9` to the five `compass.sexp` lists: VOX, ORIGIN,
+  SPECOPS, CLASSIC and LEXTER.
+- SEED-0019 cited Square by its old file name, `Square.md`; it now cites
+  `Spec.Square.md` as SQUARE-0001, version 0.2.0, with the Membership
+  Matchers Plan, SQUARE-0003, beside it (`doc/Plan.LegacyCleanup.md@a174468`).
+
+### Files
+
+Table: Files changed in step 7, at `a174468`.
+
+| File | Action | Description |
+|---|---|---|
+| `doc/Survey.ClassicInterface.md`, `doc/Plan.ClassicCMS.md`, `doc/Log.ClassicCMS.md` | Modified | The seven resolutions, recorded by the steward |
+| `doc/Arch.Keymaps.md` | Modified | The abstract's statement of what is built |
+| `doc/Plan.LegacyCleanup.md` | Modified | Square cited as SQUARE-0001 and SQUARE-0003 |
+| `doc/Log.LegacyCleanup.md` | Modified | Step 6's account |
+
+
+## SEED-0019, complete
+
+Table: SEED-0019's goals, and how each was met.
+
+| Goal | Met |
+|---|---|
+| Every tracked file is used by something, or is a source a person edits | 54 files removed at step 1, after a search of the tree for each; five kept for later review, as the plan lists |
+| The tracked vendor bundles are production builds, a fifth of their size, with no `eval` | At step 3: `ext.js` from 6,155,320 to 1,314,752 bytes, the bundles without `eval`. Two calls remain in libraries `ext.js` joins as they are, htmx and canvas-datagrid (Outstanding Work) |
+| A fresh clone has no broken submodules, and `.gitignore` describes what is not tracked | At step 2 |
+| Each downloaded library is pinned and checked, and downloaded once | At step 4 |
+| Each system's definition names its author and says what it is | At step 5, with `pla.browser.common`'s missing dependency added |
+| The test suites use cl-hamcrest where Square's rule calls for it, and `asdf:test-system` runs each system's tests | At step 6, with nine defects corrected and the review's nits recorded for later |
+| The documents' open questions and status lines match what has been built and accepted | At step 7 |
+| Seed behaves as before | After each step, every test system passed in a fresh image, and the check of the portal by keyboard in jsdom gave the baseline's output |
+
+The tracked files went from 226, 28,117,079 bytes, to 176, 5,815,427
+bytes, at `a174468`, the documents added since included;
+`.git` from 62 MB to 20 MB once packed. History was kept as it is
+(SEED-D84); the scan of it found no credential.
+
+
 ## Outstanding Work
 
-- **Step 7 of SEED-0019:** the documents.
 - **The review's nits,** left from step 6 for the regrouping of the
   repository's layout (SEED-O76) or a later pass over the tests: about 20
   tests checking more than one behaviour; five suite descriptions that
@@ -752,4 +825,11 @@ Table: Files changed in step 6, at `4c441e9` and `b887c8e`.
   `#main`'s values are given another way and canvas-datagrid is replaced
   or confined.
 - **`llezer`'s commit `a957b97` pushed** to its repository on GitHub, so
-  that the commit `vendor/README.md` names can be fetched.
+  that the commit `vendor/README.md` names can be fetched: at the close of
+  SEED-0019 its clone was still two commits ahead of GitHub.
+- **SEED-0019's open questions:** the licence (SEED-O75); the test
+  directory's layout (SEED-O76), with the regrouping of the top-level
+  directories, which the plan leaves to later work; and the placeholder
+  npm interfaces, xterm and atrament (SEED-O77).
+- **The JavaScript distribution** that would serve prebuilt bundles, after
+  which the vendor bundles and `ext.js` stop being tracked (SEED-D85).

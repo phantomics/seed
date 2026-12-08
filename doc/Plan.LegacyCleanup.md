@@ -530,45 +530,45 @@ Table: Prior practice and what this plan draws from each.
 Each step ends with the verification passed, is committed on its own, and
 is recorded in the Log.
 
-1. **Step 0 — Baseline.** Run the verification and record the results.
+1. **Step 0 — Baseline.** Done at `4f40566` (the Log's account of each step). Run the verification and record the results.
    Run a secret scanner, such as gitleaks, over the whole history and
    record what it finds (SEED-D84). The grammar
    repositories' owner commits their uncommitted work, in `llezer` the
    source of the packed build (SEED-D88).
-2. **Step 1 — Removals** (SEED-D87). Remove the files in
+2. **Step 1 — Removals** (SEED-D87). Done at `4d8b7c0`. Remove the files in
    "What is removed", after searching the tree once more for each; prune
    `ui-browser/package.json` to `canvas-datagrid` and refresh its lock file.
-3. **Step 2 — Submodules and `.gitignore`** (SEED-D88,
+3. **Step 2 — Submodules and `.gitignore`**, done at `bdb52b3` and `9e79e39` (SEED-D88,
    SEED-D90). Remove the two submodule entries from the
    index; the owner moves the clones out of the tree; confirm that a build
    from `llezer`'s new commit reproduces the packed build, and add
    `vendor/README.md` to the CodeMirror interface naming that commit;
    rewrite `.gitignore`, moving the rules of `ui-browser/static/` into it;
    run `git gc` locally.
-4. **Step 3 — Production builds** (SEED-D86). Set
+4. **Step 3 — Production builds** (SEED-D86). Done at `e395d92`. Set
    production mode and no devtool in the CodeMirror, ProseMirror and
    pragmatic-dnd configurations; rebuild each after `npm ci`; rebuild
    `ext.js` through the portal's `:ext-js` provision; check that each build
    is the same when repeated.
-5. **Step 4 — Fetching libraries** (SEED-D89). Rewrite
+5. **Step 4 — Fetching libraries** (SEED-D89). Done at `9665a54`. Rewrite
    `retrieve-flat-source` and the entries of `*flat-sources*`, with digests;
    update the portal's calls; tests in `seed.client.test`, without a
    network, for a digest that
    matches, one that does not, an existing file, and a file found at the
    pathname it is written to. Confirm that rebuilding `ext.js` downloads
    nothing.
-6. **Step 5 — System metadata.** Give each `.asd` its author and a
+6. **Step 5 — System metadata.** Done at `bb50a1b`. Give each `.asd` its author and a
    description of what the system is, leaving the licence fields as they
    are (SEED-O75), and the template variables of
    `templates/template.charts/system.asd` as they are.
-7. **Step 6 — Tests** (SEED-D91). Review the suites
+7. **Step 6 — Tests** (SEED-D91). Done at `4c441e9` and `b887c8e`, after Square's Membership Matchers Plan (SQUARE-0003). Review the suites
    against Square with the `square-review` skill and record what it finds;
    add `hamcrest/fiveam` to each test system; convert the assertions the
    rule calls for; link each main system's `test-op` — `seed.generate`,
    `seed.modulate2`, `seed.keys`, `seed.bridge.classic`,
    `pla.browser.maple` to the client's tests, and `portal.demo1` to the
    CMS's tests; add Square's block to `AGENTS.md`.
-8. **Step 7 — Documents.** Prepare, for the steward to record, the
+8. **Step 7 — Documents.** Done at `a174468`. Prepare, for the steward to record, the
    resolutions of SEED-O20, SEED-O46, SEED-O47, SEED-O50, SEED-O55, SEED-O56
    and SEED-DRAFT-classiccms-O11, each naming the accepted record that
    answers it; correct SEED-0017's statement that none of it is built; and
