@@ -8,5 +8,7 @@
   :serial t
   :depends-on ("symbol-munger" "spinneret" "parenscript" "com.inuoe.jzon"
                "seed.generate" "seed.modulate")
+  ;; The tests, which (asdf:test-system :seed.modulate2) runs (SEED-D91).
+  :in-order-to ((test-op (test-op "seed.modulate2.test")))
   :components ((:file "package")
                (:file "modulate2")))

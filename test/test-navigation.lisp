@@ -130,3 +130,9 @@
                                   (nav-elements tree)))
       (let ((keys (nav-keys (nav-children group))))
         (is (= (length keys) (length (remove-duplicates keys :test #'equal))))))))
+
+(def-test run-suite-rejects-unknown-names (:suite modulate2)
+  "Running a suite by a name that names no suite is an error, not a run
+   of nothing that passes."
+  (signals error (run-suite :no-such-suite-anywhere))
+  (signals error (run-suite "no-such-suite-anywhere")))

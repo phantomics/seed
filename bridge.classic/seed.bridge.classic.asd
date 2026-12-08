@@ -9,5 +9,7 @@
   :serial t
   :depends-on ("seed.modulate2" "classic" "classic.schema.alpha"
                "closer-mop" "local-time")
+  ;; The tests, which (asdf:test-system :seed.bridge.classic) runs (SEED-D91).
+  :in-order-to ((test-op (test-op "seed.bridge.classic.test")))
   :components ((:file "package")
                (:file "bridge")))

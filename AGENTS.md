@@ -25,7 +25,8 @@ Project-specific facts the skills cannot infer:
 - Compass namespace: SEED
 - Docs directory: doc/                       <!-- flat; grouping via front-matter -->
 - The `compass` command: on the PATH (`~/.local/bin/compass`)
-- Federated repositories (if any): none yet
+- Federated repositories (if any): VOX (`../vox`), ORIGIN (`../origin`),
+  SPECOPS (`../specops`), CLASSIC (`../classic`), LEXTER (`../lexter`)
 
 Essentials (full rules in Compass.md): every document opens with a §7 YAML
 front-matter block; genre and status use the controlled vocabularies; decision

@@ -98,11 +98,16 @@ followed by another keyword).")
   (run! 'generate))
 
 (defun %resolve-suite-name (name)
-  "Resolve a suite name (keyword, string, or symbol) to the interned symbol."
-  (etypecase name
-    (keyword (find-symbol (symbol-name name) :seed.generate.test))
-    (string (find-symbol (string-upcase name) :seed.generate.test))
-    (symbol name)))
+  "Resolve a suite name (keyword, string, or symbol) to the interned symbol
+   naming a suite; signal an error if it names none, rather than running
+   nothing and reporting success."
+  (let ((symbol (etypecase name
+                  (keyword (find-symbol (symbol-name name) :seed.generate.test))
+                  (string (find-symbol (string-upcase name) :seed.generate.test))
+                  (symbol name))))
+    (if (and symbol (fiveam:get-test symbol))
+        symbol
+        (error "No suite of seed.generate.test is named ~s." name))))
 
 (defun run-suite (suite-name)
   "Run a single named suite.  Accepts a keyword, string, or symbol.  Returns T

@@ -153,6 +153,19 @@
   (with-output-to-string (stream)
     (pla.browser.maple::build-static-page stream :portal.demo1)))
 
+(defun page-attribute (page name)
+  "The value of the first attribute NAME in PAGE, an HTML string as
+   Spinneret writes it, with its character references decoded; or NIL."
+  (let* ((key (format nil " ~a=\"" name))
+         (start (search key page))
+         (end (and start (position #\" page :start (+ start (length key))))))
+    (when end
+      (let ((value (subseq page (+ start (length key)) end)))
+        (loop :for (reference . char) :in '(("&quot;" . "\"") ("&#39;" . "'") ("&lt;" . "<")
+                                            ("&gt;" . ">") ("&amp;" . "&"))
+              :do (setf value (cl-ppcre:regex-replace-all reference value char)))
+        value))))
+
 (defun write-fixtures ()
   "Render the views, build the client and write the keyboard's manifest, as
    the page carries it on #main, into test/client/fixtures/, for the jsdom
@@ -170,25 +183,43 @@
       (write-string (pla.browser.maple::browser-keys-json) out))
     directory))
 
+(defparameter *node-timeout* 300
+  "How many seconds the jsdom tests may run before they are stopped.")
+
 (defun run-node-tests ()
-  "Run the jsdom tests in Node.  Return two values: true if they pass, and
-   Node's report, or an explanation when Node or jsdom is missing."
+  "Run the jsdom tests in Node, stopping them if they run longer than
+   *NODE-TIMEOUT* seconds.  Return two values: true if they pass, and Node's
+   report, or an explanation when Node or jsdom is missing or the tests
+   overran."
   (cond ((not (probe-file (merge-pathnames "node_modules/jsdom/package.json"
                                            (client-directory))))
          (values nil (format nil "jsdom is not installed: run `npm install` in ~a"
                              (uiop:native-namestring (client-directory)))))
         (t
-         (handler-case
-             (multiple-value-bind (output error-output code)
-                 (uiop:run-program (list "node" "--test" "client.test.js")
-                                   :directory (client-directory)
-                                   :output :string :error-output :output
-                                   :ignore-error-status t)
-               (declare (ignore error-output))
-               (values (zerop code) output))
-           (error (condition)
-             (values nil (format nil "Node could not be run (is node on the PATH?): ~a"
-                                 condition)))))))
+         (uiop:with-temporary-file (:pathname report :keep nil)
+           (handler-case
+               (let ((process (uiop:launch-program (list "node" "--test" "client.test.js")
+                                                   :directory (client-directory)
+                                                   :output report :if-output-exists :supersede
+                                                   :error-output :output))
+                     (deadline (+ (get-universal-time) *node-timeout*)))
+                 (unwind-protect
+                      (progn
+                        (loop :while (and (uiop:process-alive-p process)
+                                          (< (get-universal-time) deadline))
+                              :do (sleep 0.2))
+                        (if (uiop:process-alive-p process)
+                            (values nil (format nil "The jsdom tests ran longer than ~d seconds, and ~
+                                                     were stopped.~%~a"
+                                                *node-timeout* (uiop:read-file-string report)))
+                            (values (zerop (uiop:wait-process process))
+                                    (uiop:read-file-string report))))
+                   (when (uiop:process-alive-p process)
+                     (uiop:terminate-process process :urgent t)
+                     (uiop:wait-process process))))
+             (error (condition)
+               (values nil (format nil "Node could not be run (is node on the PATH?): ~a"
+                                   condition))))))))
 
 ;;; -----------------------------------------------------------------------
 ;;; The browser's libraries
@@ -234,10 +265,14 @@
 
 (defmacro with-source-root ((root) &body body)
   "Run BODY with ROOT bound to a fresh temporary directory, standing for a
-   portal's directory, which is deleted afterwards."
+   portal's directory, which is emptied before BODY and deleted afterwards.
+   Its name is drawn from a random state seeded afresh, so that runs in
+   fresh images, or at once, do not share a directory."
   `(let ((,root (uiop:ensure-directory-pathname
-                 (merge-pathnames (format nil "seed-sources-~36r/" (random (expt 36 8)))
+                 (merge-pathnames (format nil "seed-sources-~36r/"
+                                          (random (expt 36 8) (make-random-state t)))
                                   (uiop:temporary-directory)))))
+     (uiop:delete-directory-tree ,root :validate t :if-does-not-exist :ignore)
      (ensure-directories-exist ,root)
      (unwind-protect (progn ,@body)
        (uiop:delete-directory-tree ,root :validate t :if-does-not-exist :ignore))))
@@ -256,11 +291,16 @@
     (fiveam:results-status results)))
 
 (defun %resolve-suite-name (name)
-  "Resolve a suite name (keyword, string, or symbol) to the interned symbol."
-  (etypecase name
-    (keyword (find-symbol (symbol-name name) :seed.client.test))
-    (string (find-symbol (string-upcase name) :seed.client.test))
-    (symbol name)))
+  "Resolve a suite name (keyword, string, or symbol) to the interned symbol
+   naming a suite; signal an error if it names none, rather than running
+   nothing and reporting success."
+  (let ((symbol (etypecase name
+                  (keyword (find-symbol (symbol-name name) :seed.client.test))
+                  (string (find-symbol (string-upcase name) :seed.client.test))
+                  (symbol name))))
+    (if (and symbol (fiveam:get-test symbol))
+        symbol
+        (error "No suite of seed.client.test is named ~s." name))))
 
 (defun run-suite (suite-name)
   "Run a single named suite.  Accepts a keyword, string, or symbol."

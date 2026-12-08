@@ -481,10 +481,17 @@
 (def-test envelope-args-not-interned ()
   "Argument names the image does not already know are dropped, not interned."
   (in-cms ()
-    (let ((output (adapt (make-session)
-                         (envelope :action "save" :args '(("zqxNeverSeenKey" . 1))))))
-      (is (null (getf output :args)))
-      (is (null (find-symbol "ZQX-NEVER-SEEN-KEY" :keyword))))))
+    ;; Checked first, so that the last check shows the adapter did not
+    ;; intern it; uninterned afterwards, so that a failure does not outlast
+    ;; the run.
+    (is (null (find-symbol "ZQX-NEVER-SEEN-KEY" :keyword)))
+    (unwind-protect
+         (let ((output (adapt (make-session)
+                              (envelope :action "save" :args '(("zqxNeverSeenKey" . 1))))))
+           (is (null (getf output :args)))
+           (is (null (find-symbol "ZQX-NEVER-SEEN-KEY" :keyword))))
+      (let ((symbol (find-symbol "ZQX-NEVER-SEEN-KEY" :keyword)))
+        (when symbol (unintern symbol :keyword))))))
 
 (def-test envelope-focus-stored ()
   "The focus a request reports is kept for the branch."

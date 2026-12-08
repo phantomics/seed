@@ -134,3 +134,9 @@
                                                                                     :from-end t))))))))
         (is (string-equal sha256 (octets-sha256 (read-octets pathname)))
             "~a does not have ~s's digest" pathname key)))))
+
+(def-test run-suite-rejects-unknown-names (:suite client)
+  "Running a suite by a name that names no suite is an error, not a run
+   of nothing that passes."
+  (signals error (run-suite :no-such-suite-anywhere))
+  (signals error (run-suite "no-such-suite-anywhere")))

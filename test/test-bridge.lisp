@@ -125,7 +125,7 @@
     (is (member :observing (mfn-by observed)))
     (is (equal "*Hi*" (mfn-value observed)))))
 
-(def-test labels ()
+(def-test field-labels ()
   "A field is labelled with the branch's label for its slot, or else with
    the slot's name made readable."
   (let ((fields (generated '(keywords date-created) (test-article)
@@ -173,3 +173,9 @@
     (is (equal '(:keywords :headline) (mapcar (lambda (f) (getf f :name)) fields)))
     (is (search "Ada" (format nil "~s" tree)))
     (is (search "data-seed-item" (string-downcase (format nil "~s" tree))))))
+
+(def-test run-suite-rejects-unknown-names (:suite bridge)
+  "Running a suite by a name that names no suite is an error, not a run
+   of nothing that passes."
+  (signals error (run-suite :no-such-suite-anywhere))
+  (signals error (run-suite "no-such-suite-anywhere")))

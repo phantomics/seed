@@ -141,7 +141,8 @@
     (is (equal '(-2 4) (mfn-valence m)))))
 
 (def-test construct-is-sentinel ()
-  "The :- sentinel in a dx spec resolves IS through resolve-is."
+  "The :- sentinel in a dx spec yields the IS inferred from the value,
+   followed by the specializers asserted after it."
   (let ((m (construct '(:is :- :pathname :by :observing) "/tmp/foo")))
     (is (typep m 'mfn-atom))
     (is (equal '(:string :pathname) (mfn-is m)))))
@@ -247,7 +248,10 @@
   (let* ((m (make-instance 'mfn-atom :value "val" :by '(:entering) :name :title))
          (tree (generate (make-web-medium) m)))
     (is (eq :div (tree-tag tree)))
-    (is (search "entering" (tree-class tree)))))
+    (is (search "entering" (tree-class tree)))
+    (let ((input (find-tree tree (tagged :input))))
+      (is-true input)
+      (is (equal "title" (label-of tree input))))))
 
 (def-test render-activating-atom ()
   "An :activating control renders as a button with data-action, and with no
@@ -319,7 +323,8 @@
                              :members (list m1 m2)))
          (tree (generate (make-web-medium) seq)))
     (is (eq :div (tree-tag tree)))
-    (is (search "mfn-sequence" (tree-class tree)))))
+    (is (search "mfn-sequence" (tree-class tree)))
+    (is (equal '("mfn-item" "mfn-item") (mapcar #'tree-class (tree-children tree))))))
 
 (def-test render-provision-text-server ()
   "A :provision-text atom with a (system branch) value renders the registered
@@ -348,7 +353,8 @@
     (is (equal "some text" (tree-attr tree :data-content)))))
 
 (def-test provision-form-retired ()
-  ":provision-form is no longer a modality; :collecting replaces it."
+  ":provision-form is no longer a modality: :collecting replaces it, and
+   :submitting marks what submits a collection."
   (is (null (member :provision-form +by-modalities+)))
   (is (member :collecting +by-modalities+))
   (is (member :submitting +by-modalities+)))
@@ -360,7 +366,10 @@
     (push c (mfn-controls m))
     (let ((tree (generate (make-web-medium) m)))
       (is (eq :div (tree-tag tree)))
-      (is (search "mfn-item-wrap" (tree-class tree))))))
+      (is (search "mfn-item-wrap" (tree-class tree)))
+      (let ((header (find-tree tree (lambda (n) (equal "mfn-header" (tree-class n))))))
+        (is-true header)
+        (is-true (find-tree header (lambda (n) (equal "remove" (tree-attr n :data-action)))))))))
 
 ;;; =======================================================================
 ;;; Bridge: modulate ↔ modulate2

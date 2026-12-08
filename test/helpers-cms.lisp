@@ -201,11 +201,16 @@
     (fiveam:results-status results)))
 
 (defun %resolve-suite-name (name)
-  "Resolve a suite name (keyword, string, or symbol) to the interned symbol."
-  (etypecase name
-    (keyword (find-symbol (symbol-name name) :seed.cms.test))
-    (string (find-symbol (string-upcase name) :seed.cms.test))
-    (symbol name)))
+  "Resolve a suite name (keyword, string, or symbol) to the interned symbol
+   naming a suite; signal an error if it names none, rather than running
+   nothing and reporting success."
+  (let ((symbol (etypecase name
+                  (keyword (find-symbol (symbol-name name) :seed.cms.test))
+                  (string (find-symbol (string-upcase name) :seed.cms.test))
+                  (symbol name))))
+    (if (and symbol (fiveam:get-test symbol))
+        symbol
+        (error "No suite of seed.cms.test is named ~s." name))))
 
 (defun run-suite (suite-name)
   "Run a single named suite.  Accepts a keyword, string, or symbol."

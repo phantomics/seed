@@ -9,5 +9,6 @@
  :federation ((:namespace "VOX" :path "../vox")
               (:namespace "ORIGIN" :path "../origin")
               (:namespace "SPECOPS" :path "../specops")
-              (:namespace "CLASSIC" :path "../classic"))
+              (:namespace "CLASSIC" :path "../classic")
+              (:namespace "LEXTER" :path "../lexter"))
  :stewards ((:namespace "SEED" :steward "Andrew Sengul" :approval :solo)))

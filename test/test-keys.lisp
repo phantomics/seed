@@ -312,6 +312,9 @@
                (press-term v '(:shift :control :meta :super :hyper :up))))
     (is (eq :up (press-term v :kp-up)))
     (is (null (press-term v #\k)))
+    (is (eq :primary (press-term v :enter)))
+    (is (eq :secondary (press-term v :space)))
+    (is (eq :cross (press-term v :tab)))
     (is (eq :anti (press-term v :escape)))
     (is (eq :menu (press-term v :context-menu)))
     (is (eq :menu (press-term v '(:shift :f10))))
@@ -349,3 +352,9 @@
   (is (equal '((:control :up) (:control :kp-up))
              (operation-presses (find-keymode 'form-tree) '(:bank :previous)
                                 (find-vocabulary 'keyboard)))))
+
+(def-test run-suite-rejects-unknown-names (:suite keys)
+  "Running a suite by a name that names no suite is an error, not a run
+   of nothing that passes."
+  (signals error (run-suite :no-such-suite-anywhere))
+  (signals error (run-suite "no-such-suite-anywhere")))

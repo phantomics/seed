@@ -15,6 +15,8 @@ context, adapters for its input, and Philo's file access."
                         "com.inuoe.jzon" "trivial-package-local-nicknames"
                         ;; "pla.browser.common"
                         )
+  ;; The tests, which (asdf:test-system :seed.generate) runs (SEED-D91).
+  :in-order-to ((test-op (test-op "seed.generate.test")))
   :components ((:file "package")
                (:file "setup")
                (:file "generate")

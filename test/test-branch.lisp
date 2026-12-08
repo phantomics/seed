@@ -40,9 +40,11 @@
                         nil nil)))))
 
 (def-test branch-context-restored-after-call ()
-  "The binding lasts only for the branch's call."
-  (funcall (build-branch-function :demo.access :cms (list (context-reader))) nil nil)
-  (is (null seed.generate:*branch-context*)))
+  "The binding lasts only for the branch's call: afterwards the context is
+   what it was before."
+  (let ((seed.generate:*branch-context* '(:system :outer :branch :caller)))
+    (funcall (build-branch-function :demo.access :cms (list (context-reader))) nil nil)
+    (is (equal '(:system :outer :branch :caller) seed.generate:*branch-context*))))
 
 (def-test branch-context-nested-calls ()
   "A branch called from another binds its own context for its call, and the

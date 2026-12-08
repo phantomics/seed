@@ -68,8 +68,11 @@
   "An action the branch does not declare is answered with an error, not
    interned or ignored."
   (with-clean-blog
-    (is (getf (call-cms (make-session) (envelope :action "explode")) :error))
-    (is (null (find-symbol "EXPLODE" :keyword)))))
+    ;; A name nothing else in the image interns; checked first, so that the
+    ;; last check shows the branch did not intern it.
+    (is (null (find-symbol "SEED-TEST-UNDECLARED-ACTION" :keyword)))
+    (is (getf (call-cms (make-session) (envelope :action "seed-test-undeclared-action")) :error))
+    (is (null (find-symbol "SEED-TEST-UNDECLARED-ACTION" :keyword)))))
 
 (def-test new-opens-the-create-view ()
   "The new action opens the create view."
@@ -297,8 +300,8 @@
       (is (null (getf (first (session-errors session)) :field))))))
 
 (def-test text-protocol-only-loads ()
-  "The text protocol's save path is gone: a request to save through it is
-   answered with an error, and the article is unchanged."
+  "The text protocol only loads: a request to save through it is answered
+   with an error, and the article is unchanged."
   (with-clean-blog
     (write-test-article "Kept" "Kept body")
     (let ((session (make-session)))
@@ -356,7 +359,10 @@
         (is (equal '("news" "lisp") (rendered-categories tree)))
         (is (search "Categories" (tree-text categories)))
         (is (search "draft" (tree-text meta)))
-        (is (search (local-time:format-timestring nil (local-time:now)
+        ;; The article's own date, not the clock's, which may have passed
+        ;; midnight since the article was written.
+        (is (search (local-time:format-timestring nil (classic.schema.alpha:date-created
+                                                       (test-article 1))
                                                   :format '((:year 4) #\- (:month 2) #\- (:day 2)))
                     (tree-text meta)))
         (is (search "Author" (tree-text meta)))
@@ -413,17 +419,26 @@
       (update-meta session 1 '("lisp"))
       (is (equal '("lisp") (test-categories 1))))))
 
-(def-test removing-the-last-category-refused ()
+(def-test update-refuses-removing-the-last-category ()
   "Removing an article's last category, which Classic's edit-article cannot
-   do, is refused with an error on the categories, by Update and by Save,
-   and the article is unchanged."
+   do, is refused by Update with an error on the categories, and the
+   article is unchanged."
   (with-clean-blog
     (write-test-article "Tagged" "Body" '("news"))
     (let ((session (make-session)))
       (open-edit session 1)
       (update-meta session 1 '())
       (is (equal '("news") (test-categories 1)))
-      (is (equal '(:keywords) (mapcar (lambda (e) (getf e :field)) (session-errors session))))
+      (is (equal '(:keywords) (mapcar (lambda (e) (getf e :field)) (session-errors session)))))))
+
+(def-test save-refuses-removing-the-last-category ()
+  "Saving an article with no categories, which Classic's edit-article
+   cannot write, is refused with an error on the categories, and the
+   article, its title included, is unchanged."
+  (with-clean-blog
+    (write-test-article "Tagged" "Body" '("news"))
+    (let ((session (make-session)))
+      (open-edit session 1)
       (call-cms session (envelope :action "save" :collection "article"
                                   :args '(("index" . 1))
                                   :fields `(("title" . "Retitled") ("body" . "Body")
@@ -573,3 +588,9 @@
         (is (search "data-seed-place" html))
         (is (search "@1/article/title" html))
         (is (search "field-editing" html))))))
+
+(def-test run-suite-rejects-unknown-names (:suite cms)
+  "Running a suite by a name that names no suite is an error, not a run
+   of nothing that passes."
+  (signals error (run-suite :no-such-suite-anywhere))
+  (signals error (run-suite "no-such-suite-anywhere")))

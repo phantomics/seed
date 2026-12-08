@@ -250,3 +250,9 @@ cross into the next key)."
   "Appending to a missing key in a list is a NIL no-op."
   (let ((l (sample-list)))
     (is-false (philo-append l :nope '(x)))))
+
+(def-test run-suite-rejects-unknown-names (:suite generate)
+  "Running a suite by a name that names no suite is an error, not a run
+   of nothing that passes."
+  (signals error (run-suite :no-such-suite-anywhere))
+  (signals error (run-suite "no-such-suite-anywhere")))

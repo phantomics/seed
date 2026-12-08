@@ -25,6 +25,9 @@ systems, among them Philo's file access and the Classic CMS."
                 "classic.models.common"
                 "demo.access"
                 )
+  ;; The CMS's tests: the CMS branch, systems/demo.access/seed.lisp, is
+  ;; loaded by this portal (SEED-D91).
+  :in-order-to ((test-op (test-op "seed.cms.test")))
   :components ((:file "package")
                (:file "setup")
                (:file "demo1")

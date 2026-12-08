@@ -37,9 +37,10 @@ expression, (portal.demo1::portal-browser-faculties :index)"
 (def-test page-carries-the-keyboard-manifest ()
   "The page's #main carries the keyboard's manifest for the client to bind:
    the keyboard's vocabulary and the form-tree and edit modes (SEED-D69)."
-  (let ((page (build-page))
-        (manifest (com.inuoe.jzon:parse (pla.browser.maple::browser-keys-json))))
-    (is (search "data-seed-keys" page))
+  (let* ((carried (page-attribute (build-page) "data-seed-keys"))
+         (manifest (and carried (com.inuoe.jzon:parse carried))))
+    (is-true carried)
+    (is (string= (pla.browser.maple::browser-keys-json) carried))
     (is (equal "keyboard" (gethash "name" (gethash "vocabulary" manifest))))
     (is (equal '("form-tree" "field-editing")
                (map 'list (lambda (m) (gethash "name" m)) (gethash "modes" manifest))))))
@@ -48,11 +49,10 @@ expression, (portal.demo1::portal-browser-faculties :index)"
   "The page's #main carries the Alpine data in which the client keeps each
    pane's place, which a refresh, replacing #main's contents, does not lose
    (SEED-D71)."
-  (let* ((page (build-page))
-         (data (search "x-data=" page :start2 (search "id=main" page)))
-         (end (search ">" page :start2 data)))
-    (is (search "nav :" page :start2 data :end2 end))
-    (is (search "places :" page :start2 data :end2 end))))
+  (let ((data (page-attribute (build-page) "x-data")))
+    (is-true data)
+    (is (search "nav :" data))
+    (is (search "places :" data))))
 
 (def-test keys-rendered-for-mousetrap ()
   "The manifest's combos are Mousetrap's key strings, each with the term
@@ -79,7 +79,9 @@ expression, (portal.demo1::portal-browser-faculties :index)"
     (is (null (gethash "k" table)))
     (is (null (gethash "contextmenu" table)))
     (is (notany (lambda (combo) (search "kp" combo))
-                (loop :for c :being :the :hash-keys :of table :collect c)))))
+                (loop :for c :being :the :hash-keys :of table :collect c)))
+    ;; Hyper has no Mousetrap name, so no combo can hold it.
+    (is (null (pla.browser.maple::mousetrap-combo '("hyper") "up")))))
 
 (def-test client-build-is-deterministic ()
   "The client builds the same in any image: Parenscript's numbering of the
