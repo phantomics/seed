@@ -6,7 +6,11 @@ subtype:       prior-art
 scope:         project
 project:       Seed
 language:      en
-status:        Draft
+status:        Accepted
+authors:
+  - Andrew Sengul
+approved-by:   Andrew Sengul
+reviewed:      2026-12-08
 provenance:
   assistant:   claude-opus-5-5
 relates-to:
@@ -20,6 +24,9 @@ relates-to:
   - LEXTER-0028
   - LEXTER-0031
 cites:
+  - title:     "Exact: Essential eXpression Articulating Coherent Topology"
+    locator:   "~/src/chat/Exact.md"
+    external:  true
   - title:     "Quadratic, the main line at its last MIT-licensed commit"
     locator:   "github.com/quadratichq/quadratic, read in the fork github.com/apryse/quadratic, commit d6e9b0595 (2023-08-25), MIT licence"
     external:  true
@@ -31,6 +38,9 @@ cites:
     external:  true
   - title:     "pixi-viewport"
     locator:   "github.com/pixijs-userland/pixi-viewport, commit 7828ff1 (2026-12-01), version 7.1.0, MIT"
+    external:  true
+  - title:     "KLineChart"
+    locator:   "github.com/klinecharts/KLineChart, commit 4a67cb9 (2026-11-17), npm klinecharts 10.1.1, Apache-2.0"
     external:  true
   - title:     "Glide Data Grid"
     locator:   "github.com/glideapps/glide-data-grid, commit 0875d78 (2026-01-21), npm 6.0.3, MIT"
@@ -163,12 +173,34 @@ The stance is **learning from prior art**. Formula engines, storage and
 calculation are out of scope except where they stand in the way of using a
 renderer by itself.
 
+**Exact and the provider interface.** The question of one stack is read
+through Exact (cited), the methodology the chart-editing Survey applies.
+SEED-0012 divides chart editing at a joint: a figure is described once, in a
+Lisp vocabulary, as geometry in data space — anchors in time and value, and
+parameters such as a retracement's ratios — and a provider draws it behind a
+narrow interface (SEED-0012#finding-the-joints). A renderer evaluated here
+is therefore a candidate provider, not a home for the vocabulary: a
+vocabulary shaped by its renderer would be the downward absorption SEED-0012
+finds in the current figures, held inside dygraphs' callbacks. Whether one
+renderer can serve the sheet, the chart and the drawing is a question of
+*collection*, Exact's term for finding one form behind things from
+different fields. It asks which universals the three uses share, and
+whether a layer built on them would be confirmed by a second instance or
+would generalise along the wrong lines, as a design built before its joint
+is known risks doing. Three open questions bear on it: whether charts need
+one provider or two (SEED-O29), whether figures are compiled for a provider
+or interpreted on the client (SEED-O31), and whether drawing shapes and
+chart figures are one figure form (SEED-O43).
+
 Ten renditions follow: three Canvas 2D grid components (Glide Data Grid,
 canvas-datagrid, x-spreadsheet); Google's canvas-rendered editors; a scene
 graph on WebGL and WebGPU (PixiJS 8); Quadratic's MIT-era renderer on PixiJS;
 Figma, as an upper bound; a grid of virtualised page elements (AG Grid
 Community); the integrated spreadsheet systems IronCalc, Grist, HyperFormula
-and Univer, as one rendition; and Seed.
+and Univer, as one rendition; and Seed. After the comparison, two sections
+take up the question of one stack: the universals the three uses share,
+and a drawable layer on PixiJS measured against SEED-0012's requirements
+for a chart provider, beside KLineChart, SEED-0012's first provider.
 
 
 ## The Shared Scenario
@@ -215,7 +247,7 @@ Table: Evaluation criteria R1–R10.
 | R4 | Accessibility | A layer that screen readers read as a grid, kept in step with the point |
 | R5 | Separability | The renderer can be fed from an external data model, without its own engine or a framework |
 | R6 | Fit with Seed's client | Mounted as a registered component given data (SEED-D32); selection, point, drafts and modes owned by the server (SEED-D34); keys from Seed's tables (SEED-D69) |
-| R7 | One stack for three uses | The same means of drawing can also draw a candlestick chart and freehand strokes |
+| R7 | One stack for three uses | The same means of drawing can also draw a candlestick chart and freehand strokes, as instances of forms the three uses share (see "Universals Across the Three Uses") |
 | R8 | Carry-over | Its techniques or its code carry over to a native window or a terminal |
 | R9 | Licence and maintenance | A permissive licence over everything Seed would use, and active maintenance |
 | R10 | Weight | What it adds to the page, beside htmx and Alpine.js |
@@ -417,7 +449,8 @@ sharp at any zoom and suited to cells; and `HTMLText`, rich and expensive.
 written.
 
 **R3 — Interaction: partial.** Federated pointer events with hit areas; zoom
-and panning from pixi-viewport; `DOMContainer`, which places a real
+and panning from pixi-viewport, whose wheel and pinch can zoom one axis
+alone, as a chart's time axis zooms; `DOMContainer`, which places a real
 `<input>` in the scene, is marked experimental (`src/dom/DOMContainer.ts`).
 
 **R4 — Accessibility: weak.** The accessibility system lays a page element
@@ -792,6 +825,96 @@ none expects a server to own the point, the mode and the draft, as Seed's
 does. Third, **no canvas renderer reaches screen readers without a separate
 layer of page elements**, and where one exists it was built deliberately,
 late and at cost.
+
+
+## Universals Across the Three Uses
+
+The renditions show the parts of a drawable layer scattered across systems
+built for one use each. Gathered, in Exact's sense of collection, they
+suggest that what a sheet, a chart and a drawing share is narrower than
+"one renderer": it is a space to draw in, and figures anchored in it.
+
+Table: Candidate universals of a drawable layer, as each of the three uses would instantiate them.
+
+| Universal | In a sheet | In a chart | In a drawing | Where the renditions show it |
+|---|---|---|---|---|
+| **Axis**: an ordered mapping between a coordinate in data and a position on screen, not necessarily uniform | Rows of varying height and columns of varying width | Bars by index, with sessions' gaps closed, and price on a linear or logarithmic scale | Uniform pixels of the image | IronCalc's runs searched by bisection (`axis.ts`); SEED-0012's requirement that a provider handle bars with gaps |
+| **Viewport**: two axes, with panning, zoom, and conversion between data and screen | The visible window of the grid, zoomed whole | The visible bars, zoomed along time, with price scaled to fit | The visible part of the canvas, zoomed whole | pixi-viewport's conversions between world and screen; Quadratic's editor placed by the viewport's transform |
+| **Anchored figure**: anchors in a space, geometry derived from them, and parameters | A selected range, two anchors in column and row; the fill handle | A trend line, retracement or channel (SEED-0012's figures) | A stroke, many anchors with times and pressures (SEED-0014's stroke event stream); a shape | SEED-0012's universals of anchors, derivations and families |
+| **Handle and snap**: anchors dragged, and snapped to what the space offers | Snapping to cell edges | Snapping to a bar's open, high, low or close | Snapping to pixels, or to a grid | KLineChart's magnet (SEED-0012); Glide's and IronCalc's fill handles |
+| **Layer and region**: drawing in layers, cached by region, marked dirty by change | Grid lines, cells, selection, headings | Series, figures, crosshair | The image, and the provisional stroke | Quadratic's layers and regions; Univer's buffered viewports; SEED-0014's incremental rendering |
+
+What does not collect is as telling. Laying out text in cells — overflow,
+clipping, number formats — belongs to the sheet; drawing candles, choosing
+ticks and formatting axis labels belong to the chart's series; a brush's
+profile and the effects of SEED-0014 belong to the drawing. These are
+presets and series drawn *in* a space, not parts of the layer.
+
+**SEED-O43, tentatively.** SEED-O43 asks whether the difference between
+anchors in image pixels and anchors in time and price belongs to the space
+a figure lives in or to the figure. The table suggests the space: an axis
+supplies the coordinates, the viewport the conversion, and the space the
+features to snap to, so that a figure is only anchors, derived geometry and
+parameters. `define-chart-figure` would then be the chart's preset of a
+general figure form, and a sheet's selected range and a drawing's stroke
+would be figures in their own spaces. This is a candidate joint, not a
+confirmed one.
+
+**The evidence is uneven.** Of the three uses, only the chart has an ad hoc
+version to learn from — dygraphs with the figures of `systems/abcd`
+(SEED-0012#starting-point). The sheet's renderer and the drawing do not yet
+exist. By Exact's rule that repetition reveals the joint, the table is a
+hypothesis, and each universal should be built when it recurs: axes and the
+viewport when the sheet's renderer is built, anchored figures and handles
+when a second chart provider is, and strokes when drawing is.
+
+**What carries over is the vocabulary.** Because a figure is geometry in
+data space, evaluated in Lisp as well as drawn
+(SEED-0012#one-description-many-uses), a provider outside the browser can
+draw the same definitions: a terminal provider could render a retracement's
+levels as Lexter's character graphics or tiles. For R8, the space and the
+figure carry over; the renderer need not.
+
+
+## A Drawable Layer as a Chart Provider
+
+SEED-0012 states what a chart provider must do (SEED-0012#requirements).
+Measured against those requirements, KLineChart, SEED-0012's first provider,
+and a drawable layer on PixiJS differ in who writes what. KLineChart is read
+at version 10.1.1 (commit `4a67cb9`, Apache-2.0, no runtime dependencies);
+PixiJS and pixi-viewport at the revisions of their rendition.
+
+Table: SEED-0012's requirements for a chart provider, as KLineChart meets them, as PixiJS and pixi-viewport give the means, and what Seed would write on PixiJS.
+
+| Requirement | KLineChart 10.1.1 | PixiJS 8 with pixi-viewport | What Seed writes on PixiJS |
+|---|---|---|---|
+| Render series with axes, pan and zoom | Candles, or an area series; axes that can be registered and overridden, and several price axes; panning and zoom by gesture and by method (`zoomAtTimestamp`, `scrollToTimestamp`) | Drawing, and panning; zoom along one axis alone, by the `axis` option of the wheel and pinch plugins, with `keepAspectRatio` off in `ClampZoom` | Axes with ticks and labels; price rescaled to the visible bars; the crosshair |
+| Convert between data and pixel coordinates | `convertToPixel` and `convertFromPixel`, by timestamp, bar index and value; the public methods snap to whole bars, and positions within a bar use helpers the package does not export | Conversion between the viewport's world and the screen | The axes that map data to the world: bars by index, price by scale |
+| Draw a figure's geometry | A template's `createPointFigures` receives the points as pixels and returns lines, polygons, circles, arcs, rectangles, text and paths; `registerFigure` adds kinds | `Graphics` paths, lines and shapes; `BitmapText` | The geometry language's client side, as on any provider (SEED-O31) |
+| Handles, movement and snapping for anchors, reporting new anchors at the end of an edit | Built in: point handles, dragging of points and of the whole overlay, weak and strong magnets to the bars' prices; `onDrawEnd` and `onPressedMoveEnd` report points as timestamp, bar index and value | Pointer events and hit areas | Handles, dragging and snapping, once, over anchors in any space |
+| Draw candles | Built in; since 10.1.0 a callback can colour each bar | Rectangles and lines in `Graphics` | The candle series, batched |
+| Handle bar data with gaps directly | The time axis is indexed by bar, so sessions' gaps take no space | — | The bar axis |
+
+On KLineChart, Seed writes only what SEED-0012 planned: the translation of
+`define-chart-figure` into overlay templates, or an interpreter of figures
+on the client. On PixiJS, Seed writes the chart itself — axes, ticks,
+labels, rescaling, the crosshair, candles, handles and snapping — which is
+roughly the work KLineChart's own 240 KB of minified code does. The table
+divides that work in two. Axes, the conversion between data and screen,
+and handles with snapping are the universals of the previous section,
+which a sheet on PixiJS would need as well. Ticks, labels, rescaling, the
+crosshair and candles are the chart's own series. A chart provider on
+PixiJS is therefore cheap only after a sheet on PixiJS has built the
+universals; before that, it is the whole of a chart library.
+
+Three of KLineChart's properties bear on Seed's client as well. Its hotkeys
+are handled by a `keydown` listener on the whole document, which would
+compete with Seed's generic binder (SEED-D59), as the grid components'
+listeners do (R6). It renders no ARIA (R4). And its overlays are the means
+for the linked chart and markup of S4 and S5: it reports clicks on bars and
+the crosshair's position by timestamp, can colour chosen bars, and, since
+10.0.0, has a built-in `brush` overlay that records a freehand stroke as
+points in time and price.
 
 
 ## Native and Terminal Media
