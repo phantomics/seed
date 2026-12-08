@@ -732,7 +732,7 @@ canvas-datagrid
 (`generate/generate.lisp:branch-spec-cvdatagrid-tree@f55abca`), at 0.4.6,
 which calls `eval`; with htmx's evaluation of the values on `#main`, that
 makes the page need `'unsafe-eval'` under a Content Security Policy
-(SEED-DRAFT-legacycleanuplog); charts are drawn with Dygraph, fetched as a
+(SEED-0020); charts are drawn with Dygraph, fetched as a
 pinned library
 (`platform/browser/pla.browser.maple/maple.lisp:*flat-sources*@f55abca`).
 There is no drawing canvas; an atrament interface holds only a

@@ -1,11 +1,15 @@
 ---
-id:            SEED-DRAFT-legacycleanuplog
+id:            SEED-0020
 title:         "Legacy Cleanup: Development Log"
 genre:         Log
 scope:         project
 project:       Seed
 language:      en
-status:        Draft
+status:        Implemented
+authors:
+  - Andrew Sengul
+approved-by:   Andrew Sengul
+reviewed:      2026-12-08
 provenance:
   assistant:   claude-opus-5-5
 relates-to:
