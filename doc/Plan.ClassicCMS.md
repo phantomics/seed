@@ -1169,7 +1169,7 @@ them in their own ways. The navigation projection (SEED-D38) stays in
 
 ### SEED-DRAFT-classiccms-D27 — A pane's control banks are a row of any number
 
-**Status:** Proposed
+**Status:** Implemented
 **Context:** SEED-D45 gives each branch view two control banks, primary and
 secondary. Raised in review: some configurations have more than two banks,
 and some only one; the banks should be seen as a variable number of
@@ -1855,8 +1855,11 @@ Each step is recorded in a Log (SEED-0016) as it lands.
      roles with NVDA (SEED-O60).
 10. **Step 9 — Sorting.** The `:sorting` default and the `:move` operation,
    by drag-and-drop and by keyboard, with Space picking an item up
-   (SEED-D41). To be detailed when it comes.
+   (SEED-D41). To be detailed when it comes, after the wiki demo
+   (SEED-0018).
 11. **Later — Survey increments B–E,** in outline: workflow controls filtered
-   by permission (B); the rendered preview (C); the wiki views (D); the
+   by permission (B); the rendered preview (C); the wiki views (D), now
+   planned in their own Plan, the wiki demo (SEED-0018), which comes before
+   step 9, sorting, since the wiki does not need it; the
    branch-object migration, with operations, effect classes and Classic
    writes as queued effects (E, SEED-0009). Each is planned when it comes.
