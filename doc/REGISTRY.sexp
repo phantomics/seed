@@ -208,3 +208,4 @@
 (:id "SEED-D108" :kind :decision :draft "SEED-DRAFT-classiccmslog-D11" :host "SEED-0016" :date "2026-12-08" :by "Andrew Sengul")
 (:id "SEED-D109" :kind :decision :draft "SEED-DRAFT-classiccmslog-D12" :host "SEED-0016" :date "2026-12-08" :by "Andrew Sengul")
 (:id "SEED-D110" :kind :decision :draft "SEED-DRAFT-classiccmslog-D13" :host "SEED-0016" :date "2026-12-08" :by "Andrew Sengul")
+(:id "SEED-O79" :kind :open-question :draft "SEED-DRAFT-interfacemodels-O6" :host "SEED-0005" :date "2026-12-08" :by "Andrew Sengul")

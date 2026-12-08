@@ -224,4 +224,4 @@ Table: Decision, open-question, and memo records in the SEED namespace.
 | [SEED-O76](Plan.LegacyCleanup.md#seed-o76--the-test-directorys-layout) | Open question | The test directory's layout | — | SEED-0019 |
 | [SEED-O77](Plan.LegacyCleanup.md#seed-o77--placeholder-npm-interfaces) | Open question | Placeholder npm interfaces | — | SEED-0019 |
 | [SEED-O78](Plan.ClassicCMS.md#seed-o78--how-do-keymaps-reach-the-text-editors) | Open question | How do keymaps reach the text editors? | — | SEED-0015 |
-| [SEED-DRAFT-interfacemodels-O6](Survey.InterfaceModels.md#seed-draft-interfacemodels-o6--should-seed-declare-dependencies-and-triggers) | Open question | Should Seed declare dependencies and triggers? | — | SEED-0005 |
+| [SEED-O79](Survey.InterfaceModels.md#seed-o79--should-seed-declare-dependencies-and-triggers) | Open question | Should Seed declare dependencies and triggers? | — | SEED-0005 |

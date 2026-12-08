@@ -109,7 +109,7 @@ open-questions:
   - SEED-O3
   - SEED-O4
   - SEED-O5
-  - SEED-DRAFT-interfacemodels-O6
+  - SEED-O79
 ---
 
 # Interface Models and Data–Interface Unification: Survey
@@ -629,7 +629,7 @@ system succeeds and how it is lost. Six parallels organise the comparison.
    watchers — a watcher is a trigger on arriving data — but no declared
    dependency: a value defined by an expression over others, recomputed
    lazily when they change, and shown like any other value
-   (SEED-DRAFT-interfacemodels-O6). A "two-line spreadsheet" is a fair
+   (SEED-O79). A "two-line spreadsheet" is a fair
    benchmark for whether Seed's derived interfaces reach K's density.
 4. **Simplicity that moves cost to users.** Removing the interface made K
    smaller, but every customer then paid for a separate front end — the
@@ -1127,7 +1127,7 @@ dependence a deliberate feature — predictable, cheap and easy to trace — or
 an accident to remove? If deliberate, should processors declare what they
 depend on, so that an order can be checked rather than assumed?
 
-### SEED-DRAFT-interfacemodels-O6 — Should Seed declare dependencies and triggers?
+### SEED-O79 — Should Seed declare dependencies and triggers?
 
 A+ and K made dashboards dense by attaching two things to variables: a
 *dependency*, an expression that defines a variable from others and is
