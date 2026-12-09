@@ -77,6 +77,11 @@
   "The page of WIKI whose anchor is ANCHOR, ignoring case, or NIL."
   (classic.models.common:find-page wiki anchor))
 
+(defun wiki-missing-links (page)
+  "The anchors PAGE links to that name no page, from Classic's records of
+   the page's broken links, which Classic heals as the pages are written."
+  (classic.models.common:page-broken-links page))
+
 (defun wiki-pages (&optional (wiki *wiki*))
   "The pages of WIKI that are not deleted, in the order of their titles,
    ignoring case."

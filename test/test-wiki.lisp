@@ -343,3 +343,94 @@
   (with-clean-wiki
     (assert-that (call-wiki (make-session) (envelope :action "seed-test-undeclared-action"))
                  (has-plist-entries :error (has-type 'string)))))
+
+;;; Publishing (SEED-0018, W2).
+
+(in-suite cms-wiki-publishing)
+
+(def-test missing-links-are-the-pages-not-yet-written ()
+  "A page's missing links are those to pages that do not exist, from
+   Classic's records, and writing a page they name removes it from them."
+  (with-clean-wiki
+    (write-test-page "Lexis" "Reads [[Markdown]] and [[Seed]].")
+    (write-test-page "Seed" "A system.")
+    (assert-that (demo.access:wiki-missing-links (demo.access:wiki-page "Lexis")) (contains "Markdown"))
+    (write-test-page "Markdown" "A notation.")
+    (is (null (demo.access:wiki-missing-links (demo.access:wiki-page "Lexis"))))))
+
+(def-test a-draft-s-edit-view-has-publish ()
+  "The edit view of a draft has a Publish control carrying the page's
+   anchor, and shows the page's state."
+  (with-clean-wiki
+    (write-test-page "Seed")
+    (let ((session (make-session)))
+      (open-page-edit session "Seed")
+      (let* ((tree (view-tree (seed.branch.demo.access::wiki-edit-view session)))
+             (publish (publish-page-control tree)))
+        (is-true publish)
+        (assert-that (com.inuoe.jzon:parse (tree-attr publish :data-args)) (has-hash-entries "anchor" "Seed"))
+        (is (search "draft" (tree-text (first-tree tree (lambda (n) (search "page-state" (or (tree-attr n :class) "")))))))))))
+
+(def-test a-published-page-s-edit-view-has-no-publish ()
+  "The edit view of a page already published has no Publish control, and
+   shows that it is published."
+  (with-clean-wiki
+    (write-test-page "Seed")
+    (demo.access:publish-wiki-page "Seed")
+    (let ((session (make-session)))
+      (open-page-edit session "Seed")
+      (let ((tree (view-tree (seed.branch.demo.access::wiki-edit-view session))))
+        (is (null (publish-page-control tree)))
+        (is (search "published" (tree-text (first-tree tree (lambda (n) (search "page-state" (or (tree-attr n :class) "")))))))))))
+
+(def-test publish-publishes-the-page-and-stays ()
+  "Publish publishes the page whose anchor the control carries, and the
+   edit view stays open on it."
+  (with-clean-wiki
+    (write-test-page "Seed")
+    (let ((session (make-session)))
+      (open-page-edit session "Seed")
+      (assert-that (call-wiki session (envelope :action "publish" :args '(("anchor" . "Seed"))))
+                   (has-plist-entries :ok t))
+      (is (string= "published" (classic.schema.alpha:current-state (demo.access:wiki-page "Seed"))))
+      (is (eq :edit (session-value session :wiki-mode))))))
+
+(def-test publish-refusals-are-answered-with-an-error ()
+  "Publishing a page that does not exist, or one already published, is
+   answered with the access layer's message as an error."
+  (with-clean-wiki
+    (write-test-page "Seed")
+    (demo.access:publish-wiki-page "Seed")
+    (let ((session (make-session)))
+      (assert-that (call-wiki session (envelope :action "publish" :args '(("anchor" . "Nowhere"))))
+                   (has-plist-entries :error (has-type 'string)))
+      (assert-that (call-wiki session (envelope :action "publish" :args '(("anchor" . "Seed"))))
+                   (has-plist-entries :error (has-type 'string))))))
+
+(def-test the-edit-view-lists-missing-links ()
+  "The edit view of a page with links to pages not yet written lists them,
+   and that of a page without any shows no such list."
+  (with-clean-wiki
+    (write-test-page "Lexis" "Reads [[Markdown]] and [[Notation]].")
+    (write-test-page "Seed" "A system.")
+    (let ((session (make-session)))
+      (flet ((missing-text (anchor)
+               (open-page-edit session anchor)
+               (let ((node (first-tree (view-tree (seed.branch.demo.access::wiki-edit-view session))
+                                       (lambda (n) (search "page-missing-links" (or (tree-attr n :class) ""))))))
+                 (and node (tree-text node)))))
+        (let ((text (missing-text "Lexis")))
+          (is (search "Markdown" text))
+          (is (search "Notation" text)))
+        (is (null (missing-text "Seed")))))))
+
+(def-test the-list-marks-pages-with-missing-links ()
+  "A row of the list whose page has links to pages not yet written says
+   how many; the others do not."
+  (with-clean-wiki
+    (write-test-page "Lexis" "Reads [[Markdown]] and [[Notation]].")
+    (write-test-page "Seed" "A system.")
+    (let* ((tree (view-tree (seed.branch.demo.access::wiki-list-view)))
+           (rows (find-trees tree (lambda (n) (search "page-row" (or (tree-attr n :class) ""))))))
+      (is (search "2 links to pages not yet written" (tree-text (first rows))))
+      (is (null (search "not yet written" (tree-text (second rows))))))))

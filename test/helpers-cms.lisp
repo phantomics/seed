@@ -22,6 +22,8 @@
   :description "The wiki demo's store: pages written, published and listed through one access layer, their addresses, and the sample pages")
 (def-suite cms-wiki-authoring :in cms
   :description "The wiki demo's authoring branch: its list of pages, and pages created and edited through one form, by anchor")
+(def-suite cms-wiki-publishing :in cms
+  :description "Publishing the wiki demo's pages, and the links to pages not yet written shown to their authors")
 
 ;;; -----------------------------------------------------------------------
 ;;; Fixtures
@@ -78,6 +80,10 @@
   (call-wiki session (envelope :action action :collection "page"
                                :args (and anchor `(("anchor" . ,anchor)))
                                :fields fields)))
+
+(defun publish-page-control (tree)
+  "The Publish control of a rendered TREE, or NIL."
+  (first-tree tree (lambda (n) (equal "publish" (tree-attr n :data-action)))))
 
 (defun page-titles (pages)
   "The titles of PAGES, in their order."

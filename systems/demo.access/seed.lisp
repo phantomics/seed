@@ -22,7 +22,8 @@
   (:shadowing-import-from #:seed.bridge.classic #:panel-lens #:lens-fields)
   (:import-from #:demo.access #:*blog* #:*default-account*
                 #:wiki-page #:wiki-pages #:wiki-title-problem #:wiki-body-problem
-                #:write-wiki-page #:revise-wiki-page #:wiki-error #:wiki-error-message))
+                #:write-wiki-page #:revise-wiki-page #:wiki-error #:wiki-error-message
+                #:publish-wiki-page #:wiki-missing-links))
 
 (in-package :seed.branch.demo.access)
 
@@ -447,15 +448,25 @@
 ;;; name them by it.  The branch reaches Classic's wiki only through
 ;;; demo.access's access layer.
 
+(defun wiki-missing-links-mark (page)
+  "How many of PAGE's links name pages not yet written, as the list marks
+   it, or NIL when none do (SEED-D80)."
+  (let ((count (length (wiki-missing-links page))))
+    (and (plusp count)
+         (format nil "~d link~:p to pages not yet written" count))))
+
 (defun wiki-page-row (page)
-  "A row of the list of pages: PAGE's title and state, and a control to edit
-   it, carrying its anchor.  The row's record is the anchor, which keys it
-   in the navigation projection (SEED-D40)."
-  (let ((anchor (page-anchor page)))
+  "A row of the list of pages: PAGE's title and state, a mark if it links
+   to pages not yet written, and a control to edit it, carrying its anchor.
+   The row's record is the anchor, which keys it in the navigation
+   projection (SEED-D40)."
+  (let ((anchor (page-anchor page))
+        (mark (wiki-missing-links-mark page)))
     (dx (:as :page-row (:layout :horizontal :even) :record anchor)
-        (dx (:as :headline :by :observing) (headline page))
-        (dx (:as :state :by :observing) (or (current-state page) "draft"))
-        (make-control :edit "edit" :args (list :anchor anchor)))))
+        (remove nil (list (dx (:as :headline :by :observing) (headline page))
+                          (dx (:as :state :by :observing) (or (current-state page) "draft"))
+                          (and mark (dx (:as :missing-links :by :observing) mark))
+                          (make-control :edit "edit" :args (list :anchor anchor)))))))
 
 (defun wiki-list-view ()
   "The list of pages: a row for each page not deleted, by title, or a note
@@ -475,10 +486,14 @@
             (or (and page (headline page)) ""))
         (dx (:as :markdown :by :provision-text :name :body) (list *system* :wiki))
         (dx (:as :controls)
-            (if page
-                (make-control :save "Save" :submitting t :args (list :anchor anchor))
-                (make-control :create "Create" :submitting t))
-            (make-control :back "Back")))))
+            (remove nil (list (if page
+                                  (make-control :save "Save" :submitting t :args (list :anchor anchor))
+                                  (make-control :create "Create" :submitting t))
+                              ;; A draft is published as it is stored, apart
+                              ;; from the form's unsaved changes (SEED-D79).
+                              (and page (equal "draft" (current-state page))
+                                   (make-control :publish "Publish" :args (list :anchor anchor)))
+                              (make-control :back "Back")))))))
 
 (defun wiki-edit-page (state)
   "The page the edit view edits, or NIL."
@@ -509,15 +524,26 @@
    and Back."
   (let ((page (wiki-edit-page state)))
     (if page
-        (dx (:as :edit-view)
-            (format nil "Editing: ~a" (headline page))
-            (dx (:as :page-anchor :by :observing) (format nil "Anchor: ~a" (page-anchor page)))
-            (wiki-page-form :page page))
+        (let ((missing (wiki-missing-links page)))
+          (dx (:as :edit-view)
+              (remove nil
+                      (list (format nil "Editing: ~a" (headline page))
+                            (dx (:as :page-anchor :by :observing)
+                                (format nil "Anchor: ~a" (page-anchor page)))
+                            (dx (:as :page-state :by :observing)
+                                (format nil "State: ~a" (or (current-state page) "draft")))
+                            ;; The links to pages not yet written, from
+                            ;; Classic's records (SEED-D80).
+                            (and missing
+                                 (dx (:as :page-missing-links :by :observing)
+                                     (format nil "Links to pages not yet written: ~{~a~^, ~}"
+                                             missing)))
+                            (wiki-page-form :page page)))))
         (dx (:as :edit-view)
             "This page no longer exists."
             (dx (:as :controls) (make-control :back "Back"))))))
 
-(defparameter +wiki-actions+ '(:new :create :edit :save :back)
+(defparameter +wiki-actions+ '(:new :create :edit :save :publish :back)
   "The actions the wiki's branch declares.")
 
 (defun wiki-action (name)
@@ -586,6 +612,16 @@
                              anchor)))))
     (list :ok t)))
 
+(defun wiki-publish (state args)
+  "Publish the page whose anchor the Publish control's arguments carry, as
+   it is stored (SEED-D79), staying in the edit view; answer the access
+   layer's refusal as an error."
+  (declare (ignore state))
+  (handler-case (progn (publish-wiki-page (or (getf args :anchor) ""))
+                       (list :ok t))
+    (wiki-error (condition)
+      (list :error (wiki-error-message condition)))))
+
 (defun wiki-back (state)
   "Return to the list, discarding the view's drafts."
   (discard-drafts)
@@ -630,6 +666,7 @@
            (:create (wiki-create state fields))
            (:edit   (wiki-edit state args))
            (:save   (wiki-save state args fields))
+           (:publish (wiki-publish state args))
            (:back   (wiki-back state))
            (t (list :error (format nil "The wiki has no action ~s." action)))))
 
