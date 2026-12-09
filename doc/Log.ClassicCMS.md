@@ -2661,6 +2661,99 @@ Two findings are left for later (Outstanding Work):
   left, would make a reload keep what was typed, at the cost of a
   request at each pause.
 
+## Update 2026-12-09 — The wiki demo, W1a: the wiki's store
+
+Landed at `5d84369`, the first part of W1 of the wiki demo's Plan
+(SEED-0018), whose work this Log records. W1, the wiki and its authoring
+branch, was split in two: W1a, here, the wiki's foundations, without an
+interface, and W1b, the interface — the Wiki tab, its list, the forms and
+their actions — so that no commit shows controls whose views have not
+arrived. W0 of the Plan, the documents around it, was done at `aeb8c6a`
+and `c7b583a`: the Survey (SEED-0011) gained dated notes where its account
+of Lexis and the composer no longer holds, and SEED-0015's Roadmap points
+its increment D to SEED-0018, before step 9.
+
+### The wiki and its account
+
+`demo.access` holds the wiki in `*wiki*`, an imprint of its own made with
+Classic's `make-wiki` (SEED-D74), and its account in `*wiki-account*`: an
+editor, who can both write and publish. Both are made, with the sample
+pages, when the system loads, unless they exist already
+(`systems/demo.access/setup.lisp:make-demo-wiki@5d84369`).
+
+### One layer over Classic's wiki
+
+The demo reaches Classic's wiki only through a few functions in
+`systems/demo.access/setup.lisp@5d84369`, as SEED-0018's "Tensions and Risks" asks, so that a change in
+Classic touches one place. They silence Classic's reports to standard
+output (`systems/demo.access/setup.lisp:quietly@5d84369`), and turn its several ways of failing — a
+plain error for a duplicate anchor, and a printed note and NIL for an
+unknown page or a transition its workflow refuses — into one condition,
+`wiki-error`, carrying a message for the person writing:
+
+- `write-wiki-page` writes a draft titled by its anchor
+  (`systems/demo.access/setup.lisp:write-wiki-page@5d84369`);
+- `publish-wiki-page` publishes one (`systems/demo.access/setup.lisp:publish-wiki-page@5d84369`);
+- `wiki-page` finds a page by its anchor, ignoring case, and `wiki-pages`
+  lists those not deleted, by title (`systems/demo.access/setup.lisp:wiki-pages@5d84369`).
+
+### A page's address
+
+`systems/demo.access/setup.lisp:wiki-slug@5d84369` gives a page's slug: its anchor's letters and
+digits, lowercased, with each run of other characters between them made
+one hyphen, and none at either end (SEED-D78); letters outside ASCII are
+kept, as SEED-O72 leaves open. `systems/demo.access/setup.lisp:wiki-title-problem@5d84369` says why a
+title cannot name a new page: it has no letter or digit, so no address; it
+names a page that exists, in any case; or its slug is another page's, as
+"C++" is "C"'s, naming that page. `write-wiki-page` refuses such a title,
+writing nothing, so that the sample pages and the branch obey one rule.
+
+### The sample pages
+
+Since the store is in memory, the wiki starts with sample pages, chosen to
+show each kind of link (SEED-D74): Welcome, Seed, Classic and Lexis,
+published and linking to each other; Roadmap, a draft, linked from
+Welcome; and a link from Lexis to Markdown, a page not yet written
+(`systems/demo.access/setup.lisp:+sample-wiki-pages+@5d84369`). Their text describes the three systems
+the demo joins. A link is written in double square brackets in the pages'
+prose, not shown in code, since Classic reads links from the raw text and
+would take one in code for a link (SEED-O74).
+
+### Verification
+
+`test/test-wiki.lisp@5d84369` adds the suite `cms-wiki` to
+`seed.cms.test`: 11 tests, 29 checks, each against a fresh, empty wiki that
+`with-clean-wiki` binds (`test/helpers-cms.lisp@5d84369`). They cover the
+slugs; a page written as a draft; Classic's reports silenced; a title
+without letters or digits, a title naming an existing page, and a title
+whose address is taken, each refused with nothing written; publishing, and
+publishing an unknown page or one already published refused; the list's
+order; and the sample pages, with their states, links, backlinks and
+broken link. Run against five mutants, four — slugs without the runs
+collapsed, no check of a taken address, publishing not refusing a page
+already published, and the list unsorted — failed the tests meant for
+them. The fifth, the silencing removed from `write-wiki-page`, changed
+nothing that can be seen: `create-page` prints nothing today, and the
+silencing is a guard against its doing so; the test that reports are
+silenced catches the one function that prints, `publish-page`.
+
+`asdf:test-system` on `portal.demo1` ran 135 checks, the CMS's 106 and the
+new 29, all passing, in a fresh image. The new code compiles without
+warnings, the portal builds the demo's wiki when it loads, and the check of
+the portal by keyboard in jsdom gave the same output as before.
+
+### Files
+
+Table: Files changed in W1a, at `5d84369`.
+
+| File | Action | Description |
+|---|---|---|
+| `systems/demo.access/setup.lisp` | Modified | The wiki, its account, the access layer, slugs, the sample pages |
+| `systems/demo.access/package.lisp` | Modified | The wiki's names exported |
+| `test/test-wiki.lisp` | **New** | The suite `cms-wiki` |
+| `test/helpers-cms.lisp`, `test/package-cms.lisp`, `test/seed.cms.test.asd` | Modified | The suite, `with-clean-wiki`, `page-titles`; `has-item` and `has-items` imported |
+
+
 ## Outstanding Work
 
 - Step 8 of SEED-0015: the trial with a screen reader, shelved — Orca
@@ -2671,13 +2764,13 @@ Two findings are left for later (Outstanding Work):
   8d2: a tab stop for each bank and the work area; no point set on a
   first visit; and the visited memory shared by the create and edit
   forms, whose keys match.
-- The wiki demo, planned in SEED-0018, and step 9 of
-  SEED-0015, sorting.
+- The wiki demo (SEED-0018): W1b, the Wiki tab, its list, the page form
+  and its actions, the body's limit, and keys encoded in the client's
+  paths; then W2, publishing, W3, the public face, and W4, the links
+  between them. Then step 9 of SEED-0015, sorting.
 - Correct Seed's ProseMirror bootstrap and add `prosemirror-keymap`, when
   `:provision-document` arrives.
 - Show an article's author by name in the metadata panel, through a
   sublens, rather than as the person's URI.
 - Check the portal's template "create" button, now that `formInput`
   reaches the client.
-- Adopt cl-hamcrest's matchers in the test suites, as the Square standard
-  requires.
