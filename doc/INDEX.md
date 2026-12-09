@@ -30,7 +30,7 @@ Table: Documents in the SEED namespace.
 | [SEED-0018](Plan.WikiDemo.md) | A Simple Wiki Demo: Development Plan | Plan | project | Accepted | — |
 | [SEED-0019](Plan.LegacyCleanup.md) | Legacy Cleanup: Development Plan | Plan | project | Accepted | — |
 | [SEED-0020](Log.LegacyCleanup.md) | Legacy Cleanup: Development Log | Log | project | Implemented | — |
-| [SEED-DRAFT-drawableinterfaces](Eval.DrawableInterfaces.md) | Drawable Interfaces: Renderers for Sheets, Charts and Drawing as Prior Art | Eval (prior-art) | project | Accepted | — |
+| [SEED-0021](Eval.DrawableInterfaces.md) | Drawable Interfaces: Renderers for Sheets, Charts and Drawing as Prior Art | Eval (prior-art) | project | Accepted | — |
 
 Table: Decision, open-question, and memo records in the SEED namespace.
 
