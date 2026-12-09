@@ -2754,6 +2754,115 @@ Table: Files changed in W1a, at `5d84369`.
 | `test/helpers-cms.lisp`, `test/package-cms.lisp`, `test/seed.cms.test.asd` | Modified | The suite, `with-clean-wiki`, `page-titles`; `has-item` and `has-items` imported |
 
 
+## Update 2026-12-09 — The wiki demo, W1b: the authoring interface
+
+Landed at `3914d63`, completing W1 of SEED-0018: the Wiki tab, its list of
+pages, and one page form for create and edit.
+
+### The branch
+
+The portal gains a third tab, Wiki, holding the branch `:wiki` of
+`demo.access`, shaped as the CMS's is (SEED-D75): a list of pages, and one
+form for create and edit. Each row of the list shows a page's title and
+state, with a control to edit it carrying its anchor, and is keyed by the
+anchor in the navigation projection (`systems/demo.access/seed.lisp:wiki-page-row@3914d63`); the
+primary bank holds "new". The page form is a collection, `:page`, whose
+record is the page's anchor, or `:new`, of a required title and a Markdown
+body in CodeMirror, loaded through the branch's text protocol, with Create
+or Save, and Back (`systems/demo.access/seed.lisp:wiki-page-form@3914d63`). The edit view shows the
+page's anchor, which does not change when its title does, since Classic
+does not rename pages and links name them by it.
+
+The actions are `new`, `create`, `edit`, `save` and `back`, from a closed
+set, as the CMS's are. Create and Save check the fields against the form,
+then against the access layer's rules — a title that gives no address, or
+another page's, for a new page, and a body too long — reporting each on its
+field (`systems/demo.access/seed.lisp:wiki-field-errors@3914d63`); a refusal the access layer still
+raises is an error of the whole form. Create returns to the list; Save
+stays in the edit view. The CMS's renderer of a view in its pane's frame
+is shared by both branches, as `render-branch-view`; nothing else in the
+CMS changed.
+
+### The access layer
+
+`systems/demo.access/setup.lisp:revise-wiki-page@3914d63` gives a page a new title and body, keeping
+its anchor, and refuses an unknown page as `wiki-error`.
+`systems/demo.access/setup.lisp:wiki-body-problem@3914d63` bounds a body at 64 KB, counted in the
+octets of its UTF-8 encoding, as SEED-D83 sets it, with `babel`, which
+`demo.access` now names; `write-wiki-page` and `revise-wiki-page` both
+refuse a body over it.
+
+### Keys in the client's paths
+
+A pane's point is a path of keys joined by `/`, and a page's anchor, keying
+its row, may hold one, as "AC/DC" does. Each key's `/` and `%`, which
+escapes it, are now percent-encoded as a path is written, and decoded as it
+is read (`platform/browser/pla.browser.maple/maple.lisp:seed-nav-escape-key@3914d63`, SEED-D82); other characters,
+the positions' `#` among them, are left as they are, so that paths without
+those two characters are unchanged. Visited maps name a child by its bare
+key, and need no change. The tracked `int.js` was rebuilt.
+
+### A collision of test names
+
+Four of the new tests were first given the names of tests in the CMS's
+suites — `new-opens-the-create-view`, `create-blank-title-refused`,
+`save-blank-title-refused` and `back-returns-to-the-list-and-discards-drafts`.
+The two files share a package, and FiveAM keeps one test for each name, so
+the later definitions silently replaced the CMS's tests, which stopped
+running. The total of checks gave it away, 173 where 184 were expected;
+the wiki's tests were renamed with a `wiki-` prefix. It is the second such
+collision, after step 6's `labels`: nothing warns when a `def-test`
+redefines another's name (Outstanding Work).
+
+### Verification
+
+`test/test-wiki.lisp@3914d63` adds four tests to `cms-wiki` — a page
+revised, keeping its anchor; an unknown page refused; the body's limit in
+octets; and a body too long refused when written or revised — and the
+suite `cms-wiki-authoring`: 19 tests, 39 checks, covering the list, its
+keys, an empty wiki and the bank; new; create, and its refusals of a blank
+title, a title without an address, and a body too long; edit by anchor,
+and an unknown page; save, and a blank title; the editor's text protocol,
+with its draft; back; and an undeclared action. A jsdom test covers keys
+holding a slash or a percent sign, in a path and restored after a swap.
+Run against five mutants — the title's address not checked, drafts not
+cleared on save, drafts not discarded on back, rows not keyed by anchor,
+and no limit on the body — each failed the test meant for it.
+
+Table: The test systems at `3914d63`.
+
+| Main system | Test system | Checks | Result |
+|---|---|---|---|
+| `seed.generate` | `seed.generate.test` | 65 | All pass |
+| `seed.modulate2` | `seed.modulate2.test` | 320 | All pass |
+| `seed.keys` | `seed.keys.test` | 117 | All pass |
+| `seed.bridge.classic` | `seed.bridge.classic.test` | 31 | All pass |
+| `portal.demo1` | `seed.cms.test` | 184: the CMS's 106, the wiki's 78 | All pass |
+| `pla.browser.maple` | `seed.client.test` | 59, and 49 jsdom tests | All pass |
+
+The Wiki tab was driven by keyboard against a running server, in jsdom
+with the page's own scripts: the list showed the five sample pages, keyed
+by their anchors; a page titled "AC/DC" was created from the bank, its
+envelope carrying the title and an empty body, and joined the list as a
+draft; Enter on its row opened its edit view, showing its anchor; and the
+pane's place, `@1/AC%2FDC`, escaped, was kept by the server and rendered
+back on a reload. No error was logged. The new code gives no compiler
+warning.
+
+### Files
+
+Table: Files changed in W1b, at `3914d63`.
+
+| File | Action | Description |
+|---|---|---|
+| `systems/demo.access/seed.lisp` | Modified | The branch `:wiki`, its views, form and actions; the Wiki tab; `render-branch-view` shared |
+| `systems/demo.access/setup.lisp`, `systems/demo.access/package.lisp` | Modified | `revise-wiki-page`; the body's limit |
+| `systems/demo.access/demo.access.asd` | Modified | Depends on `babel` |
+| `platform/browser/pla.browser.maple/maple.lisp`, `portals/portal.demo1/ui-browser/build/int.js` | Modified | Keys escaped in paths; rebuilt |
+| `test/test-wiki.lisp`, `test/helpers-cms.lisp` | Modified | The suite `cms-wiki-authoring`; the branch's helpers |
+| `test/client/client.test.js`, `test/helpers-client.lisp` | Modified | Escaped keys; the view they run against |
+
+
 ## Outstanding Work
 
 - Step 8 of SEED-0015: the trial with a screen reader, shelved — Orca
@@ -2764,10 +2873,11 @@ Table: Files changed in W1a, at `5d84369`.
   8d2: a tab stop for each bank and the work area; no point set on a
   first visit; and the visited memory shared by the create and edit
   forms, whose keys match.
-- The wiki demo (SEED-0018): W1b, the Wiki tab, its list, the page form
-  and its actions, the body's limit, and keys encoded in the client's
-  paths; then W2, publishing, W3, the public face, and W4, the links
-  between them. Then step 9 of SEED-0015, sorting.
+- The wiki demo (SEED-0018): W2, publishing; W3, the public face; and W4,
+  the links between them. Then step 9 of SEED-0015, sorting.
+- Test names that collide: two `def-test`s of one package with one name
+  leave only the later, with no warning — twice so far. A check, in the
+  tests or in Square's review, that names are unique in each package.
 - Correct Seed's ProseMirror bootstrap and add `prosemirror-keymap`, when
   `:provision-document` arrives.
 - Show an article's author by name in the metadata panel, through a
