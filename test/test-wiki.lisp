@@ -119,3 +119,227 @@
                      (has-items (uri-of "Welcome") (uri-of "Classic") (uri-of "Lexis"))))
       (assert-that (classic.models.common:page-broken-links (demo.access:wiki-page "Lexis"))
                    (contains "Markdown")))))
+
+(def-test a-page-is-revised ()
+  "Revising a page changes its title and body, and keeps its anchor, by
+   which links name it (SEED-D75)."
+  (with-clean-wiki
+    (write-test-page "Draft one" "Old body")
+    (demo.access:revise-wiki-page "Draft one" :title "First draft" :body "New body")
+    (assert-that (demo.access:wiki-page "Draft one")
+                 (has-accessors 'classic.schema.alpha:headline "First draft"
+                                'classic.schema.alpha:body "New body"
+                                'classic.models.common:page-anchor "Draft one"))))
+
+(def-test revising-an-unknown-page-is-refused ()
+  "Revising a page that does not exist signals the wiki's one condition."
+  (with-clean-wiki
+    (signals demo.access:wiki-error (demo.access:revise-wiki-page "Nowhere" :body "x"))))
+
+(def-test a-body-is-bounded-in-octets ()
+  "A page's body may be at most 64 KB, counted in the octets of its UTF-8
+   encoding (SEED-D83): the limit itself passes, one octet more does not,
+   and a letter outside ASCII counts for its octets."
+  (let ((limit demo.access:+wiki-body-limit+))
+    (is (= 65536 limit))
+    (is (null (demo.access:wiki-body-problem (make-string limit :initial-element #\a))))
+    (is (stringp (demo.access:wiki-body-problem (make-string (1+ limit) :initial-element #\a))))
+    (is (stringp (demo.access:wiki-body-problem (make-string (1+ (floor limit 2))
+                                                             :initial-element #\é))))))
+
+(def-test a-body-too-long-is-refused-when-written ()
+  "Writing or revising a page with a body over the limit is refused, and
+   nothing is written."
+  (with-clean-wiki
+    (let ((long (make-string (1+ demo.access:+wiki-body-limit+) :initial-element #\a)))
+      (signals demo.access:wiki-error (demo.access:write-wiki-page "Long" long))
+      (is (null (demo.access:wiki-pages)))
+      (write-test-page "Short" "Short body")
+      (signals demo.access:wiki-error (demo.access:revise-wiki-page "Short" :body long))
+      (is (string= "Short body" (classic.schema.alpha:body (demo.access:wiki-page "Short")))))))
+
+;;; The authoring branch (SEED-0018, W1b).
+
+(in-suite cms-wiki-authoring)
+
+(def-test the-list-shows-each-page-with-its-state ()
+  "The wiki's list shows each page not deleted, by title, with its state,
+   and a control to edit it, carrying its anchor."
+  (with-clean-wiki
+    (write-test-page "Beta")
+    (write-test-page "Alpha")
+    (demo.access:publish-wiki-page "Alpha")
+    (let* ((tree (view-tree (seed.branch.demo.access::wiki-list-view)))
+           (rows (find-trees tree (lambda (n) (search "page-row" (or (tree-attr n :class) ""))))))
+      (assert-that (mapcar #'tree-text rows) (contains (has-type 'string) (has-type 'string)))
+      (is (search "Alpha" (tree-text (first rows))))
+      (is (search "published" (tree-text (first rows))))
+      (is (search "Beta" (tree-text (second rows))))
+      (is (search "draft" (tree-text (second rows))))
+      (assert-that (mapcar (lambda (row)
+                             (let ((edit (first (find-trees row (lambda (n) (equal "edit" (tree-attr n :data-action)))))))
+                               (gethash "anchor" (com.inuoe.jzon:parse (tree-attr edit :data-args)))))
+                           rows)
+                   (contains "Alpha" "Beta")))))
+
+(def-test list-rows-are-keyed-by-anchor ()
+  "Each row of the list is keyed by its page's anchor in the navigation
+   projection, so that a row's key names its page."
+  (with-clean-wiki
+    (write-test-page "AC/DC")
+    (write-test-page "Seed")
+    (let ((tree (view-tree (seed.branch.demo.access::wiki-list-view))))
+      (assert-that (mapcar (lambda (n) (tree-attr n :data-nav-key))
+                           (find-trees tree (lambda (n) (equal "edit" (tree-attr n :data-action)))))
+                   (contains "AC/DC" "Seed")))))
+
+(def-test an-empty-wiki-says-so ()
+  "A wiki with no pages shows a note saying how to write one."
+  (with-clean-wiki
+    (is (search "new" (tree-text (view-tree (seed.branch.demo.access::wiki-list-view)))))))
+
+(def-test the-bank-holds-new ()
+  "The wiki's primary control bank holds the control that opens the
+   create view."
+  (with-clean-wiki
+    (let ((tree (view-tree (call-wiki (make-session) '(:uimod :cbank-primary)))))
+      (is-true (first-tree tree (lambda (n) (equal "new" (tree-attr n :data-action))))))))
+
+(def-test wiki-new-opens-the-create-view ()
+  "New opens the create view: the page form, empty, with Create."
+  (with-clean-wiki
+    (let ((session (make-session)))
+      (call-wiki session (envelope :action "new"))
+      (is (eq :create (session-value session :wiki-mode)))
+      (let ((tree (view-tree (seed.branch.demo.access::wiki-create-view))))
+        (is-true (first-tree tree (lambda (n) (equal "create" (tree-attr n :data-action)))))
+        (is (equal "" (tree-attr (field-element tree "title") :value)))))))
+
+(def-test create-writes-a-draft-and-returns-to-the-list ()
+  "Create writes the submitted title and body as a draft, clears the
+   form's drafts, and returns to the list."
+  (with-clean-wiki
+    (let ((session (make-session)))
+      (call-wiki session (envelope :action "new"))
+      (submit-page session "create" '(("title" . "Fresh") ("body" . "Some [[Seed]].")))
+      (assert-that (demo.access:wiki-page "Fresh")
+                   (has-accessors 'classic.schema.alpha:body "Some [[Seed]]."
+                                  'classic.schema.alpha:current-state "draft"))
+      (is (null (session-value session :wiki-mode)))
+      (is (null (wiki-reported session :drafts))))))
+
+(def-test wiki-create-blank-title-refused ()
+  "Create with a blank title is refused with an error on the title, and
+   nothing is written."
+  (with-clean-wiki
+    (let ((session (make-session)))
+      (call-wiki session (envelope :action "new"))
+      (submit-page session "create" '(("title" . "") ("body" . "Body")))
+      (is (null (demo.access:wiki-pages)))
+      (assert-that (wiki-reported session :errors) (contains (has-plist-entries :field :title))))))
+
+(def-test create-title-without-an-address-refused ()
+  "Create with a title that gives no address, or one another page has, is
+   refused with the access layer's message on the title, and nothing is
+   written."
+  (with-clean-wiki
+    (write-test-page "C")
+    (let ((session (make-session)))
+      (call-wiki session (envelope :action "new"))
+      (submit-page session "create" '(("title" . "C++") ("body" . "Body")))
+      (is (equal '("C") (page-titles (demo.access:wiki-pages))))
+      (assert-that (wiki-reported session :errors)
+                   (contains (has-plist-entries :field :title :message (has-type 'string)))))))
+
+(def-test create-body-too-long-refused ()
+  "Create with a body over the limit is refused with an error on the body,
+   and nothing is written."
+  (with-clean-wiki
+    (let ((session (make-session)))
+      (call-wiki session (envelope :action "new"))
+      (submit-page session "create" `(("title" . "Long")
+                                      ("body" . ,(make-string (1+ demo.access:+wiki-body-limit+)
+                                                              :initial-element #\a))))
+      (is (null (demo.access:wiki-pages)))
+      (assert-that (wiki-reported session :errors) (contains (has-plist-entries :field :body))))))
+
+(def-test edit-opens-the-page-by-anchor ()
+  "Edit opens the edit view of the page whose anchor the control carries:
+   the form filled with its title, its anchor shown, and Save carrying the
+   anchor."
+  (with-clean-wiki
+    (write-test-page "Seed" "About Seed.")
+    (let ((session (make-session)))
+      (open-page-edit session "Seed")
+      (is (eq :edit (session-value session :wiki-mode)))
+      (is (equal "Seed" (session-value session :wiki-edit-anchor)))
+      (let* ((tree (view-tree (seed.branch.demo.access::wiki-edit-view session)))
+             (save (first-tree tree (lambda (n) (equal "save" (tree-attr n :data-action))))))
+        (is (equal "Seed" (tree-attr (field-element tree "title") :value)))
+        (is (search "Seed" (tree-text (first-tree tree (lambda (n) (search "page-anchor" (or (tree-attr n :class) "")))))))
+        (assert-that (com.inuoe.jzon:parse (tree-attr save :data-args)) (has-hash-entries "anchor" "Seed"))))))
+
+(def-test edit-rejects-an-unknown-page ()
+  "Edit of a page that does not exist is answered with an error, and the
+   view does not change."
+  (with-clean-wiki
+    (let ((session (make-session)))
+      (assert-that (open-page-edit session "Nowhere") (has-plist-entries :error (has-type 'string)))
+      (is (null (session-value session :wiki-mode))))))
+
+(def-test save-revises-the-page ()
+  "Save writes the submitted title and body to the page, keeps its anchor,
+   clears the form's drafts, and stays in the edit view."
+  (with-clean-wiki
+    (write-test-page "Seed" "Old.")
+    (let ((session (make-session)))
+      (open-page-edit session "Seed")
+      (submit-page session "save" '(("title" . "Seed, the system") ("body" . "New.")) "Seed")
+      (assert-that (demo.access:wiki-page "Seed")
+                   (has-accessors 'classic.schema.alpha:headline "Seed, the system"
+                                  'classic.schema.alpha:body "New."
+                                  'classic.models.common:page-anchor "Seed"))
+      (is (eq :edit (session-value session :wiki-mode)))
+      (is (null (wiki-reported session :drafts))))))
+
+(def-test wiki-save-blank-title-refused ()
+  "Save with a blank title is refused with an error on the title, and the
+   page is unchanged."
+  (with-clean-wiki
+    (write-test-page "Seed" "Old.")
+    (let ((session (make-session)))
+      (open-page-edit session "Seed")
+      (submit-page session "save" '(("title" . "") ("body" . "New.")) "Seed")
+      (is (string= "Old." (classic.schema.alpha:body (demo.access:wiki-page "Seed"))))
+      (assert-that (wiki-reported session :errors) (contains (has-plist-entries :field :title))))))
+
+(def-test the-editor-loads-the-page-body ()
+  "The body's editor loads the page's body through the branch's text
+   protocol, or its draft when there is one."
+  (with-clean-wiki
+    (write-test-page "Seed" "Stored body.")
+    (let ((session (make-session)))
+      (open-page-edit session "Seed")
+      (assert-that (call-wiki session "{\"text\":[0]}")
+                   (has-plist-entries :text "Stored body."))
+      (call-wiki session (envelope :drafts '(("body" . "Draft body."))))
+      (assert-that (call-wiki session "{\"text\":[0]}")
+                   (has-plist-entries :text "Draft body.")))))
+
+(def-test wiki-back-returns-to-the-list-and-discards-drafts ()
+  "Back returns to the list and discards the form's drafts."
+  (with-clean-wiki
+    (let ((session (make-session)))
+      (call-wiki session (envelope :action "new"))
+      (call-wiki session (envelope :drafts '(("title" . "Abandoned"))))
+      (is-true (wiki-reported session :drafts))
+      (call-wiki session (envelope :action "back"))
+      (is (null (session-value session :wiki-mode)))
+      (is (null (wiki-reported session :drafts))))))
+
+(def-test unknown-wiki-action-rejected ()
+  "An action the wiki's branch does not declare is answered with an
+   error."
+  (with-clean-wiki
+    (assert-that (call-wiki (make-session) (envelope :action "seed-test-undeclared-action"))
+                 (has-plist-entries :error (has-type 'string)))))

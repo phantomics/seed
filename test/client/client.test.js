@@ -750,3 +750,19 @@ test('a press already handled, as by an editor\'s own keymap, is not taken again
   pressKey(page, 'ArrowRight');
   assert.strictEqual(focusedKey(page), 'title');
 });
+
+test('a key holding a slash or a percent sign is escaped in a path, and the point restored by it', async (t) => {
+  const page = await openPage({ views: { frame: 'slashed' } });
+  t.after(page.close);
+  page.$('[data-nav-key="AC/DC"]').focus();
+  assert.strictEqual(page.place().focus, '@0/AC%2FDC');
+  pressKey(page, 'ArrowRight');
+  assert.strictEqual(focusedKey(page), '100%');
+  assert.strictEqual(page.place().focus, '@0/100%25');
+  assert.strictEqual(page.place().visited['@0'], '100%', 'a visited entry names the child by its key');
+  await page.swap('frame', 'slashed');
+  assert.strictEqual(focusedKey(page), '100%');
+  page.$('[data-nav-key="AC/DC"]').focus();
+  await page.swap('frame', 'slashed');
+  assert.strictEqual(focusedKey(page), 'AC/DC');
+});

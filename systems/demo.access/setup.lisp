@@ -102,13 +102,39 @@
                     (format nil "The page ~s already has this title's address, /wiki/~a."
                             (classic.models.common:page-anchor other) slug)))))))
 
+(defconstant +wiki-body-limit+ 65536
+  "The most octets a page's body may hold, in UTF-8: 64 KB (SEED-D83).  The
+   Markdown reader has no limit of its own, and a page is rendered for
+   anyone.")
+
+(defun wiki-body-problem (body)
+  "Why BODY cannot be a page's body, or NIL: it is longer than
+   +WIKI-BODY-LIMIT+ octets in UTF-8."
+  (let ((octets (length (babel:string-to-octets body :encoding :utf-8))))
+    (when (> octets +wiki-body-limit+)
+      (format nil "A page's body may hold at most 64 KB; this one holds ~:d bytes."
+              octets))))
+
 (defun write-wiki-page (title body &key (wiki *wiki*) (account *wiki-account*))
   "Write a new page of WIKI, a draft, titled TITLE, its anchor, with BODY,
    in Markdown, and return it; signal WIKI-ERROR, writing nothing, if TITLE
-   cannot name a new page."
-  (let ((problem (wiki-title-problem title wiki)))
+   cannot name a new page or BODY is too long."
+  (let ((problem (or (wiki-title-problem title wiki) (wiki-body-problem body))))
     (when problem (wiki-refuse "~a" problem)))
   (quietly (classic.models.common:create-page wiki :account account :title title :body body)))
+
+(defun revise-wiki-page (anchor &key title body (wiki *wiki*) (account *wiki-account*))
+  "Give the page of WIKI whose anchor is ANCHOR the new TITLE and BODY, those
+   given, keeping its anchor, by which links name it, and return it; signal
+   WIKI-ERROR, changing nothing, if there is no such page or BODY is too
+   long."
+  (unless (wiki-page anchor wiki)
+    (wiki-refuse "There is no page named ~s." anchor))
+  (let ((problem (and body (wiki-body-problem body))))
+    (when problem (wiki-refuse "~a" problem)))
+  (or (quietly (classic.models.common:edit-page wiki anchor :account account
+                                                            :title title :body body))
+      (wiki-refuse "The page ~s could not be saved." anchor)))
 
 (defun publish-wiki-page (anchor &key (wiki *wiki*) (account *wiki-account*))
   "Publish the draft of WIKI whose anchor is ANCHOR, and return it; signal

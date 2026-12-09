@@ -20,6 +20,8 @@
 (def-suite cms-navigation :in cms :description "The CMS's views in the navigation projection")
 (def-suite cms-wiki :in cms
   :description "The wiki demo's store: pages written, published and listed through one access layer, their addresses, and the sample pages")
+(def-suite cms-wiki-authoring :in cms
+  :description "The wiki demo's authoring branch: its list of pages, and pages created and edited through one form, by anchor")
 
 ;;; -----------------------------------------------------------------------
 ;;; Fixtures
@@ -53,6 +55,29 @@
                                          demo.access:*wiki* :name "Test Editor"
                                                             :role :editor))))
      ,@body))
+
+(defun call-wiki (session input)
+  "Call the wiki's branch, as the portal does, with SESSION and INPUT."
+  (seed.branch.demo.access::grow :demo.access :wiki session input))
+
+(defun wiki-reported (session key)
+  "The wiki branch's reported KEY — :drafts or :errors — in SESSION."
+  (getf (getf (session-value session :seed-reported) :wiki) key))
+
+(defun write-test-page (title &optional (body "Body"))
+  "Write a draft to the test wiki, as its account."
+  (demo.access:write-wiki-page title body))
+
+(defun open-page-edit (session anchor)
+  "Open the wiki's edit view for the page ANCHOR names."
+  (call-wiki session (envelope :action "edit" :args `(("anchor" . ,anchor)))))
+
+(defun submit-page (session action fields &optional anchor)
+  "Submit the page form with ACTION, \"create\" or \"save\", and FIELDS, an
+   alist, for the page ANCHOR names when saving."
+  (call-wiki session (envelope :action action :collection "page"
+                               :args (and anchor `(("anchor" . ,anchor)))
+                               :fields fields)))
 
 (defun page-titles (pages)
   "The titles of PAGES, in their order."
@@ -188,6 +213,10 @@
                      ((consp node) (mapc #'walk node)))))
       (walk tree))
     (nreverse found)))
+
+(defun first-tree (tree predicate)
+  "The first node of TREE, depth first, that satisfies PREDICATE, or NIL."
+  (first (find-trees tree predicate)))
 
 (defun tree-text (tree)
   "The text of a Spinneret TREE: its strings, in order, concatenated."

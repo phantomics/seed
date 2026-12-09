@@ -16,7 +16,9 @@ and a simple Classic CMS integration for blog article management."
   ;;
   ;; seed.bridge.classic generates the CMS's metadata panel from Classic's
   ;; slot metadata and lenses.
-  :depends-on ("seed.modulate2" "classic.models.common" "seed.bridge.classic")
+  ;;
+  ;; babel measures a wiki page's body in the octets of its UTF-8 encoding.
+  :depends-on ("seed.modulate2" "classic.models.common" "seed.bridge.classic" "babel")
   :components ((:file "package")
                (:file "setup")
                (:file "sheet")))

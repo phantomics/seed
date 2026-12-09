@@ -15,12 +15,14 @@
   ;; Classic CMS API — the portal depends on classic.models.common so these
   ;; packages exist by the time load-system-directory processes this file.
   (:shadowing-import-from #:classic.models.common
-                          #:write-article #:get-articles #:edit-article)
+                          #:write-article #:get-articles #:edit-article #:page-anchor)
   (:shadowing-import-from #:classic.schema.alpha
                           #:headline #:body #:current-state #:date-created #:keywords
                           #:entity-visible-p)
   (:shadowing-import-from #:seed.bridge.classic #:panel-lens #:lens-fields)
-  (:import-from #:demo.access #:*blog* #:*default-account*))
+  (:import-from #:demo.access #:*blog* #:*default-account*
+                #:wiki-page #:wiki-pages #:wiki-title-problem #:wiki-body-problem
+                #:write-wiki-page #:revise-wiki-page #:wiki-error #:wiki-error-message))
 
 (in-package :seed.branch.demo.access)
 
@@ -53,6 +55,11 @@
        ;; Tab 2 — Classic CMS
        (aspect pane-series (:name :cms :role (patching))
          (let ((name :cms) (title :classic-cms))
+           (list (aspect dual-bank-pane :name name :title title :role (pro-form)
+                   :system *system* :controls (list cbank-primary cbank-secondary)))))
+       ;; Tab 3 — the wiki demo (SEED-0018)
+       (aspect pane-series (:name :wiki :role (patching))
+         (let ((name :wiki) (title :wiki))
            (list (aspect dual-bank-pane :name name :title title :role (pro-form)
                    :system *system* :controls (list cbank-primary cbank-secondary)))))))))
 
@@ -221,8 +228,9 @@
     (:create :new)
     (:edit (of-state :- :cms-edit-index))))
 
-(defun render-cms-view (state view)
-  "Render VIEW, a manifestation, in the CMS's frame."
+(defun render-branch-view (state view)
+  "Render VIEW, a manifestation, in the frame of the branch's pane: the
+   CMS's and the wiki's."
   (render (funcall state nil :medium)
           (dx (uic-frame :type (:meta-code)) view)))
 
@@ -424,6 +432,208 @@
 
         ;; ----- Default render (via /render/) -----
         (t (case (of-state :- :cms-mode)
-             (:create (render-cms-view state (cms-create-view)))
-             (:edit   (render-cms-view state (cms-edit-view state)))
-             (t       (render-cms-view state (cms-list-view)))))))))
+             (:create (render-branch-view state (cms-create-view)))
+             (:edit   (render-branch-view state (cms-edit-view state)))
+             (t       (render-branch-view state (cms-list-view)))))))))
+
+;;; ---------------------------------------------------------------------------
+;;; :wiki — the wiki demo's authoring branch (SEED-0018)
+;;; ---------------------------------------------------------------------------
+
+;;; The CMS's shape for the wiki's pages (SEED-D75): a list, and one form
+;;; for create and edit.  Pages are addressed by their anchors, never by
+;;; position, and a page's anchor is its title when it is written, kept
+;;; when the title changes, since Classic does not rename pages and links
+;;; name them by it.  The branch reaches Classic's wiki only through
+;;; demo.access's access layer.
+
+(defun wiki-page-row (page)
+  "A row of the list of pages: PAGE's title and state, and a control to edit
+   it, carrying its anchor.  The row's record is the anchor, which keys it
+   in the navigation projection (SEED-D40)."
+  (let ((anchor (page-anchor page)))
+    (dx (:as :page-row (:layout :horizontal :even) :record anchor)
+        (dx (:as :headline :by :observing) (headline page))
+        (dx (:as :state :by :observing) (or (current-state page) "draft"))
+        (make-control :edit "edit" :args (list :anchor anchor)))))
+
+(defun wiki-list-view ()
+  "The list of pages: a row for each page not deleted, by title, or a note
+   that there are none."
+  (let ((rows (mapcar #'wiki-page-row (wiki-pages))))
+    (if rows
+        (dx (:as :page-list) rows)
+        (dx (:as :page-list :by :observing) "No pages yet. Click 'new' to write one."))))
+
+(defun wiki-page-form (&key page)
+  "The page form, for PAGE, or for a new page when PAGE is nil: a required
+   title and a Markdown body, in the :page collection, whose record is the
+   page's anchor, or :new; with the control that submits it, and Back."
+  (let ((anchor (and page (page-anchor page))))
+    (dx (:as :page-form :by :collecting :name :page :record (or anchor :new))
+        (dx (:by :entering :required :name :title :label "Title")
+            (or (and page (headline page)) ""))
+        (dx (:as :markdown :by :provision-text :name :body) (list *system* :wiki))
+        (dx (:as :controls)
+            (if page
+                (make-control :save "Save" :submitting t :args (list :anchor anchor))
+                (make-control :create "Create" :submitting t))
+            (make-control :back "Back")))))
+
+(defun wiki-edit-page (state)
+  "The page the edit view edits, or NIL."
+  (let ((anchor (of-state :- :wiki-edit-anchor)))
+    (and anchor (wiki-page anchor))))
+
+(defun wiki-view-forms (state)
+  "The forms of the wiki's current view, against which the envelope adapter
+   accepts drafts and submissions."
+  (case (of-state :- :wiki-mode)
+    (:create (wiki-page-form))
+    (:edit (let ((page (wiki-edit-page state)))
+             (and page (wiki-page-form :page page))))))
+
+(defun wiki-record (state)
+  "The record the current view's page form edits."
+  (case (of-state :- :wiki-mode)
+    (:create :new)
+    (:edit (of-state :- :wiki-edit-anchor))))
+
+(defun wiki-create-view ()
+  "The create view: the page form, empty."
+  (dx (:as :create-view) "New Page" (wiki-page-form)))
+
+(defun wiki-edit-view (state)
+  "The edit view: the page form, filled from the page, with its anchor
+   shown, which does not change; or, if the page no longer exists, a note
+   and Back."
+  (let ((page (wiki-edit-page state)))
+    (if page
+        (dx (:as :edit-view)
+            (format nil "Editing: ~a" (headline page))
+            (dx (:as :page-anchor :by :observing) (format nil "Anchor: ~a" (page-anchor page)))
+            (wiki-page-form :page page))
+        (dx (:as :edit-view)
+            "This page no longer exists."
+            (dx (:as :controls) (make-control :back "Back"))))))
+
+(defparameter +wiki-actions+ '(:new :create :edit :save :back)
+  "The actions the wiki's branch declares.")
+
+(defun wiki-action (name)
+  "The declared action NAME names, or NIL; never interned."
+  (and (stringp name) (find name +wiki-actions+ :test #'string-equal)))
+
+(defun wiki-field-errors (form fields &key new)
+  "The errors in FIELDS, submitted from FORM: those the form's description
+   finds, or else those of the access layer's rules — a title that cannot
+   name a NEW page, and a body too long."
+  (or (validate-submission form :page fields)
+      (append (let ((problem (and new (wiki-title-problem (getf fields :title)))))
+                (and problem (list (list :field :title :message problem))))
+              (let ((problem (wiki-body-problem (or (getf fields :body) ""))))
+                (and problem (list (list :field :body :message problem)))))))
+
+(defun wiki-new (state)
+  "Show the create view."
+  (of-state :- :wiki-mode :create)
+  (of-state :- :wiki-edit-anchor nil)
+  (list :ok t))
+
+(defun wiki-create (state fields)
+  "Write a draft from the submitted page form (SEED-D28): check the fields;
+   if they pass, write the page, clear the form's drafts and return to the
+   list, and otherwise report why, keeping the submitted values."
+  (let ((errors (wiki-field-errors (wiki-page-form) fields :new t)))
+    (if errors
+        (report-errors :page errors)
+        (handler-case
+            (progn (write-wiki-page (getf fields :title) (or (getf fields :body) ""))
+                   (clear-drafts :page)
+                   (of-state :- :wiki-mode nil))
+          ;; A refusal from the access layer is an error of the whole form.
+          (wiki-error (condition)
+            (report-errors :page (list (list :message (wiki-error-message condition)))))))
+    (list :ok t)))
+
+(defun wiki-edit (state args)
+  "Show the edit view of the page whose anchor the control's arguments
+   carry."
+  (let ((page (wiki-page (or (getf args :anchor) ""))))
+    (cond (page
+           (of-state :- :wiki-edit-anchor (page-anchor page))
+           (of-state :- :wiki-mode :edit)
+           (list :ok t))
+          (t (list :error (format nil "There is no page ~s." (getf args :anchor)))))))
+
+(defun wiki-save (state args fields)
+  "Save the submitted page form to the page whose anchor the Save control's
+   arguments carry: check the fields; if they pass, save the title and body,
+   keeping the anchor, and clear the form's drafts, staying in the edit
+   view, and otherwise report why, keeping the submitted values."
+  (let* ((anchor (getf args :anchor))
+         (page (and anchor (wiki-page anchor))))
+    (unless page
+      (return-from wiki-save (list :error (format nil "There is no page ~s." anchor))))
+    (let ((errors (wiki-field-errors (wiki-page-form :page page) fields)))
+      (if errors
+          (report-errors :page errors anchor)
+          (handler-case
+              (progn (revise-wiki-page anchor :title (getf fields :title) :body (getf fields :body))
+                     (clear-drafts :page anchor))
+            (wiki-error (condition)
+              (report-errors :page (list (list :message (wiki-error-message condition)))
+                             anchor)))))
+    (list :ok t)))
+
+(defun wiki-back (state)
+  "Return to the list, discarding the view's drafts."
+  (discard-drafts)
+  (of-state :- :wiki-mode nil)
+  (of-state :- :wiki-edit-anchor nil)
+  (list :ok t))
+
+;;; The :wiki branch, answering as the CMS's does: the editor's text
+;;; protocol, actions, and the default render of the current view.
+
+(branch :wiki
+  (adapt-from-alist :system :branch :face)
+  (adapt-envelope #'wiki-view-forms)
+  (adapt-from-json :text :height :width)
+  (lambda (state input)
+    (destructuring-bind (&key identity uimod action args fields text &allow-other-keys)
+        input
+      (cond
+        (identity :meta-code-form)
+
+        ;; The primary control bank, built here so that it records this
+        ;; branch's context.
+        ((eq uimod :cbank-primary)
+         (dx (:as :controls) (list (make-control :new "new"))))
+
+        ((eq uimod :cbank-secondary)
+         (dx (uic-series :type (:ui :controls)) (list :one)))
+
+        ;; The editor's text protocol: load the body's draft, or the stored
+        ;; body.  The body is saved with the page form.
+        (text
+         (if (and (listp text) (eql 0 (first text)))
+             (let ((page (and (eq :edit (of-state :- :wiki-mode)) (wiki-edit-page state))))
+               (list :text (or (field-draft :body (wiki-record state))
+                               (and page (body page))
+                               "")))
+             (list :error "The text protocol only loads; the body is saved with the form.")))
+
+        (action
+         (case (wiki-action action)
+           (:new    (wiki-new state))
+           (:create (wiki-create state fields))
+           (:edit   (wiki-edit state args))
+           (:save   (wiki-save state args fields))
+           (:back   (wiki-back state))
+           (t (list :error (format nil "The wiki has no action ~s." action)))))
+
+        (t (case (of-state :- :wiki-mode)
+             (:create (render-branch-view state (wiki-create-view)))
+             (:edit   (render-branch-view state (wiki-edit-view state)))
+             (t       (render-branch-view state (wiki-list-view)))))))))

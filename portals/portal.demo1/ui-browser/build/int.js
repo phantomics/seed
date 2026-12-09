@@ -279,12 +279,20 @@ function seedNavChildren(group, pane) {
         return group === seedNavParent(element, pane);
     });
 };
+function seedNavEscapeKey(key) {
+    __PS_MV_REG = [];
+    return key.replace(new RegExp('%', 'g'), '%25').replace(new RegExp('/', 'g'), '%2F');
+};
+function seedNavUnescapeKey(key) {
+    __PS_MV_REG = [];
+    return key.replace(new RegExp('%2F', 'gi'), '/').replace(new RegExp('%25', 'g'), '%');
+};
 function seedNavPath(element, pane) {
     var keys = [];
     var node = element;
     var parent = null;
     while (parent = seedNavParent(node, pane)) {
-        keys.unshift(node.dataset.navKey);
+        keys.unshift(seedNavEscapeKey(node.dataset.navKey));
         node = parent;
     };
     keys.unshift('@' + seedNavRow(pane).indexOf(node));
@@ -301,7 +309,8 @@ function seedNavResolve(path, pane) {
         for (var i = 1; i < _js2; i += 1) {
             if (exact) {
                 var child3 = seedNavChildren(node, pane).find(function (child) {
-                    return child.dataset.navKey === keys[i];
+                    __PS_MV_REG = [];
+                    return child.dataset.navKey === seedNavUnescapeKey(keys[i]);
                 });
                 if (child3) {
                     node = child3;

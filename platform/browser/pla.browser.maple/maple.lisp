@@ -1084,10 +1084,22 @@
       (chain -array (from (chain group (query-selector-all "[data-nav]")))
              (filter (lambda (element) (= group (seed-nav-parent element pane))))))
 
+    ;; A path joins keys with "/", so a key's own "/" and "%", which
+    ;; escapes it, are percent-encoded in a path, and decoded as it is read
+    ;; (SEED-D82).  Other characters, the positions' "#" among them, are
+    ;; left as they are.
+    (defun seed-nav-escape-key (key)
+      (chain key (replace (new (-reg-exp "%" "g")) "%25")
+             (replace (new (-reg-exp "/" "g")) "%2F")))
+
+    (defun seed-nav-unescape-key (key)
+      (chain key (replace (new (-reg-exp "%2F" "gi")) "/")
+             (replace (new (-reg-exp "%25" "g")) "%")))
+
     (defun seed-nav-path (element pane)
       (let ((keys (list)) (node element) (parent nil))
         (loop :while (setf parent (seed-nav-parent node pane))
-              :do (progn (chain keys (unshift (@ node dataset nav-key)))
+              :do (progn (chain keys (unshift (seed-nav-escape-key (@ node dataset nav-key))))
                          (setf node parent)))
         (chain keys (unshift (+ "@" (chain (seed-nav-row pane) (index-of node)))))
         (chain keys (join "/"))))
@@ -1105,7 +1117,8 @@
                 :do (when exact
                       (let ((child (chain (seed-nav-children node pane)
                                           (find (lambda (child)
-                                                  (= (@ child dataset nav-key) (aref keys i)))))))
+                                                  (= (@ child dataset nav-key)
+                                                     (seed-nav-unescape-key (aref keys i))))))))
                         (if child (setf node child) (setf exact false))))))
         (create node (or node nil) exact exact)))
 

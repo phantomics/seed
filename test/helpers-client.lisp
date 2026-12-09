@@ -117,6 +117,11 @@
                                      \"focus\":\"@0/#0/title\",\"visited\":{\"@0\":\"#0\",\"@0/#0\":\"title\"},
                                      \"modes\":[\"field-editing\"],\"state\":{}}")))
       (view "tags" (lambda () (render-view (tag-form))))
+      (view "slashed" (lambda ()
+                        (render-view (dx (:as :page)
+                                         (dx (:as :row :record "AC/DC") (make-control :edit "edit"))
+                                         (dx (:as :row :record "100%") (make-control :edit "edit"))
+                                         (dx (:as :row :record "B") (make-control :edit "edit"))))))
       (view "tagsAdded" (lambda ()
                           (view-after #'tag-form
                                       "{\"action\":null,\"args\":{},\"target\":null,\"collection\":null,

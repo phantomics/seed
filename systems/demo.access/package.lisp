@@ -6,4 +6,5 @@
            ;; The wiki demo (SEED-0018)
            #:*wiki* #:*wiki-account* #:wiki-error #:wiki-error-message
            #:wiki-slug #:wiki-page #:wiki-pages #:wiki-title-problem
-           #:write-wiki-page #:publish-wiki-page #:make-demo-wiki))
+           #:write-wiki-page #:publish-wiki-page #:make-demo-wiki
+           #:revise-wiki-page #:wiki-body-problem #:+wiki-body-limit+))
