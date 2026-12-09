@@ -2863,6 +2863,65 @@ Table: Files changed in W1b, at `3914d63`.
 | `test/client/client.test.js`, `test/helpers-client.lisp` | Modified | Escaped keys; the view they run against |
 
 
+## Update 2026-12-09 — The wiki demo, W2: publishing
+
+Landed at `955dcec`: W2 of SEED-0018, publishing, and the links to pages
+not yet written shown to authors.
+
+### Publish
+
+The edit view of a draft has a Publish control, beside Save and Back,
+carrying the page's anchor (`systems/demo.access/seed.lisp:wiki-page-form@955dcec`). Publishing
+publishes the page as it is stored, apart from the form's unsaved changes,
+with the editor's account, and the view stays open on it
+(`systems/demo.access/seed.lisp:wiki-publish@955dcec`, SEED-D79); a page already published has no
+Publish control. The access layer's refusal — a page that does not exist,
+or one already published — is answered with its message as an error. Edits
+to a published page are published as they are saved, since Classic keeps
+no unpublished revision of one (SEED-O73).
+
+### Links to pages not yet written
+
+The access layer reads a page's links to pages that do not exist from
+Classic's records of its broken links, which Classic heals as the pages
+they name are written (`systems/demo.access/setup.lisp:wiki-missing-links@955dcec`).
+The edit view lists them, as "Links to pages not yet written: Markdown",
+and shows the page's state; the list marks a row whose page has any, as
+"1 link to pages not yet written" (`systems/demo.access/seed.lisp:wiki-missing-links-mark@955dcec`,
+SEED-D80). To authors, a link to a draft is not missing; to visitors, at
+W3, it will be.
+
+### Verification
+
+`test/test-wiki.lisp@955dcec` adds the suite `cms-wiki-publishing`: 7
+tests, 17 checks, covering missing links and their healing when the page
+they name is written; Publish in a draft's edit view and not a published
+page's; publishing, staying in the edit view; publishing refused for an
+unknown page and for one already published; the edit view's list of
+missing links; and the list's marks. Run against four mutants — Publish
+shown for every page, the list's marks left out, refusals not caught, and
+the edit view's list left out — each failed the test meant for it. No
+test's name repeats another's in its package.
+
+`asdf:test-system` on `portal.demo1` ran 201 checks, all passing; the
+other test systems are unchanged. Against a running server, driven by
+keyboard in jsdom, the list marked Lexis, for its link to Markdown; the
+Roadmap draft's edit view showed its state and Publish; Enter on Publish
+posted the action with the page's anchor, and the view returned showing
+the page published, without Publish; and the list then showed Roadmap
+published. No error was logged.
+
+### Files
+
+Table: Files changed in W2, at `955dcec`.
+
+| File | Action | Description |
+|---|---|---|
+| `systems/demo.access/seed.lisp` | Modified | Publish; the state and missing links in the edit view; the list's marks |
+| `systems/demo.access/setup.lisp`, `systems/demo.access/package.lisp` | Modified | `wiki-missing-links` |
+| `test/test-wiki.lisp`, `test/helpers-cms.lisp` | Modified | The suite `cms-wiki-publishing` |
+
+
 ## Outstanding Work
 
 - Step 8 of SEED-0015: the trial with a screen reader, shelved — Orca
@@ -2873,8 +2932,9 @@ Table: Files changed in W1b, at `3914d63`.
   8d2: a tab stop for each bank and the work area; no point set on a
   first visit; and the visited memory shared by the create and edit
   forms, whose keys match.
-- The wiki demo (SEED-0018): W2, publishing; W3, the public face; and W4,
-  the links between them. Then step 9 of SEED-0015, sorting.
+- The wiki demo (SEED-0018): W3, the public face, and W4, the links
+  between the authoring interface and the public pages. Then step 9 of
+  SEED-0015, sorting.
 - Test names that collide: two `def-test`s of one package with one name
   leave only the later, with no warning — twice so far. A check, in the
   tests or in Square's review, that names are unique in each package.
