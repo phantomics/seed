@@ -42,6 +42,9 @@ cites:
   - title:     "KLineChart"
     locator:   "github.com/klinecharts/KLineChart, commit 4a67cb9 (2026-11-17), npm klinecharts 10.1.1, Apache-2.0"
     external:  true
+  - title:     "Atrament"
+    locator:   "github.com/jakubfiala/atrament, commit 854c4c5 (2025-11-25), npm 4.6.0 and 5.1.0, MIT"
+    external:  true
   - title:     "Glide Data Grid"
     locator:   "github.com/glideapps/glide-data-grid, commit 0875d78 (2026-01-21), npm 6.0.3, MIT"
     external:  true
@@ -197,10 +200,12 @@ canvas-datagrid, x-spreadsheet); Google's canvas-rendered editors; a scene
 graph on WebGL and WebGPU (PixiJS 8); Quadratic's MIT-era renderer on PixiJS;
 Figma, as an upper bound; a grid of virtualised page elements (AG Grid
 Community); the integrated spreadsheet systems IronCalc, Grist, HyperFormula
-and Univer, as one rendition; and Seed. After the comparison, two sections
-take up the question of one stack: the universals the three uses share,
-and a drawable layer on PixiJS measured against SEED-0012's requirements
-for a chart provider, beside KLineChart, SEED-0012's first provider.
+and Univer, as one rendition; and Seed. After the comparison, three
+sections take up the question of one stack: the universals the three uses
+share; a drawable layer on PixiJS measured against SEED-0012's requirements
+for a chart provider, beside KLineChart, SEED-0012's first provider; and
+the expedient stack of KLineChart, with Atrament for drawing, walked
+through the tasks that concern a chart.
 
 
 ## The Shared Scenario
@@ -917,6 +922,89 @@ the crosshair's position by timestamp, can colour chosen bars, and, since
 points in time and price.
 
 
+## The Expedient Stack: KLineChart, with Atrament for Drawing
+
+Beside a single drawable layer stands the stack SEED-0012 already points
+to: KLineChart for the chart, its overlays for figures and markup, and
+Atrament, which Seed already has as an npm interface, for the drawing
+canvas of SEED-0014. This section walks that stack through the tasks that
+concern a chart. Atrament is read at commit `854c4c5` (MIT), with its
+published 4.6.0 and 5.1.0.
+
+**S4 — A linked chart: partial, with one overlay to write.** From the sheet
+to the chart, the server sends the timestamps of the selected rows; a
+callback on the bars' style, added in 10.1.0, colours those bars, or an
+overlay of two points spans their time range, and `scrollToTimestamp`
+brings them into view. From the chart to the sheet, the actions
+`onCandleBarClick` and `onCrosshairChange`, to which `subscribeAction`
+subscribes, report a bar's timestamp and index, which the client reports to
+the server. KLineChart has no means of selecting a range of candles; a
+custom overlay of two points, whose `onDrawEnd` reports both ends as
+timestamps, would supply it (inferred from the overlay API, not tried).
+
+**S5 — Markup: strong, with KLineChart's brush alone.** The built-in
+`brush` overlay (`src/extension/overlay/brush.ts`) draws continuously while
+the pointer is pressed and keeps each point as a timestamp and a value,
+with positions between bars kept by interpolation. Its points go to the
+server when drawing ends, and on reload the stroke is recreated from them
+with `createOverlay`; after panning and zooming, the chart redraws it from
+its timestamps, so the stroke stays anchored in time and price. A stroke so
+kept is a figure of many anchors, as the universals above would have it.
+Its limits:
+
+- the stroke is drawn as one line of constant width through the raw
+  points, with no smoothing and no pressure;
+- nothing thins the points, overriding an overlay compares old and new
+  points as serialised text, and hit-testing walks every segment, so many
+  long strokes may be slow (not measured);
+- KLineChart listens to mouse and touch events, not pointer events, so a
+  pen's pressure does not reach it;
+- by the arithmetic of its conversion between bar indices and pixels, the
+  stroke may be drawn half a bar to the right of where the pointer was
+  (inferred from the code, not observed).
+
+**Atrament over the chart: weak.** Capturing the stroke with Atrament on a
+canvas laid over the chart, and redrawing it as an overlay, would gain
+little and cost three things. KLineChart's public `convertFromPixel` snaps
+positions to whole bars, which breaks a freehand shape, and positions
+between bars need helpers the package does not export. Atrament's disabled
+mode still receives and cancels pointer events, so its canvas must be set
+to `pointer-events: none` whenever the chart should take input, and the
+chart cannot be panned or zoomed while drawing. And Atrament's smoothing
+and variable width are lost when the stroke is redrawn as a polyline.
+
+**Atrament on the drawing canvas.** Atrament's place is SEED-0014's canvas,
+where it draws the provisional stroke and records the stroke event stream.
+There, its version matters. Seed's interface pins `^4.6.0`, which a caret
+keeps below 5; 4.6.0 uses a pen's pressure to draw but does not record it.
+Atrament 5.1.0 records pressure with each segment, and is smaller — about
+2.6 KB compressed against 5.8 KB — with breaking changes from 4.x, such as
+modes named by strings rather than symbols. Neither version handles a
+transform or zoom: points are recorded in the canvas's own pixels, and
+resizing the canvas clears it.
+
+**The criteria that apply.** R1–R3 concern grids and do not apply.
+
+- **R4 — Accessibility: weak.** KLineChart renders no ARIA; its container
+  takes focus, and nothing more.
+- **R6 — Fit with Seed's client: partial.** Methods and actions let the
+  server drive the chart and hear from it; its hotkeys are handled by a
+  `keydown` listener on the whole document, which would compete with Seed's
+  binder (SEED-D59).
+- **R7 — One stack: partial.** The chart and its markup share one stack;
+  the sheet and the drawing canvas do not.
+- **R9 — Licence and maintenance: strong.** KLineChart is Apache-2.0, with
+  six releases since July 2026; Atrament is MIT, and quieter.
+- **R10 — Weight: strong.** KLineChart is about 61 KB compressed with no
+  runtime dependencies; Atrament 5.1.0 about 2.6 KB.
+
+**Steal:** Figures and strokes kept as points in time and value, redrawn by
+the chart. Actions that report bars by timestamp.
+
+**Reject:** Atrament laid over the chart for markup. Hotkeys on the whole
+document.
+
+
 ## Native and Terminal Media
 
 Seed's tables of keys already reach beyond the browser (SEED-D59), and
@@ -1028,10 +1116,46 @@ the sheet rendered as an ARIA grid, with the projection's roving `tabindex`
 and live region (SEED-D73), while the canvas draws the same window as
 pixels. The trial with screen readers that SEED-O60 calls for applies to it.
 
-**One scene graph for three uses.** PixiJS 8 is the only candidate that is
-separable, framework-free and able to draw the grid, the candles and the
-strokes in one scene, over WebGL, WebGPU or Canvas 2D. Its weight is the
-price, shared by the three.
+**One drawable layer, reached in order.** PixiJS 8 is the only candidate
+that is separable, framework-free and able to draw the grid, the candles
+and the strokes in one scene, over WebGL, WebGPU or Canvas 2D. But a layer
+built for three uses before two of them exist would generalise from one
+instance, and a chart on it would mean writing a chart library first (see
+"A Drawable Layer as a Chart Provider"). By Exact's rules that the ad hoc
+version comes first and that repetition reveals the joint, the layer is
+reached in four steps, each built because it is needed:
+
+1. **The figure vocabulary and the KLineChart provider**, as SEED-0012 plans
+   (its steps C1–C4), with KLineChart's `brush` overlay for markup on the
+   chart. This is the shortest path to charting for test users, and it
+   gives the vocabulary its first instance.
+2. **A sheet renderer of Seed's own on PixiJS**, built because no grid
+   examined fits Seed's client, and building the universals of axis,
+   viewport, anchored figure and handle as it goes. It may begin before
+   the KLineChart provider is in users' hands, though that provider is
+   likely to come first and to have some test use before the sheet becomes
+   the focus.
+3. **A chart provider on PixiJS**, behind the same provider interface, as
+   the second-instance test of the figure vocabulary: the same
+   `define-chart-figure` forms, with no figure-specific code in the
+   adapter, and the cost reduced to the chart's own series because the
+   universals already exist.
+4. **The drawing canvas of SEED-0014 on the same layer**, with strokes as
+   figures of many anchors, which is where SEED-O43 is answered.
+
+**The stopping rule.** If at the third step a provider on PixiJS would only
+redo what KLineChart does, without gain for the sheet or the drawing, stop
+at what is genuinely shared — the axes, the viewport and the figure form —
+and keep KLineChart for candles. The figure vocabulary loses nothing
+either way, which is the point of the joint.
+
+**Atrament 5 for the drawing canvas.** Seed's interface should move from
+Atrament 4.6.0, which it holds only because there has been no occasion to
+upgrade, to 5.1.0 or later, which records a pen's pressure with each
+segment of a stroke, as the stroke event stream of SEED-0014 needs
+(SEED-O42), and is smaller. The upgrade has breaking changes, such as modes
+named by strings, and nothing in Seed calls Atrament yet, so now is the
+cheapest time to make it.
 
 ### What Seed should keep as its own
 
@@ -1047,10 +1171,24 @@ price, shared by the three.
 
 ### Questions for a Plan
 
-- **Substrate.** A grid of Seed's own on PixiJS 8, or on Canvas 2D? PixiJS
-  serves the three uses and has a native route through WebGPU; Canvas 2D is
-  lighter and is what SEED-0012's chart providers use. Whether the chart
-  should move to the same stack bears on SEED-O29.
+- **Substrate.** The order above puts the sheet on PixiJS 8. A grid on
+  Canvas 2D would be lighter, but would serve neither the chart's second
+  provider nor the drawing, and has no ready native route. Whether the
+  chart later moves to the same layer is the third step's test, and bears
+  on SEED-O29.
+- **The figure vocabulary's client side.** Interpreting figures on the
+  client keeps the vocabulary independent of KLineChart's templates, which
+  receive their points as pixels; compiling into those templates is faster
+  but invites the vocabulary to take KLineChart's shape (SEED-O31).
+- **The brush's fidelity.** Whether KLineChart's `brush` draws strokes half
+  a bar from the pointer, as its arithmetic suggests, should be tested in a
+  browser before markup relies on it; and whether strokes need thinning
+  before they are stored.
+- **Selecting a range of candles.** A custom overlay of two points, for the
+  linked chart of S4, which KLineChart does not provide.
+- **Keys on the chart.** KLineChart's hotkeys listen on the whole document;
+  whether they can be turned off, and the chart driven by Seed's binder
+  through its methods (SEED-D59).
 - **Where layout is computed.** How much of overflow, formats and column
   widths the server sends, and how much the client measures; text width
   depends on the font the client has.
@@ -1069,10 +1207,11 @@ price, shared by the three.
 ### Where Seed is not competing
 
 Seed will not write a text layout engine, as Figma did, or match Univer's
-breadth of document and slide rendering. Its claim is narrower: that a
-sheet, a chart and a drawing described once on the server can be drawn by
-one small renderer, in the browser and beyond it, with the server owning
-what the user is doing.
+breadth of document and slide rendering, or set aside a capable chart
+library before a layer of its own has earned the place. Its claim is
+narrower: that a sheet, a chart and a drawing described once on the server,
+as figures in their spaces, can in time be drawn by one small renderer, in
+the browser and beyond it, with the server owning what the user is doing.
 
 
 ## Appendix — Source Map
@@ -1094,4 +1233,7 @@ Table: Where the evidence for each rendition comes from, and its standing. "Not 
 | HyperFormula | Engine sources, `hyperformula-ui`, `LICENSE.txt`, CHANGELOG | Handsontable README and 2019 announcement | — |
 | Univer | `engine-render` scene, viewports, sheet skeleton, tests, plugin service | README on commercial plugins | When slides became commercial |
 | Seed | `modulate2/modulate2.lisp`, `generate/generate.lisp`, `maple.lisp` at `f55abca` | SEED-0012, SEED-0014, SEED-0017, SEED-0019 | — |
+| Universals across the three uses | The renditions above | Exact; SEED-0012's universals; SEED-0014's strokes and incremental rendering | The universals as a whole: a hypothesis, by the section's own account |
+| A drawable layer as a chart provider | KLineChart at `4a67cb9`: the overlay template, figure kinds, conversion between data and pixels, the store's helpers, actions, hotkeys, the candle bar's style; pixi-viewport's wheel, pinch and zoom clamp | SEED-0012's provider requirements; KLineChart's documentation and changelog in its repository; npm | — |
+| The expedient stack | KLineChart's `brush` overlay and its drawing mode; Atrament at `854c4c5` and its published 4.6.0 and 5.1.0: recording, pointer handling, modes | Atrament's README and changelog; SEED-0014's strokes | The brush's half-bar offset; touch and pen input to the brush; speed with many long strokes; selecting a range of candles by a custom overlay |
 | Native and terminal media | Lexter at `ab71fd8`: function pane, pane protocol, surface; VisiData, sc-im, Notcurses, wgpu-native | LEXTER-0016, LEXTER-0019, LEXTER-0028, LEXTER-0031; kitty documentation; cl-webgpu; SkiaSharp discussion | Dawn's `webgpu.h`; WGSL unchanged natively; no Common Lisp Skia binding |
