@@ -43,10 +43,31 @@
     (values (intern (subseq string 0             split-at)        "KEYWORD")
             (intern (subseq string (1+ split-at) (length string)) "KEYWORD"))))
 
-(defmacro implement-start-controls (to-grow to-start to-restart to-stop)
+(defun make-public-fetch (faces grow package-name)
+  "The public prefixes and public fetch of a portal's FACES, each a list of
+   a URL prefix, a system and a branch (SEED-D77), as two values.  The fetch
+   answers a path under a prefix with the answer of the face's branch, grown
+   by GROW, the portal's function of a system, a branch, a session and an
+   input, with no session and the input (:PUBLIC path), in the package
+   named PACKAGE-NAME; a prefix no face declares is answered with NIL.  With
+   no faces, both values are NIL."
+  (values (mapcar #'first faces)
+          (and faces
+               (lambda (prefix path)
+                 (let ((face (assoc prefix faces :test #'string=)))
+                   (and face
+                        (let ((*package* (find-package package-name)))
+                          (funcall grow (second face) (third face) nil (list :public path)))))))))
+
+(defmacro implement-start-controls (to-grow to-start to-restart to-stop &key public)
+  "Define TO-START, TO-RESTART and TO-STOP, the controls of a portal's HTTP
+   service, whose views and posts reach its systems' branches through
+   TO-GROW.  PUBLIC lists the portal's public faces, each a URL prefix, a
+   system and a branch, served without a session (SEED-D77)."
   (let ((pkg-name (gensym)) (key (gensym)) (params (gensym)) (session-api (gensym))
         (input (gensym)) (port (gensym)) (value (gensym)) (stopper (gensym)) (in-string (gensym))
-        (restarter (gensym)) (system-name (gensym)) (branch-name (gensym)) (p (gensym)))
+        (restarter (gensym)) (system-name (gensym)) (branch-name (gensym)) (p (gensym))
+        (public-prefixes (gensym)) (public-fetch (gensym)))
     `(let ((,pkg-name (intern (package-name (symbol-package ',to-start)) "KEYWORD")))
        (proclaim '(special ,to-start ,to-restart ,to-stop))
        (flet ((get-name (,key ,params)
@@ -54,26 +75,29 @@
                   (and ,value (intern (string-upcase ,value) "KEYWORD")))))
          (setf (symbol-function ',to-start)
                (lambda (&optional (,port 9090))
-                 (multiple-value-bind (,stopper ,restarter)
-                     (http-contact-service-start
-                      :package-name ,pkg-name :port ,port
-                      :interactor-fetch (lambda (,params ,session-api)
+                 (multiple-value-bind (,public-prefixes ,public-fetch)
+                     (make-public-fetch ',public ',to-grow ,pkg-name)
+                   (multiple-value-bind (,stopper ,restarter)
+                       (http-contact-service-start
+                        :package-name ,pkg-name :port ,port
+                        :public-prefixes ,public-prefixes :public-fetch ,public-fetch
+                        :interactor-fetch (lambda (,params ,session-api)
+                                            (let ((*package* (find-package ,pkg-name))
+                                                  (,input (second (assoc "input" ,params :test #'string=))))
+                                              (multiple-value-bind (,system-name ,branch-name)
+                                                  (decompose-path (rest (assoc "path" ,params :test #'string=)))
+                                                ;; (print (list :par ,params ,session-api ;; ,in-string
+                                                ;;              ,pkg-name (package-name *package*)))
+                                                (json-convert-to (,to-grow ,system-name ,branch-name ,session-api
+                                                                           (stream->string ,input))))))
+                        :renderer-fetch (lambda (,params ,session-api)
+                                          ;; (print (list :par2 ,params ,session-api))
                                           (let ((*package* (find-package ,pkg-name))
-                                                (,input (second (assoc "input" ,params :test #'string=))))
-                                            (multiple-value-bind (,system-name ,branch-name)
-                                                (decompose-path (rest (assoc "path" ,params :test #'string=)))
-                                              ;; (print (list :par ,params ,session-api ;; ,in-string
-                                              ;;              ,pkg-name (package-name *package*)))
-                                              (json-convert-to (,to-grow ,system-name ,branch-name ,session-api
-                                                                         (stream->string ,input))))))
-                      :renderer-fetch (lambda (,params ,session-api)
-                                        ;; (print (list :par2 ,params ,session-api))
-                                        (let ((*package* (find-package ,pkg-name))
-                                              (,system-name (get-name "system" ,params))
-                                              (,branch-name (get-name "branch" ,params)))
-                                          (,to-grow ,system-name ,branch-name ,session-api ,params))))
-                   (setf (symbol-function ',to-stop)    ,stopper
-                         (symbol-function ',to-restart) ,restarter))))))))
+                                                (,system-name (get-name "system" ,params))
+                                                (,branch-name (get-name "branch" ,params)))
+                                            (,to-grow ,system-name ,branch-name ,session-api ,params))))
+                     (setf (symbol-function ',to-stop)    ,stopper
+                           (symbol-function ',to-restart) ,restarter)))))))))
 
 ;; (defmacro implement-start-controls (to-grow to-start to-restart to-stop)
 ;;   (let ((pkg-name (gensym)) (key (gensym)) (params (gensym)) (session-api (gensym))

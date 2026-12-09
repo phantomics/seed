@@ -21,6 +21,9 @@
 (def-suite client-sources :in client
   :description "Downloading the browser's libraries, pinned and checked")
 
+(def-suite client-public :in client
+  :description "A portal's public faces, declared to its start controls, and the function that reaches their branches")
+
 ;;; -----------------------------------------------------------------------
 ;;; Locations
 ;;; -----------------------------------------------------------------------

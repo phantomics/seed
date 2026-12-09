@@ -25,6 +25,63 @@
   (if (ppcre:scan "^(?:/contact/|/render/)" path)
       nil path))
 
+;;; The public route (SEED-D77).  A portal declares URL prefixes, each
+;;; served by the public face of one of its systems' branches: a GET under
+;;; a declared prefix calls PUBLIC-FETCH with the prefix and the rest of the
+;;; path, percent-decoded, with no session, and the face's answer becomes
+;;; the response.  Only declared prefixes are served this way, and static
+;;; serving passes them by, as it passes by the portal's own routes.
+
+(defun public-prefix-of (path prefixes)
+  "The declared prefix among PREFIXES that PATH begins with, or NIL."
+  (find-if (lambda (prefix)
+             (and (>= (length path) (length prefix))
+                  (string= prefix path :end2 (length prefix))))
+           prefixes))
+
+(defun static-path-p (path prefixes)
+  "Whether PATH is served as a static file: not one of the portal's routes,
+   nor under one of the declared PREFIXES."
+  (and (match-static-path path)
+       (not (public-prefix-of path prefixes))))
+
+(defun public-response (answer)
+  "The response a face's ANSWER gives, as three values: its status, its
+   headers, a plist, and its body.  A string is an HTML page; a plist names
+   its :BODY, its :CONTENT-TYPE, HTML if not given, and its :STATUS, 200 if
+   not given; NIL is not found."
+  (flet ((html () "text/html; charset=utf-8"))
+    (cond ((null answer)
+           (values 404 (list :content-type (html))
+                   "<!DOCTYPE html><html lang=en><head><meta charset=utf-8><title>Not found</title></head><body><p>Not found.</p></body></html>"))
+          ((stringp answer)
+           (values 200 (list :content-type (html)) answer))
+          (t (destructuring-bind (&key body content-type (status 200)) answer
+               (values status (list :content-type (or content-type (html))) (or body "")))))))
+
+(defun raw-request-path (uri)
+  "The path of a request's URI as it was sent, still percent-encoded:
+   without its query, or the scheme and host of an absolute URI."
+  (let ((path (subseq uri 0 (position #\? uri))))
+    (ppcre:regex-replace "^https?://[^/]+" path "")))
+
+(defun public-handler (prefixes public-fetch)
+  "The route handler that serves a request under one of PREFIXES with the
+   answer of PUBLIC-FETCH.  The rest of the path is decoded here, as UTF-8,
+   from the URI as it was sent: the path the server gives has been decoded
+   already, in the server's default encoding."
+  (lambda (params)
+    (declare (ignore params))
+    (let* ((path (raw-request-path (lack.request:request-uri ningle:*request*)))
+           (prefix (public-prefix-of path prefixes))
+           (rest (quri:url-decode (subseq path (length prefix)) :lenient t)))
+      (multiple-value-bind (status headers body)
+          (public-response (funcall public-fetch prefix rest))
+        (setf (lack.response:response-status ningle:*response*) status
+              (lack.response:response-headers ningle:*response*)
+              (append headers (lack.response:response-headers ningle:*response*)))
+        body))))
+
 ;; (setf (symbol-function 'http-body.json:json-parse)
 ;;       (lambda (content-type content-length stream)
 ;;         (list (list (babel:octets-to-string (slurp-stream stream content-length)
@@ -64,14 +121,27 @@
           (getf (getf session-store sys-key) item-key)))))
 
 (defun http-contact-service-start (&key interactor-fetch renderer-fetch (port 8080)
-                                     (package-name (intern (package-name *package*) "KEYWORD")))
+                                     (package-name (intern (package-name *package*) "KEYWORD"))
+                                     public-prefixes public-fetch)
+  "Serve a portal on PORT: its static files from its system's ui-browser/
+   directory, /render/ through RENDERER-FETCH and /contact/ through
+   INTERACTOR-FETCH, each with a session; and, under each of
+   PUBLIC-PREFIXES, the answers of PUBLIC-FETCH, a function of the prefix
+   and the rest of the path, with no session (SEED-D77).  Return two
+   functions: one that stops the service, and one that restarts it."
   ;; (print (list :int interactor-fetch renderer-fetch))
   (let* ((root-path (asdf:system-relative-pathname package-name "./ui-browser/"))
 	 (service (make-instance 'app))
-	 (handler (clack:clackup (lack.builder:builder :session (:static :path #'match-static-path
+         (static-path (lambda (path) (and (static-path-p path public-prefixes) path)))
+	 (handler (clack:clackup (lack.builder:builder :session (:static :path static-path
                                                                          :root root-path)
 			                               service)
                                  :port port :server :hunchentoot :address "0.0.0.0")))
+    ;; A route's wildcard matches the empty rest too, so that one route
+    ;; serves the prefix itself and the paths below it.
+    (dolist (prefix public-prefixes)
+      (setf (ningle:route service (concatenate 'string prefix "*") :method :GET)
+            (public-handler public-prefixes public-fetch)))
     (setf (ningle:route service "/render/" :method :POST)
           (lambda (value)
             (let ((sid (get-cookie "lack.session")))
@@ -92,7 +162,7 @@
               (funcall interactor-fetch value (of-session sid (getf *request-env* :lack.session))))))
     (values (lambda () (clack:stop handler)) ;; to stop
 	    (lambda () (clack:stop handler)  ;; to restart
-	      (clack:clackup (lack.builder:builder :session (:static :path #'match-static-path
+	      (clack:clackup (lack.builder:builder :session (:static :path static-path
                                                                      :root root-path)
 			                           service)
 			     :port port :server :hunchentoot :address "0.0.0.0")))))

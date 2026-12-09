@@ -13,4 +13,5 @@
                 #:has-hash-entries
                 #:contains)
   (:import-from #:pla.browser.common #:retrieve-flat-source)
+  (:import-from #:pla.browser.maple #:make-public-fetch #:implement-start-controls)
   (:export #:run-all-tests #:run-suite #:write-fixtures))

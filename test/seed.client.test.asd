@@ -18,6 +18,7 @@
   :components ((:file "package-client")
                (:file "helpers-client")
                (:file "test-client")
-               (:file "test-sources"))
+               (:file "test-sources")
+               (:file "test-public"))
   :perform (test-op (o s)
              (uiop:symbol-call :seed.client.test :run-all-tests)))
