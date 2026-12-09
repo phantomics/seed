@@ -12,6 +12,7 @@
   :depends-on ("portal.demo1" "fiveam" "hamcrest/fiveam" "com.inuoe.jzon")
   :components ((:file "package-cms")
                (:file "helpers-cms")
-               (:file "test-cms"))
+               (:file "test-cms")
+               (:file "test-wiki"))
   :perform (test-op (o s)
              (uiop:symbol-call :seed.cms.test :run-all-tests)))

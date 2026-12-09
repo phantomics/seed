@@ -18,6 +18,8 @@
 (def-suite cms-edit    :in cms :description "Editing an article through the article form")
 (def-suite cms-meta    :in cms :description "The metadata panel: an article's categories and properties")
 (def-suite cms-navigation :in cms :description "The CMS's views in the navigation projection")
+(def-suite cms-wiki :in cms
+  :description "The wiki demo's store: pages written, published and listed through one access layer, their addresses, and the sample pages")
 
 ;;; -----------------------------------------------------------------------
 ;;; Fixtures
@@ -39,6 +41,22 @@
           (*editor* (classic.models.common:create-account
                      demo.access:*blog* :name "Test Editor" :role :editor)))
      ,@body))
+
+(defmacro with-clean-wiki (&body body)
+  "Run BODY against a fresh, empty, in-memory wiki, with an editor as the
+   wiki's account.  Classic's reports to standard output are not discarded:
+   the access layer is to silence them itself."
+  `(let* ((demo.access:*wiki* (classic.models.common:make-wiki
+                               :name "Test Wiki" :authority "seed-test.local"))
+          (demo.access:*wiki-account* (let ((*standard-output* (make-broadcast-stream)))
+                                        (classic.models.common:create-account
+                                         demo.access:*wiki* :name "Test Editor"
+                                                            :role :editor))))
+     ,@body))
+
+(defun page-titles (pages)
+  "The titles of PAGES, in their order."
+  (mapcar #'classic.schema.alpha:headline pages))
 
 (defun make-session ()
   "A stand-in for a session's state function, of (system key &rest value),

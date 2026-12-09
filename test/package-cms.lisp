@@ -14,5 +14,7 @@
                 #:has-plist-entries
                 #:has-hash-entries
                 #:has-type
-                #:contains)
+                #:contains
+                #:has-item
+                #:has-items)
   (:export #:run-all-tests #:run-suite))
