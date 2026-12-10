@@ -6,6 +6,10 @@ scope:         project
 project:       Seed
 language:      en
 status:        Draft
+authors:
+  - Andrew Sengul
+approved-by:   Andrew Sengul
+reviewed:      2026-12-09
 provenance:
   assistant:   claude-opus-5-5
 relates-to:
@@ -14,6 +18,9 @@ relates-to:
   - SEED-0017
   - SEED-0018
   - SEED-0001
+  - SEED-0002
+  - SEED-0004
+  - SEED-0009
   - SEED-0021
 cites:
   - title:     "Pragmatic drag and drop"
@@ -139,41 +146,54 @@ exist and have users of their own.
 **Status:** Proposed
 **Context:** A list field's edits are applied to its draft by the envelope
 stage, with `extend` and `reduce` (SEED-D95, SEED-D104); the branch sees
-only the submitted list. A move through the branch's `:move` action would
-bypass the draft that the panel's Update and Save submit.
+only the submitted list. A move through the branch's action
+(SEED-DRAFT-sorting-D3) would bypass the draft that the panel's Update and
+Save submit.
 **Decision:** A move in a list field is a list edit, `{list: {field, op:
-"move", item, before}}`, allowed only when the field's `:by` axis includes
-`:sorting`, and applied to the draft by `apply-list-edit` beside `extend`
-and `reduce`. It names the item and the one it goes before by their values,
-which are unique because `extend` refuses a duplicate; `before` is null for
-the end. A value not in the draft rejects the edit. The branch declares no
-action for it. This refines SEED-D41 for list fields.
-**Alternatives:** The branch's `:move` action for list fields too —
+"reposition", item, before}}`, allowed only when the field's `:by` axis
+includes `:sorting`, and applied to the draft by `apply-list-edit` beside
+`extend` and `reduce`. It names the item and the one it goes before by
+their values; `before` is null for the end. `extend` refuses a duplicate,
+but a draft begins from the record's stored values, which may already hold
+one, so a value that is not in the draft, or that appears in it more than
+once, rejects the edit. The branch declares no action for it. This refines
+SEED-D41 for list fields.
+**Alternatives:** The branch's `:reposition` action for list fields too —
 rejected: the draft is the envelope stage's, and the branch would have to
 reach into it. Naming items by index, as `reduce` does — rejected: an index
 names a different item if the view is stale, which is what SEED-D41's keys
 were chosen to prevent.
 
-### SEED-DRAFT-sorting-D3 — Any other sortable sequence is named, and its move names it
+### SEED-DRAFT-sorting-D3 — Any other sortable sequence and its members are named, and its move names them
 
 **Status:** Proposed
 **Context:** SEED-D41's arguments, `{item, before}`, do not say which
-sequence is meant, and navigation keys repeat across sequences.
+sequence is meant, and navigation keys repeat across sequences. A member
+with neither a `:name` nor a `:record` takes its position as its
+navigation key (SEED-D40), and a position still resolves after the list has
+changed, to a different item — the failure SEED-D41's keys were chosen to
+prevent. The action's name, `:move` in SEED-D41, is also the name of the
+form tree's operation that moves the point (`keys/standard.lisp`).
 **Decision:** A sortable sequence that is not a list field must have a
-`:name`, and its move is `{action: "move", args: {sequence, item,
-before}}`, with `sequence` its name and `item` and `before` its members'
-navigation keys (SEED-D40), `before` being null for the end. The branch
-declares `:move` in its closed set (SEED-D29); its handler resolves the
-keys against the current data and makes the move, or signals that it
-cannot. A move that cannot be resolved is rejected: the sequence's region is
-refreshed (SEED-D33) with an error annotation on the sequence
-(SEED-D107), such as "The list has changed; the item was not moved". A
-sequence marked `:sorting` without a name is an error when its view is
-built. This refines SEED-D41's arguments.
+`:name`, and each of its members a `:name` or a `:record`. Its move is
+`{action: "reposition", args: {sequence, item, before}}`, with `sequence`
+its name and `item` and `before` its members' navigation keys (SEED-D40),
+`before` being null for the end. The branch declares `:reposition` in its
+closed set (SEED-D29); its handler resolves the keys against the current
+data and makes the move, or signals that it cannot. A move that cannot be
+resolved is rejected: the sequence's region is refreshed (SEED-D33) with an
+error annotation on the sequence (SEED-D107), such as "The list has
+changed; the item was not moved". A sequence marked `:sorting` without a
+name, or with a member that has neither a name nor a record, is an error
+when its view is built. This refines SEED-D41's arguments, and renames its
+action `:reposition`.
 **Alternatives:** Identifying the sequence by its position in the view —
 rejected: positions are what SEED-D41 set out to remove. Keys unique across
 the view, such as paths — rejected: they would bring data addresses back to
-the browser (SEED-D40).
+the browser (SEED-D40). Members keyed by position, accepting the risk —
+rejected: a stale view would move the wrong item silently. Keeping the
+name `:move` — rejected: it would share a name with the form tree's
+operation.
 
 ### SEED-DRAFT-sorting-D4 — The sorting default marks the sequence and gives each item a handle
 
@@ -210,7 +230,11 @@ where it would go, along the sequence's layout axis: between rows for a
 vertical sequence, between columns for a horizontal one (SEED-0004's
 layout). No item moves in the page. When the item is placed, the client
 sends one move, and the server's refresh shows the new order. A gap that
-would leave the item where it is sends nothing.
+would leave the item where it is sends nothing. For now, sorting is for
+sequences that run in one direction: a sequence with valence groups or a
+grid layout (`mfn-valence`, the `grid-layout` class), which runs in two,
+is not sortable, and marking one `:sorting` is an error when its view is
+built.
 **Alternatives:** Moving the item in the page as it is carried, then
 reconciling with the server — rejected: it puts the order in the browser,
 which SEED-D34 leaves to the server. A move sent to the server at every
@@ -229,18 +253,28 @@ mode is already a local mode the client pushes (SEED-D69).
 keyboard — performs `:pick-up`, which pushes the opaque, local mode
 `carrying` on the pane's stack (SEED-D54). Its table, declared in
 `keys/standard.lisp` beside the form tree's and the field's, has the
-operations `:aim`, with a direction, which moves the drop cursor to the
+operations `:seek`, with a direction, which moves the drop cursor to the
 previous or next gap along the layout axis; `:place`, on the primary
 trigger and on the secondary, so that Space picks up and Space puts down;
 and `:cancel`, on the anti-trigger. Directions across the layout axis do
 nothing. Each step is announced in the live region (SEED-D73): "Picked up
 Wrench, 3 of 4"; "Before Hammer" or "At the end"; "Placed" or "Put back".
-Carrying is not reported to the server; a refresh of the sequence's region
-ends it, with an announcement. The branch action keeps the name `:move`
-for now.
+The name `:seek` is meant to serve, when they come, other effects whose
+place a cursor chooses, such as pasting from a clipboard (SEED-0017's
+Roadmap).
+
+Carrying is not reported to the server, and a refresh of the sequence's
+region ends it, with an announcement. This refines SEED-0017's local mode,
+which the client pushes and pops by itself and reports to the server, as it
+reports a field's edit mode: carrying is local and unreported, because
+nothing about it needs the server until the item is placed, and a reload
+or a refresh that lands while an item is carried should end the carrying
+rather than restore it.
 **Alternatives:** A mode declared by the server and kept on the server's
 stack — rejected: nothing about carrying needs the server until the item
-is placed. Space alone to pick up and Enter alone to place — rejected:
+is placed. A local mode reported to the server, as edit mode is —
+rejected: a carried item restored after a reload would point at a gap in a
+list that may have changed. Space alone to pick up and Enter alone to place — rejected:
 letting Space put down what Space picked up is the convention people know
 from other sortable lists (from general knowledge).
 
@@ -271,27 +305,40 @@ already builds Pragmatic, and it is framework-free.
 **Context:** After a move the server refreshes the sequence's region. Where
 navigation keys are positions, as for a list field's items, the key at the
 point would then name a different item.
-**Decision:** When an item is placed, the client records its place at the
-moved item's new key before sending the move, so that the refresh restores
-the point to the item that was moved (SEED-D71). If the move is rejected,
-the point stays on the item's old key.
+**Decision:** When an item is placed, the client sends the move and waits.
+Only once the server's response shows the move accepted does the client
+record its place at the moved item's new key, so that the refreshed region
+restores the point to the item that was moved (SEED-D71). If the move is
+rejected, the client's place is unchanged, and the point stays on the
+item's old key.
 **Alternatives:** Leaving the point where it was — rejected: the user would
 lose the item they just moved.
 
 ### SEED-DRAFT-sorting-D9 — The catalog's region is rewritten as source text
 
 **Status:** Proposed
-**Context:** Philo can read a key's region and replace a range of forms at
-a key, reading and writing their source text with `:as-string` (SEED-D3,
-`generate/philo.lisp:philo-set-file@1293f8a`). Printing the forms afresh
-would change their spelling and spacing.
-**Decision:** The catalog's `:move` reads the `:tools` region as source
-text, resolves the keys against the forms' names, reorders the texts, and
-writes the region back as a range with `:as-string`, so that each form
-keeps its text as written. The write is Philo's atomic rename.
+**Context:** Philo can read a key's forms and replace a range of them,
+reading and writing their source text with `:as-string` (SEED-D3,
+`generate/philo.lisp:philo-set-file@1293f8a`). A region read with
+`:as-string`, however, returns one string spanning the whole region, not
+each form's text (SEED-0002's "Region reads with :as-string";
+`generate/philo.lisp:philo-from-file@1293f8a`), and Philo has no read that
+gives a region's forms as separate texts. Printing the forms afresh would
+change their spelling and spacing.
+**Decision:** The catalog's `:reposition` reads the `:tools` region as data,
+to count its forms and resolve the keys against their names; reads each
+form's text by itself, with `:offset` and `:as-string`; reorders the texts;
+and writes them back, joined by newlines, as one string over the range of
+the region's forms with `:as-string`, so that each form keeps its text as
+written. The write is Philo's atomic rename. Reading each form separately
+parses the file once per form, which is acceptable for a region the size of
+the catalog's; a read that gives a region's forms as separate texts belongs
+with SEED-DRAFT-sorting-O5.
 **Alternatives:** Reading the forms as data and printing them back —
-rejected: it rewrites what the user wrote. A move operation in Philo itself
-— deferred: one caller does not yet show its shape (SEED-DRAFT-sorting-O5).
+rejected: it rewrites what the user wrote. Splitting the region's single
+string into forms in the branch — rejected: it would repeat Philo's own
+parsing outside Philo. A move operation in Philo itself — deferred: one
+caller does not yet show its shape (SEED-DRAFT-sorting-O5).
 
 ## Design
 
@@ -301,8 +348,8 @@ Table: The two forms a move takes in the envelope.
 
 | Sequence | Envelope | Applied by | Keys |
 |---|---|---|---|
-| A list field | `{list: {field, op: "move", item, before}}` | `apply-list-edit`, to the field's draft | Item values |
-| Any other sortable sequence | `{action: "move", args: {sequence, item, before}}` | The branch's `:move` handler | Navigation keys |
+| A list field | `{list: {field, op: "reposition", item, before}}` | `apply-list-edit`, to the field's draft | Item values |
+| Any other sortable sequence | `{action: "reposition", args: {sequence, item, before}}` | The branch's `:reposition` handler | Navigation keys of named or recorded members |
 
 Both carry `before` as null for the end. Both are rejected with an error
 annotation and a refresh when a key does not resolve.
@@ -312,27 +359,27 @@ annotation and a refresh when a key does not resolve.
 ```lisp
 (defkeymode carrying
   "Carrying an item of a sortable sequence to a new place (SEED-D41): the
-   directions aim the drop cursor along the sequence's layout axis, Enter
-   or Space places the item, and Escape puts it back.  Opaque, and pushed
-   by the client."
+   directions seek with the drop cursor along the sequence's layout axis,
+   Enter or Space places the item, and Escape puts it back.  Opaque, and
+   pushed by the client."
   (:opaque t)
   (:local t)
   (:operations
-   (:aim     "Aim"      "Move the drop cursor to the previous or next gap."
+   (:seek    "Seek"     "Move the drop cursor to the previous or next gap."
              :arguments (:direction))
    (:place   "Place"    "Move the item to the drop cursor's gap.")
    (:cancel  "Put back" "Put the item back, and leave this mode."))
   (:layout 0
    (:directions
     (_    :left  :right  :up  :down)
-    (()   :aim))
+    (()   :seek))
    (:triggers
     (_    :primary  :secondary  :cross  :anti)
     (()   :place    :place      _       :cancel))))
 ```
 
 Description: The table of the carrying mode, as it would be declared in
-`keys/standard.lisp`. The directions aim the cursor, the primary and
+`keys/standard.lisp`. The directions move the cursor, the primary and
 secondary triggers place, and the anti-trigger puts the item back.
 
 ### The two first applications
@@ -345,29 +392,34 @@ secondary triggers place, and the anti-trigger puts the item back.
   `:tools` region, named `:tools`, whose members are the region's forms with
   their names (`:tool-1` and so on); the read-only demonstrations of Philo's
   four readings stay beside it. The catalog branch gains the envelope stage
-  and a closed set of actions with `:move`, whose handler is
+  and a closed set of actions with `:reposition`, whose handler is
   SEED-DRAFT-sorting-D9's.
 
 ### Tests
 
 - `seed.modulate2.test`, in a new `test-sorting.lisp`: the marks, handles
-  and instructions of the sorting default; the error for an unnamed
-  sortable sequence; `move` as a list edit, including an unknown value, a
-  field that is not `:sorting`, and the end.
+  and instructions of the sorting default; the errors for a sortable
+  sequence without a name, with a member that has neither a name nor a
+  record, and with valence groups or a grid layout; `reposition` as a list
+  edit, including an unknown value, a value that appears twice, a field
+  that is not `:sorting`, and the end.
 - `seed.keys.test`: the carrying mode's table and its checks.
-- `seed.cms.test`: the catalog's `:move` against a copy of the catalog
-  file, including a stale key and the file's text kept; the Categories
-  draft after a move, and after Update.
-- `seed.client.test`, in jsdom: picking up, aiming along each layout axis,
+- `seed.cms.test`: the catalog's `:reposition` against a copy of the
+  catalog file, including a stale key and the file's text kept; the
+  Categories draft after a move, and after Update.
+- `seed.client.test`, in jsdom: picking up, seeking along each layout axis,
   placing and putting back; the envelope sent; the announcements; the
-  point following the item; a refresh ending carrying; the `before` key
-  computed from an item and an edge.
+  point following the item only once the move is accepted, and staying
+  when it is rejected; a refresh ending carrying; the `before` key computed
+  from an item and an edge.
 
 ## Scope and Non-Goals
 
-- **In scope:** sorting within one sequence, by pointer and keyboard, for
-  list fields and for named sequences, with the two first applications.
-- **Not in scope:** moving items between sequences
+- **In scope:** sorting within one sequence that runs in one direction, by
+  pointer and keyboard, for list fields and for named sequences of named or
+  recorded members, with the two first applications.
+- **Not in scope:** sequences with valence groups or a grid layout, which
+  run in two directions; moving items between sequences
   (SEED-DRAFT-sorting-O1); sorting in a sheet or among a chart's figures
   (SEED-DRAFT-sorting-O4); migrating the old grammar's sorted views; the
   mode menu, which is not yet built (SEED-DRAFT-sorting-O2); undo
@@ -392,6 +444,13 @@ secondary triggers place, and the anti-trigger puts the item back.
 - **Space at the point.** Space picks up only in the form tree's mode; in a
   field's edit mode the field holds the keys (SEED-D39), so typing a space
   is never taken for a pick-up.
+- **The catalog's existing demonstrations.** The catalog branch reads its
+  input through the older adapters, `adapt-from-alist` and
+  `adapt-from-json`, and renders its view inside an old-grammar frame
+  (`systems/demo.access/seed.lisp@1293f8a`). Giving it the envelope stage
+  and a closed set of actions changes how it reads every request, and could
+  break its four demonstrations of Philo's readings; step 1 should keep
+  them, and its tests should show it.
 
 ## Open Questions
 
@@ -406,9 +465,11 @@ drop cursor and the keyboard cross from one sequence to the next?
 
 Every operation is to be reachable through the mode's menu (SEED-D57), which
 is not yet built. When it is, `:pick-up` should appear in the form tree's
-menu at a sortable item, and the carrying mode's operations in its own;
-whether hint mode (SEED-D72) should label the gaps of a carried item is a
-question for the same time.
+menu at a sortable item, and the carrying mode's operations in its own.
+Pragmatic's own accessibility guidance pairs the drag handle with a menu of
+move actions, such as up, down and to the top, which suggests what the
+menu could offer at a sortable item. Whether hint mode (SEED-D72) should
+label the gaps of a carried item is a question for the same time.
 
 ### SEED-DRAFT-sorting-O3 — Undoing a move
 
@@ -425,9 +486,11 @@ the envelope's keys?
 
 ### SEED-DRAFT-sorting-O5 — A move in Philo
 
-The catalog's move reorders a region's texts and writes them back as a
-range. If a second caller needs the same, should Philo gain an operation
-that moves a form within a region, keeping the comments around it?
+The catalog's move reads a region's forms as texts one at a time, reorders
+them, and writes them back as a range. If a second caller needs the same,
+should Philo gain a read that gives a region's forms as separate texts, or
+an operation that moves a form within a region, keeping the comments
+around it?
 
 ## Prior Art
 
@@ -436,6 +499,7 @@ Table: Prior systems and practices, and what this plan draws from each.
 | System | What to draw from |
 |---|---|
 | Pragmatic drag and drop (cited above) | Draggable items and drop targets bound by element, edges found by its hitbox package, cleanups combined; its drop indicator's line with a circular end |
+| Pragmatic drag and drop's accessibility guidance (from general knowledge; not checked) | A drag handle paired with a menu of move actions, such as up, down and to the top, so that every move has a path without dragging (SEED-DRAFT-sorting-O2) |
 | The old grammar's sort in Seed | The drop indicator, kept; the protocol of a path and positions, rejected (SEED-D41) |
 | Keyboard-sortable lists, such as Atlassian's earlier react-beautiful-dnd (from general knowledge) | Space to pick an item up and Space to put it down, the arrows to move it, Escape to cancel, and each step announced |
 | WAI-ARIA 1.1's `aria-grabbed` and `aria-dropeffect` (from general knowledge) | Deprecated, and not used: the live region announces instead |
@@ -448,14 +512,18 @@ verification is the test systems named under "Tests", run as `AGENTS.md`
 gives them, and from step 2 the checklist in a browser.
 
 1. **Step 1 — The server.** The sorting default's marks, handles and
-   instructions, and the error for an unnamed sortable sequence
-   (SEED-DRAFT-sorting-D3, SEED-DRAFT-sorting-D4); `move` as a list edit
-   (SEED-DRAFT-sorting-D2); the Categories field marked `:sorting`; the
-   catalog's sortable `:tools`, its envelope stage, its `:move` and its
-   rewriting of the region (SEED-DRAFT-sorting-D9); rejection with an error
-   annotation. Tests in `seed.modulate2.test` and `seed.cms.test`.
+   instructions, and the errors for a sortable sequence without a name, with
+   a member that has neither a name nor a record, or with valence groups or
+   a grid layout (SEED-DRAFT-sorting-D3, SEED-DRAFT-sorting-D4,
+   SEED-DRAFT-sorting-D5); `reposition` as a list edit, rejecting a value
+   that is missing or appears twice (SEED-DRAFT-sorting-D2); the Categories
+   field marked `:sorting`; the catalog's sortable `:tools`, its envelope
+   stage, with its demonstrations of Philo kept, its `:reposition`, and its
+   rewriting of the region form by form (SEED-DRAFT-sorting-D9); rejection
+   with an error annotation. Tests in `seed.modulate2.test` and
+   `seed.cms.test`.
 2. **Step 2 — The keyboard.** The carrying mode's table
-   (SEED-DRAFT-sorting-D6); `:pick-up`, `:aim`, `:place` and `:cancel` in
+   (SEED-DRAFT-sorting-D6); `:pick-up`, `:seek`, `:place` and `:cancel` in
    the client's library of handlers (SEED-D69); the highlight and the drop
    cursor (SEED-DRAFT-sorting-D5); the announcements; the point following
    the item (SEED-DRAFT-sorting-D8). Tests in `seed.keys.test` and in
