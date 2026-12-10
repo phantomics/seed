@@ -27,10 +27,11 @@ Table: Documents in the SEED namespace.
 | [SEED-0015](Plan.ClassicCMS.md) | The Classic CMS in the New Grammar: Development Plan | Plan | project | Implemented | — |
 | [SEED-0016](Log.ClassicCMS.md) | Classic CMS Development Log | Log | project | Accepted | — |
 | [SEED-0017](Arch.Keymaps.md) | The Keymapping Architecture | Architecture | project | Accepted | — |
-| [SEED-0018](Plan.WikiDemo.md) | A Simple Wiki Demo: Development Plan | Plan | project | Accepted | — |
+| [SEED-0018](Plan.WikiDemo.md) | A Simple Wiki Demo: Development Plan | Plan | project | Implemented | — |
 | [SEED-0019](Plan.LegacyCleanup.md) | Legacy Cleanup: Development Plan | Plan | project | Accepted | — |
 | [SEED-0020](Log.LegacyCleanup.md) | Legacy Cleanup: Development Log | Log | project | Implemented | — |
 | [SEED-0021](Eval.DrawableInterfaces.md) | Drawable Interfaces: Renderers for Sheets, Charts and Drawing as Prior Art | Eval (prior-art) | project | Accepted | — |
+| [SEED-DRAFT-sorting](Plan.Sorting.md) | Sorting: Development Plan | Plan | project | Draft | — |
 
 Table: Decision, open-question, and memo records in the SEED namespace.
 
@@ -109,16 +110,16 @@ Table: Decision, open-question, and memo records in the SEED namespace.
 | [SEED-D71](Arch.Keymaps.md#seed-d71--the-screens-stack-and-each-panes-place-are-kept-on-main) | Decision | The screen's stack and each pane's place are kept on #main | Accepted | SEED-0017 |
 | [SEED-D72](Arch.Keymaps.md#seed-d72--hint-mode-labels-every-visible-stop) | Decision | Hint mode labels every visible stop | Accepted | SEED-0017 |
 | [SEED-D73](Arch.Keymaps.md#seed-d73--tentative-aria-roles-for-navigation) | Decision | Tentative ARIA roles for navigation | Accepted | SEED-0017 |
-| [SEED-D74](Plan.WikiDemo.md#seed-d74--the-wiki-has-an-imprint-of-its-own) | Decision | The wiki has an imprint of its own | Accepted | SEED-0018 |
-| [SEED-D75](Plan.WikiDemo.md#seed-d75--authoring-is-a-branch-of-its-own-keyed-by-anchor) | Decision | Authoring is a branch of its own, keyed by anchor | Accepted | SEED-0018 |
-| [SEED-D76](Plan.WikiDemo.md#seed-d76--pages-are-composed-by-classiccomposer-seed-renders-their-content-on-demand) | Decision | Pages are composed by classic.composer; Seed renders their content on demand | Accepted | SEED-0018 |
-| [SEED-D77](Plan.WikiDemo.md#seed-d77--the-portal-serves-declared-public-prefixes-each-mapped-to-a-systems-branch) | Decision | The portal serves declared public prefixes, each mapped to a system's branch | Accepted | SEED-0018 |
-| [SEED-D78](Plan.WikiDemo.md#seed-d78--a-pages-address-is-its-slug-unique-in-the-wiki) | Decision | A page's address is its slug, unique in the wiki | Accepted | SEED-0018 |
-| [SEED-D79](Plan.WikiDemo.md#seed-d79--visitors-see-published-pages-only) | Decision | Visitors see published pages only | Accepted | SEED-0018 |
-| [SEED-D80](Plan.WikiDemo.md#seed-d80--links-to-missing-pages-are-marked-in-the-page) | Decision | Links to missing pages are marked in the page | Accepted | SEED-0018 |
-| [SEED-D81](Plan.WikiDemo.md#seed-d81--a-hyperlink-is-an-atom-whose-by-is-linking) | Decision | A hyperlink is an atom whose BY is :linking | Accepted | SEED-0018 |
-| [SEED-D82](Plan.WikiDemo.md#seed-d82--navigation-keys-are-encoded-in-paths) | Decision | Navigation keys are encoded in paths | Accepted | SEED-0018 |
-| [SEED-D83](Plan.WikiDemo.md#seed-d83--page-bodies-are-bounded-and-their-html-escaped) | Decision | Page bodies are bounded, and their HTML escaped | Accepted | SEED-0018 |
+| [SEED-D74](Plan.WikiDemo.md#seed-d74--the-wiki-has-an-imprint-of-its-own) | Decision | The wiki has an imprint of its own | Implemented | SEED-0018 |
+| [SEED-D75](Plan.WikiDemo.md#seed-d75--authoring-is-a-branch-of-its-own-keyed-by-anchor) | Decision | Authoring is a branch of its own, keyed by anchor | Implemented | SEED-0018 |
+| [SEED-D76](Plan.WikiDemo.md#seed-d76--pages-are-composed-by-classiccomposer-seed-renders-their-content-on-demand) | Decision | Pages are composed by classic.composer; Seed renders their content on demand | Implemented | SEED-0018 |
+| [SEED-D77](Plan.WikiDemo.md#seed-d77--the-portal-serves-declared-public-prefixes-each-mapped-to-a-systems-branch) | Decision | The portal serves declared public prefixes, each mapped to a system's branch | Implemented | SEED-0018 |
+| [SEED-D78](Plan.WikiDemo.md#seed-d78--a-pages-address-is-its-slug-unique-in-the-wiki) | Decision | A page's address is its slug, unique in the wiki | Implemented | SEED-0018 |
+| [SEED-D79](Plan.WikiDemo.md#seed-d79--visitors-see-published-pages-only) | Decision | Visitors see published pages only | Implemented | SEED-0018 |
+| [SEED-D80](Plan.WikiDemo.md#seed-d80--links-to-missing-pages-are-marked-in-the-page) | Decision | Links to missing pages are marked in the page | Implemented | SEED-0018 |
+| [SEED-D81](Plan.WikiDemo.md#seed-d81--a-hyperlink-is-an-atom-whose-by-is-linking) | Decision | A hyperlink is an atom whose BY is :linking | Implemented | SEED-0018 |
+| [SEED-D82](Plan.WikiDemo.md#seed-d82--navigation-keys-are-encoded-in-paths) | Decision | Navigation keys are encoded in paths | Implemented | SEED-0018 |
+| [SEED-D83](Plan.WikiDemo.md#seed-d83--page-bodies-are-bounded-and-their-html-escaped) | Decision | Page bodies are bounded, and their HTML escaped | Implemented | SEED-0018 |
 | [SEED-D84](Plan.LegacyCleanup.md#seed-d84--history-is-kept-as-it-is) | Decision | History is kept as it is | Accepted | SEED-0019 |
 | [SEED-D85](Plan.LegacyCleanup.md#seed-d85--generated-files-stay-tracked-until-the-javascript-distribution) | Decision | Generated files stay tracked until the JavaScript distribution | Accepted | SEED-0019 |
 | [SEED-D86](Plan.LegacyCleanup.md#seed-d86--vendor-bundles-are-production-builds) | Decision | Vendor bundles are production builds | Accepted | SEED-0019 |
@@ -146,6 +147,15 @@ Table: Decision, open-question, and memo records in the SEED namespace.
 | [SEED-D108](Log.ClassicCMS.md#seed-d108--a-submissions-fields-are-kept-as-drafts) | Decision | A submission's fields are kept as drafts | Implemented | SEED-0016 |
 | [SEED-D109](Log.ClassicCMS.md#seed-d109--the-values-after-name-and-record-in-a-dx-form-are-evaluated) | Decision | The values after :name and :record in a dx form are evaluated | Implemented | SEED-0016 |
 | [SEED-D110](Log.ClassicCMS.md#seed-d110--the-client-builds-the-same-in-any-image) | Decision | The client builds the same in any image | Implemented | SEED-0016 |
+| [SEED-DRAFT-sorting-D1](Plan.Sorting.md#seed-draft-sorting-d1--sorting-begins-with-a-draft-list-and-a-stored-region) | Decision | Sorting begins with a draft list and a stored region | Proposed | SEED-DRAFT-sorting |
+| [SEED-DRAFT-sorting-D2](Plan.Sorting.md#seed-draft-sorting-d2--a-list-field-takes-a-move-as-a-list-edit) | Decision | A list field takes a move as a list edit | Proposed | SEED-DRAFT-sorting |
+| [SEED-DRAFT-sorting-D3](Plan.Sorting.md#seed-draft-sorting-d3--any-other-sortable-sequence-is-named-and-its-move-names-it) | Decision | Any other sortable sequence is named, and its move names it | Proposed | SEED-DRAFT-sorting |
+| [SEED-DRAFT-sorting-D4](Plan.Sorting.md#seed-draft-sorting-d4--the-sorting-default-marks-the-sequence-and-gives-each-item-a-handle) | Decision | The sorting default marks the sequence and gives each item a handle | Proposed | SEED-DRAFT-sorting |
+| [SEED-DRAFT-sorting-D5](Plan.Sorting.md#seed-draft-sorting-d5--one-drop-cursor-serves-both-paths-and-nothing-moves-until-it-is-placed) | Decision | One drop cursor serves both paths, and nothing moves until it is placed | Proposed | SEED-DRAFT-sorting |
+| [SEED-DRAFT-sorting-D6](Plan.Sorting.md#seed-draft-sorting-d6--picking-up-is-the-secondary-triggers-meaning-on-a-sortable-item-and-carrying-is-a-local-mode) | Decision | Picking up is the secondary trigger's meaning on a sortable item, and carrying is a local mode | Proposed | SEED-DRAFT-sorting |
+| [SEED-DRAFT-sorting-D7](Plan.Sorting.md#seed-draft-sorting-d7--one-drag-handler-binds-every-sortable-sequence) | Decision | One drag handler binds every sortable sequence | Proposed | SEED-DRAFT-sorting |
+| [SEED-DRAFT-sorting-D8](Plan.Sorting.md#seed-draft-sorting-d8--the-point-follows-the-moved-item) | Decision | The point follows the moved item | Proposed | SEED-DRAFT-sorting |
+| [SEED-DRAFT-sorting-D9](Plan.Sorting.md#seed-draft-sorting-d9--the-catalogs-region-is-rewritten-as-source-text) | Decision | The catalog's region is rewritten as source text | Proposed | SEED-DRAFT-sorting |
 | [SEED-O1](Survey.InterfaceModels.md#seed-o1--can-isasby-serve-as-a-narrow-waist-for-inter-domain-composition) | Open question | Can IS/AS/BY serve as a narrow waist for inter-domain composition? | — | SEED-0005 |
 | [SEED-O2](Survey.InterfaceModels.md#seed-o2--how-do-derived-interfaces-reach-hand-crafted-quality) | Open question | How do derived interfaces reach hand-crafted quality? | — | SEED-0005 |
 | [SEED-O3](Survey.InterfaceModels.md#seed-o3--which-media-should-be-targeted-after-the-web) | Open question | Which media should be targeted after the web? | — | SEED-0005 |
@@ -225,3 +235,8 @@ Table: Decision, open-question, and memo records in the SEED namespace.
 | [SEED-O77](Plan.LegacyCleanup.md#seed-o77--placeholder-npm-interfaces) | Open question | Placeholder npm interfaces | — | SEED-0019 |
 | [SEED-O78](Plan.ClassicCMS.md#seed-o78--how-do-keymaps-reach-the-text-editors) | Open question | How do keymaps reach the text editors? | — | SEED-0015 |
 | [SEED-O79](Survey.InterfaceModels.md#seed-o79--should-seed-declare-dependencies-and-triggers) | Open question | Should Seed declare dependencies and triggers? | — | SEED-0005 |
+| [SEED-DRAFT-sorting-O1](Plan.Sorting.md#seed-draft-sorting-o1--moving-between-sequences) | Open question | Moving between sequences | — | SEED-DRAFT-sorting |
+| [SEED-DRAFT-sorting-O2](Plan.Sorting.md#seed-draft-sorting-o2--picking-up-from-the-mode-menu) | Open question | Picking up from the mode menu | — | SEED-DRAFT-sorting |
+| [SEED-DRAFT-sorting-O3](Plan.Sorting.md#seed-draft-sorting-o3--undoing-a-move) | Open question | Undoing a move | — | SEED-DRAFT-sorting |
+| [SEED-DRAFT-sorting-O4](Plan.Sorting.md#seed-draft-sorting-o4--sorting-beyond-lists) | Open question | Sorting beyond lists | — | SEED-DRAFT-sorting |
+| [SEED-DRAFT-sorting-O5](Plan.Sorting.md#seed-draft-sorting-o5--a-move-in-philo) | Open question | A move in Philo | — | SEED-DRAFT-sorting |
