@@ -16,5 +16,6 @@
                 #:has-type
                 #:contains
                 #:has-item
-                #:has-items)
+                #:has-items
+                #:every-item)
   (:export #:run-all-tests #:run-suite))

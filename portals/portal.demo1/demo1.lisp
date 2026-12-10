@@ -5,7 +5,10 @@
 ;; implement start/restart/stop functionality for the portal using the
 ;; (grow) function assigned in seed.lisp
 
-(implement-start-controls grow contact-start contact-restart contact-stop)
+;; The portal's public faces, served without a session (SEED-D77): the
+;; wiki demo's published pages, under /wiki/ (SEED-0018).
+(implement-start-controls grow contact-start contact-restart contact-stop
+  :public (("/wiki/" :demo.access :wiki-public)))
 
 ;; build the needed browser-side files unless they already exist, in which
 ;; case the expressions below can be used as a control panel to rebuild said files

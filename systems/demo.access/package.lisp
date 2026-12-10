@@ -8,4 +8,7 @@
            #:wiki-slug #:wiki-page #:wiki-pages #:wiki-title-problem
            #:write-wiki-page #:publish-wiki-page #:make-demo-wiki
            #:revise-wiki-page #:wiki-body-problem #:+wiki-body-limit+
-           #:wiki-missing-links))
+           #:wiki-missing-links
+           ;; Its public face (SEED-0018, W3)
+           #:*wiki-public-prefix* #:wiki-public-document #:wiki-public-answer
+           #:wiki-page-href #:wiki-published-p))

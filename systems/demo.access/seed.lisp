@@ -23,7 +23,7 @@
   (:import-from #:demo.access #:*blog* #:*default-account*
                 #:wiki-page #:wiki-pages #:wiki-title-problem #:wiki-body-problem
                 #:write-wiki-page #:revise-wiki-page #:wiki-error #:wiki-error-message
-                #:publish-wiki-page #:wiki-missing-links))
+                #:publish-wiki-page #:wiki-missing-links #:wiki-public-answer))
 
 (in-package :seed.branch.demo.access)
 
@@ -597,6 +597,7 @@
    arguments carry: check the fields; if they pass, save the title and body,
    keeping the anchor, and clear the form's drafts, staying in the edit
    view, and otherwise report why, keeping the submitted values."
+  (declare (ignore state))
   (let* ((anchor (getf args :anchor))
          (page (and anchor (wiki-page anchor))))
     (unless page
@@ -674,3 +675,16 @@
              (:create (render-branch-view state (wiki-create-view)))
              (:edit   (render-branch-view state (wiki-edit-view state)))
              (t       (render-branch-view state (wiki-list-view)))))))))
+
+;;; ---------------------------------------------------------------------------
+;;; :wiki-public — the wiki's public face (SEED-0018, W3)
+;;; ---------------------------------------------------------------------------
+
+;;; The portal serves it under /wiki/ (SEED-D77), growing it with no session
+;;; and the input (:public path); it only reads.
+
+(branch :wiki-public
+  (lambda (state input)
+    (declare (ignore state))
+    (let ((path (getf input :public)))
+      (and (stringp path) (wiki-public-answer path)))))

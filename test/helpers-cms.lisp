@@ -24,6 +24,8 @@
   :description "The wiki demo's authoring branch: its list of pages, and pages created and edited through one form, by anchor")
 (def-suite cms-wiki-publishing :in cms
   :description "Publishing the wiki demo's pages, and the links to pages not yet written shown to their authors")
+(def-suite cms-wiki-public :in cms
+  :description "The wiki demo's public face, as a function: its pages, links, backlinks, index, frame and stylesheet")
 
 ;;; -----------------------------------------------------------------------
 ;;; Fixtures
@@ -69,6 +71,33 @@
 (defun write-test-page (title &optional (body "Body"))
   "Write a draft to the test wiki, as its account."
   (demo.access:write-wiki-page title body))
+
+(defun publish-test-page (title &optional (body "Body"))
+  "Write a page to the test wiki and publish it, as its account."
+  (write-test-page title body)
+  (demo.access:publish-wiki-page title))
+
+(defun public-document (path)
+  "The public face's document for PATH, the rest of a /wiki/ address, as a
+   Spinneret tree, or NIL."
+  (demo.access:wiki-public-document path))
+
+(defun public-answer (path)
+  "The public face's answer for PATH, as the HTTP contact receives it."
+  (demo.access:wiki-public-answer path))
+
+(defun tagged (tag)
+  "A predicate of a Spinneret node: whether it is a TAG element."
+  (lambda (node) (eq tag (tree-tag node))))
+
+(defun classed (class)
+  "A predicate of a Spinneret node: whether its class is CLASS."
+  (lambda (node) (equal class (tree-attr node :class))))
+
+(defun link-pairs (tree)
+  "The (text href) of each link in TREE, in order."
+  (mapcar (lambda (a) (list (tree-text a) (tree-attr a :href)))
+          (find-trees tree (tagged :a))))
 
 (defun open-page-edit (session anchor)
   "Open the wiki's edit view for the page ANCHOR names."
