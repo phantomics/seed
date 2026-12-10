@@ -126,7 +126,7 @@ Two facts of the code bear on SEED-D41 as written.
 
 ### SEED-DRAFT-sorting-D1 — Sorting begins with a draft list and a stored region
 
-**Status:** Proposed
+**Status:** Accepted
 **Context:** SEED-D41 names two kinds of sortable data: stored `fx` forms,
 written back at the sequence's data address, and live data, changed as the
 branch requires. A model built for one of them would be confirmed by
@@ -143,7 +143,7 @@ exist and have users of their own.
 
 ### SEED-DRAFT-sorting-D2 — A list field takes a move as a list edit
 
-**Status:** Proposed
+**Status:** Accepted
 **Context:** A list field's edits are applied to its draft by the envelope
 stage, with `extend` and `reduce` (SEED-D95, SEED-D104); the branch sees
 only the submitted list. A move through the branch's action
@@ -166,7 +166,7 @@ were chosen to prevent.
 
 ### SEED-DRAFT-sorting-D3 — Any other sortable sequence and its members are named, and its move names them
 
-**Status:** Proposed
+**Status:** Accepted
 **Context:** SEED-D41's arguments, `{item, before}`, do not say which
 sequence is meant, and navigation keys repeat across sequences. A member
 with neither a `:name` nor a `:record` takes its position as its
@@ -197,7 +197,7 @@ operation.
 
 ### SEED-DRAFT-sorting-D4 — The sorting default marks the sequence and gives each item a handle
 
-**Status:** Proposed
+**Status:** Accepted
 **Context:** The Tier-1 `:sorting` default is a stub; its docstring
 anticipates a drag handle per item. The `:reducing` default already
 injects a remove control into each member's header.
@@ -217,7 +217,7 @@ rejected: the navigation keys already name the items (SEED-D40).
 
 ### SEED-DRAFT-sorting-D5 — One drop cursor serves both paths, and nothing moves until it is placed
 
-**Status:** Proposed
+**Status:** Accepted
 **Context:** Showing an item move with each key press or each pointer
 movement would mean reordering the page in the browser, and either keeping
 that order in step with the server's or sending a move at every step. The
@@ -243,7 +243,7 @@ its file at every key press.
 
 ### SEED-DRAFT-sorting-D6 — Picking up is the secondary trigger's meaning on a sortable item, and carrying is a local mode
 
-**Status:** Proposed
+**Status:** Accepted
 **Context:** Triggers name intentions, and the modality at the point
 decides what `:alternate` does (SEED-D51); today it does nothing. SEED-D41
 gives the keyboard path: the secondary trigger picks up, the directions
@@ -280,7 +280,7 @@ from other sortable lists (from general knowledge).
 
 ### SEED-DRAFT-sorting-D7 — One drag handler binds every sortable sequence
 
-**Status:** Proposed
+**Status:** Accepted
 **Context:** SEED-D41 calls for one drag handler, registered once. The old
 grammar's handler registers drop targets when a drag starts, reads
 positions from the page, and posts them.
@@ -301,7 +301,7 @@ already builds Pragmatic, and it is framework-free.
 
 ### SEED-DRAFT-sorting-D8 — The point follows the moved item
 
-**Status:** Proposed
+**Status:** Accepted
 **Context:** After a move the server refreshes the sequence's region. Where
 navigation keys are positions, as for a list field's items, the key at the
 point would then name a different item.
@@ -316,7 +316,7 @@ lose the item they just moved.
 
 ### SEED-DRAFT-sorting-D9 — The catalog's region is rewritten as source text
 
-**Status:** Proposed
+**Status:** Accepted
 **Context:** Philo can read a key's forms and replace a range of them,
 reading and writing their source text with `:as-string` (SEED-D3,
 `generate/philo.lisp:philo-set-file@1293f8a`). A region read with
