@@ -3019,6 +3019,121 @@ Table: Files changed in W3a, at `2fcf0db`.
 | `test/seed.client.test.asd`, `test/package-client.lisp`, `test/helpers-client.lisp` | Modified | Its place in the client's tests |
 
 
+## Update 2026-12-09 — The wiki demo, W3b: the public face
+
+Landed at `e917c43`, completing W3 of SEED-0018: the wiki's published pages,
+served by the portal under `/wiki/` to anyone, without a session.
+
+### The face
+
+The portal declares its one public face, `/wiki/`, served by the branch
+`:wiki-public` of `demo.access` (`portals/portal.demo1/demo1.lisp@e917c43`,
+SEED-D77), which answers with `systems/demo.access/public.lisp:wiki-public-answer@e917c43`: the index at
+`/wiki/`, a published page at its slug, the stylesheet at `/wiki/wiki.css`,
+as CSS, and, for any other address, a page saying that no published page
+has it, linking to the index, with the status 404. A draft's address is
+not found (SEED-D79).
+
+A page's content is composed by classic.composer's `compose-feature`,
+without the theme's frame, and rendered by `lexis.html` into a Spinneret
+tree (`systems/demo.access/public.lisp:wiki-page-article@e917c43`, SEED-D76); its text is not processed
+as Lexis's inline markup, being the Markdown reader's. The composer gives
+the content as a section titled by the page's title, and that title is
+lifted to the document's, so that it is the page's one `h1`
+(`systems/demo.access/public.lisp:lift-section-title@e917c43`); content of another shape is kept whole
+under the title. A body over the limit is not read, and a note stands in
+its place (SEED-D83). The page is placed in Seed's frame: the document's
+head, the stylesheet, and a header naming the wiki and linking to the index
+(`systems/demo.access/public.lisp:wiki-frame@e917c43`). It is printed without Spinneret's indentation
+or the spaces it puts after each string, which came between a link and the
+punctuation after it, as "Classic ,".
+
+### Links, marks and the composer's hooks
+
+The face defines methods for the composer's hooks on Classic's wiki pages:
+`markdown-options` gives the reader the face's wiki-link resolver, and
+`entity-href` a published page's address. Since they hold for every wiki
+page in the image, they apply only while the face composes, with the wiki
+bound in `*public-wiki*`; otherwise a page has the composer's defaults.
+The resolver links to a published page's address, its slug
+percent-encoded, and marks a link to any other page
+(`systems/demo.access/public.lisp:wiki-link-form@e917c43`, SEED-D80): a span of the class
+`wiki-missing`, titled "This page is not available", with a last part,
+"(page not available)", which the stylesheet hides from sight, since a
+title is not reliably read aloud. Each of its texts is in an element of its
+own: Lexis joins the strings beside one another, an attribute's value among
+them, so that the hidden part's class and text were first joined into one.
+
+### Backlinks and the index
+
+The pages that link to a page are read from Classic's records, and the
+published ones listed after the body as "What links here"
+(`systems/demo.access/public.lisp:wiki-backlinks-aside@e917c43`). The index lists the published pages
+by title, alphabetically, or says that none are published
+(`systems/demo.access/public.lisp:wiki-index-article@e917c43`). Both are built in Seed's frame as
+Spinneret, not through the composer: Lexis drops the classes the
+stylesheet needs, and the composer has no tier for backlinks, which its
+own wiki demo builds too. The plan had the stylesheet served as a static
+file; it is the face's own answer, as settled when W3 was split, and no
+page's slug, which holds no dots, can be its address.
+
+### Verification
+
+`test/test-wiki-public.lisp@e917c43` holds the suite `cms-wiki-public`: 15
+tests, 43 checks, calling the face as a function — the index, published
+pages only, alphabetically, and an empty one; a page headed by its title;
+its body; links to published pages, with display text; marks on links to
+drafts and to pages that do not exist, with their title and hidden part;
+backlinks from published pages only; drafts and unknown addresses not
+found; pages found by slug, with non-ASCII letters percent-encoded; text
+kept as written around links; HTML in a body escaped and a `javascript:`
+link reduced to its text; the frame; the stylesheet; a body too long; the
+composer's hooks outside the face; and the branch reached through the
+portal's grow function, as the route reaches it. Run against twelve
+mutants — drafts counted as published, every link resolved, the hooks
+holding outside the face, the title not lifted, backlinks from drafts,
+slugs not encoded, the body's limit not checked, Spinneret's spaces kept,
+not-found answered with 200, pages found by anchor rather than slug, and
+raw HTML and any scheme let through — each failed the test meant for it.
+
+Table: The test systems at `e917c43`.
+
+| Main system | Test system | Checks | Result |
+|---|---|---|---|
+| `seed.generate` | `seed.generate.test` | 65 | All pass |
+| `seed.modulate2` | `seed.modulate2.test` | 320 | All pass |
+| `seed.keys` | `seed.keys.test` | 117 | All pass |
+| `seed.bridge.classic` | `seed.bridge.classic.test` | 31 | All pass |
+| `portal.demo1` | `seed.cms.test` | 244: the CMS's 106, the wiki's 138 | All pass |
+| `pla.browser.maple` | `seed.client.test` | 73, and 49 jsdom tests | All pass |
+| `seed.contact.http` | `seed.contact.http.test` | 39 | All pass |
+
+The new code gives no compiler warning. W1b's `wiki-save` did, for its
+unused `state`, though W1b's entry said otherwise; it is declared ignored
+(`systems/demo.access/seed.lisp:wiki-save@e917c43`). Against a running
+server, every address answered as it should: the index, pages, the
+stylesheet as CSS, and 404s for the Roadmap draft and an unknown page.
+Welcome's link to Roadmap carried the missing mark. Roadmap was then
+published through the portal, by keyboard, as at W2; its address then
+answered 200, Welcome's link to it was a link, the index listed it, and its
+page listed Welcome as linking to it. No error was logged. `/wiki`, without
+its slash, is answered by the portal's router with a plain 404, not sent to
+the index.
+
+### Files
+
+Table: Files changed in W3b, at `e917c43`.
+
+| File | Action | Description |
+|---|---|---|
+| `systems/demo.access/public.lisp` | Created | The face: composition, links and marks, backlinks, the index, the frame, the stylesheet |
+| `systems/demo.access/seed.lisp` | Modified | The branch `:wiki-public`; `wiki-save`'s warning |
+| `systems/demo.access/package.lisp`, `systems/demo.access/demo.access.asd` | Modified | The face's exports; depends on `classic.composer`, `lexis.html`, `spinneret` and `quri` |
+| `portals/portal.demo1/demo1.lisp` | Modified | Declares `/wiki/` |
+| `test/test-wiki-public.lisp` | Created | The suite `cms-wiki-public` |
+| `test/helpers-cms.lisp`, `test/package-cms.lisp`, `test/seed.cms.test.asd` | Modified | The face's helpers; `every-item` |
+
+
 ## Outstanding Work
 
 - Step 8 of SEED-0015: the trial with a screen reader, shelved — Orca
@@ -3029,8 +3144,8 @@ Table: Files changed in W3a, at `2fcf0db`.
   8d2: a tab stop for each bank and the work area; no point set on a
   first visit; and the visited memory shared by the create and edit
   forms, whose keys match.
-- The wiki demo (SEED-0018): W3b, the wiki's public face, and W4, the
-  links between the authoring interface and the public pages. Then step 9 of
+- The wiki demo (SEED-0018): W4, the links between the authoring
+  interface and the public pages, and the checklist by hand. Then step 9 of
   SEED-0015, sorting.
 - Test names that collide: two `def-test`s of one package with one name
   leave only the later, with no warning — twice so far. A check, in the
