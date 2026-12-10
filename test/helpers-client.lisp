@@ -99,8 +99,8 @@
   "The views the jsdom tests run against, rendered by modulate2 within the
    CMS branch's context, each in a context of its own, as a hash table of
    name to HTML: \"placed\" carries the place a session stored, its point in
-   the title field's edit mode, and \"tagsAdded\" is the tag form after an
-   item was added, with no place stored."
+   the title field's edit mode; \"tagsAdded\" is the tag form after an
+   item was added, with no place stored; and \"linked\" holds a link."
   (let ((views (make-hash-table :test #'equal)))
     (flet ((view (name fn)
              (setf (gethash name views) (in-cms (funcall fn)))))
@@ -125,6 +125,11 @@
                                          (dx (:as :row :record "AC/DC") (make-control :edit "edit"))
                                          (dx (:as :row :record "100%") (make-control :edit "edit"))
                                          (dx (:as :row :record "B") (make-control :edit "edit"))))))
+      (view "linked" (lambda ()
+                       (render-view (dx (:as :page)
+                                        (dx (:by :linking :name :public :label "The public page")
+                                            "/wiki/seed")
+                                        (make-control :back "Back")))))
       (view "tagsAdded" (lambda ()
                           (view-after #'tag-form
                                       "{\"action\":null,\"args\":{},\"target\":null,\"collection\":null,

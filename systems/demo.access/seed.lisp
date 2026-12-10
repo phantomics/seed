@@ -23,7 +23,8 @@
   (:import-from #:demo.access #:*blog* #:*default-account*
                 #:wiki-page #:wiki-pages #:wiki-title-problem #:wiki-body-problem
                 #:write-wiki-page #:revise-wiki-page #:wiki-error #:wiki-error-message
-                #:publish-wiki-page #:wiki-missing-links #:wiki-public-answer))
+                #:publish-wiki-page #:wiki-missing-links #:wiki-public-answer
+                #:*wiki-public-prefix* #:wiki-page-href #:wiki-published-p))
 
 (in-package :seed.branch.demo.access)
 
@@ -538,7 +539,13 @@
                                  (dx (:as :page-missing-links :by :observing)
                                      (format nil "Links to pages not yet written: ~{~a~^, ~}"
                                              missing)))
-                            (wiki-page-form :page page)))))
+                            (wiki-page-form :page page)
+                            ;; A published page's public address, which
+                            ;; visitors see (SEED-D81), after the form, so
+                            ;; that the view opens on its first field.
+                            (and (wiki-published-p page)
+                                 (dx (:by :linking :name :public-page :label "View the public page")
+                                     (wiki-page-href page)))))))
         (dx (:as :edit-view)
             "This page no longer exists."
             (dx (:as :controls) (make-control :back "Back"))))))
@@ -646,7 +653,10 @@
         ;; The primary control bank, built here so that it records this
         ;; branch's context.
         ((eq uimod :cbank-primary)
-         (dx (:as :controls) (list (make-control :new "new"))))
+         (dx (:as :controls)
+             (list (make-control :new "new")
+                   (dx (:by :linking :name :public-index :label "The public pages")
+                       *wiki-public-prefix*))))
 
         ((eq uimod :cbank-secondary)
          (dx (uic-series :type (:ui :controls)) (list :one)))

@@ -140,6 +140,7 @@
     :activating           ; user triggers an action (injected controls use this)
     :submitting           ; activating submits a collection; implies :activating
                           ; (structured form: (:submitting [collection] [:action a]))
+    :linking              ; user follows a link to the address the value holds (SEED-D81)
 
     ;; Collections
     :collecting           ; the node is a named collection of fields, entered as a group
@@ -871,12 +872,34 @@
     (apply-modality-defaults medium m)
     (setf (mfn-defaults-applied m) t)))
 
+(defun link-address (value)
+  "VALUE, if it is an address a link may lead to (SEED-D81): a path from the
+   root, or an http or https URL; else NIL.  Other schemes, such as
+   javascript:, and protocol-relative and relative addresses, are not."
+  (and (stringp value)
+       (flet ((starts (prefix)
+                (and (> (length value) (length prefix))
+                     (string-equal prefix value :end2 (length prefix)))))
+         (or (and (starts "/") (not (starts "//")))
+             (starts "http://")
+             (starts "https://")))
+       value))
+
+(defun link-p (m)
+  "True if M is a link whose address may be followed."
+  (and (typep m 'mfn-atom)
+       (member :linking (mfn-by m))
+       (link-address (mfn-value m))
+       t))
+
 (defun nav-stop-p (m)
-  "True if M is a stop: a widget, or an atom whose modality is interactive."
+  "True if M is a stop: a widget, an atom whose modality is interactive, or
+   a link with an address it may lead to."
   (and (typep m 'manifestation)
        (not (list-field-p m))
        (or (and (provisioning-modality (mfn-by m)) t)
-           (and (typep m 'mfn-atom) (intersection +stop-modalities+ (mfn-by m)) t))))
+           (and (typep m 'mfn-atom) (intersection +stop-modalities+ (mfn-by m)) t)
+           (link-p m))))
 
 (defun nav-field-p (m)
   "True if M is a stop whose wrapper takes focus, a field or a widget, which
@@ -1337,6 +1360,19 @@
                                 :class "button"
                                 ,(or (and display (princ-to-string (first display)))
                                      (princ-to-string value))))))
+
+             (:linking
+              ;; A link: an anchor to its address, opening in a new tab, which
+              ;; it says to those who listen (SEED-D81).  An address it may
+              ;; not lead to is shown as its label, not linked.
+              (let ((address (link-address value))
+                    (label (or (mfn-label m) (and (stringp value) value) "")))
+                (if address
+                    `(:a :class "mfn-link" :href ,address
+                         :target "_blank" :rel "noopener noreferrer"
+                         ,label
+                         (:span :class "is-sr-only" " (opens in a new tab)"))
+                    `(:span :class "mfn-atom observing" ,label))))
 
              (:observing
               (let ((display-value (cond ((null value) "")

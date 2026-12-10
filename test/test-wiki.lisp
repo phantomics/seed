@@ -434,3 +434,58 @@
            (rows (find-trees tree (lambda (n) (search "page-row" (or (tree-attr n :class) ""))))))
       (is (search "2 links to pages not yet written" (tree-text (first rows))))
       (is (null (search "not yet written" (tree-text (second rows))))))))
+
+;;; Links to the public pages (SEED-0018, W4).
+
+(in-suite cms-wiki-links)
+
+(defun public-link (tree)
+  "The link of a rendered TREE to a public page, or NIL."
+  (first-tree tree (lambda (n) (and (eq :a (tree-tag n)) (tree-attr n :href)
+                                    (eql 0 (search "/wiki/" (tree-attr n :href)))))))
+
+(def-test a-published-page-s-edit-view-links-to-its-public-page ()
+  "The edit view of a published page has a link to its public address, a
+   stop, opening in a new tab."
+  (with-clean-wiki
+    (write-test-page "Café Ü")
+    (demo.access:publish-wiki-page "Café Ü")
+    (let ((session (make-session)))
+      (open-page-edit session "Café Ü")
+      (let ((link (public-link (view-tree (seed.branch.demo.access::wiki-edit-view session)))))
+        (assert-that (tree-attrs link)
+                     (has-plist-entries :href "/wiki/caf%C3%A9-%C3%BC" :target "_blank"
+                                        :data-nav "stop" :data-nav-key "publicPage"))
+        (is (eql 0 (search "View the public page" (tree-text link))))))))
+
+(def-test a-draft-s-edit-view-has-no-public-link ()
+  "The edit view of a draft, which visitors cannot see, has no link to a
+   public page."
+  (with-clean-wiki
+    (write-test-page "Seed")
+    (let ((session (make-session)))
+      (open-page-edit session "Seed")
+      (is (null (public-link (view-tree (seed.branch.demo.access::wiki-edit-view session))))))))
+
+(def-test the-bank-links-to-the-public-index ()
+  "The wiki's primary bank holds, beside New, a link to the public index."
+  (with-clean-wiki
+    (let* ((tree (view-tree (call-wiki (make-session) '(:uimod :cbank-primary))))
+           (link (public-link tree)))
+      (is-true (first-tree tree (lambda (n) (equal "new" (tree-attr n :data-action)))))
+      (assert-that (tree-attrs link) (has-plist-entries :href "/wiki/" :data-nav-key "publicIndex"))
+      (is (eql 0 (search "The public pages" (tree-text link)))))))
+
+(def-test the-edit-view-opens-on-its-first-field ()
+  "The link to a published page's public address follows its form, so that
+   the edit view's first stop is still the title field."
+  (with-clean-wiki
+    (write-test-page "Seed")
+    (demo.access:publish-wiki-page "Seed")
+    (let ((session (make-session)))
+      (open-page-edit session "Seed")
+      (let ((keys (mapcar (lambda (n) (tree-attr n :data-nav-key))
+                          (find-trees (view-tree (seed.branch.demo.access::wiki-edit-view session))
+                                      (lambda (n) (equal "stop" (tree-attr n :data-nav)))))))
+        (is (equal "title" (first keys)))
+        (is (equal "publicPage" (car (last keys))))))))

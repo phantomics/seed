@@ -766,3 +766,20 @@ test('a key holding a slash or a percent sign is escaped in a path, and the poin
   await page.swap('frame', 'slashed');
   assert.strictEqual(focusedKey(page), 'AC/DC');
 });
+
+test('Enter on a link follows it, by the anchor\'s own click, and posts nothing', async (t) => {
+  const page = await openPage({ views: { frame: 'linked' } });
+  t.after(page.close);
+  const link = page.$('a[data-nav-key="public"]');
+  const clicks = [];
+  // jsdom does not navigate; the click's default is what follows the link.
+  link.addEventListener('click', event => { clicks.push(event.defaultPrevented); event.preventDefault(); });
+  link.focus();
+  assert.strictEqual(focusedKey(page), 'public');
+  assert.strictEqual(pressKey(page, 'Enter').defaultPrevented, true);
+  await page.settle();
+  assert.deepStrictEqual(clicks, [false], 'one click, its default left to the browser');
+  assert.strictEqual(page.envelopes().length, 0);
+  pressKey(page, 'ArrowRight');
+  assert.strictEqual(focusedKey(page), 'back');
+});

@@ -24,6 +24,8 @@
   :description "The wiki demo's authoring branch: its list of pages, and pages created and edited through one form, by anchor")
 (def-suite cms-wiki-publishing :in cms
   :description "Publishing the wiki demo's pages, and the links to pages not yet written shown to their authors")
+(def-suite cms-wiki-links :in cms
+  :description "Links from the wiki demo's authoring branch to its public pages")
 (def-suite cms-wiki-public :in cms
   :description "The wiki demo's public face, as a function: its pages, links, backlinks, index, frame and stylesheet")
 
@@ -228,6 +230,11 @@
   "The value of ATTR in a Spinneret tree's attribute plist."
   (loop :for (k v) :on (rest tree) :by #'cddr
         :when (and (keywordp k) (eql k attr)) :return v))
+
+(defun tree-attrs (tree)
+  "The attribute plist of a Spinneret tree."
+  (loop :for (k v) :on (rest tree) :by #'cddr
+        :while (keywordp k) :append (list k v)))
 
 (defun tree-children (tree)
   "The non-attribute children of a Spinneret tree."
