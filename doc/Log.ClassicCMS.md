@@ -2922,6 +2922,103 @@ Table: Files changed in W2, at `955dcec`.
 | `test/test-wiki.lisp`, `test/helpers-cms.lisp` | Modified | The suite `cms-wiki-publishing` |
 
 
+## Update 2026-12-09 — The wiki demo, W3a: the public route
+
+Landed at `2fcf0db`: the first part of W3 of SEED-0018, the route through
+which a portal serves the public faces of its systems' branches (SEED-D77),
+checked with a stand-in face. No portal declares one yet; the wiki's face,
+and the portal's declaration of `/wiki/`, are W3b.
+
+### The route
+
+`http-contact-service-start` takes two new keys: `:public-prefixes`, the URL
+prefixes a portal declares, and `:public-fetch`, a function of a prefix and
+the rest of the path. A GET under a declared prefix calls it with no
+session, and its answer becomes the response
+(`seed.contact.http/contact.http.lisp:public-handler@2fcf0db`): a string is an HTML page, with status 200; a
+plist names its body, and its content type and status if they are not HTML
+and 200; and no answer is a 404, with a short page saying so
+(`seed.contact.http/contact.http.lisp:public-response@2fcf0db`). Content types other than HTML answer part
+of SEED-O70: the wiki's face will serve its own stylesheet. Static serving
+passes by the declared prefixes, as it passes by the portal's own routes
+(`seed.contact.http/contact.http.lisp:static-path-p@2fcf0db`). Each prefix is one route, whose wildcard
+matches the prefix itself as well as the paths below it.
+
+The rest of the path reaches the face percent-decoded, as UTF-8, without
+the request's query. It is decoded from the URI as it was sent
+(`seed.contact.http/contact.http.lisp:raw-request-path@2fcf0db`): the path Hunchentoot gives has been
+decoded already, in its default encoding, which is not UTF-8, so that "é"
+arrived as a replacement character.
+
+### The portal's declaration
+
+`implement-start-controls` takes `:public`, a list of the portal's faces,
+each a prefix, a system and a branch. `platform/browser/pla.browser.maple/maple.lisp:make-public-fetch@2fcf0db` makes
+from them the prefixes and the public fetch, which grows the face's branch
+through the portal's grow function, with no session and the input
+`(:public path)`, in the portal's package; a prefix no face declares is
+answered with nothing.
+
+### Verification
+
+`seed.contact.http` has a test system of its own, `seed.contact.http.test`,
+the seventh, sharing `test/` with the others; `asdf:test-system` on
+`seed.contact.http` runs it. Its suite `http-public` tests the route as
+functions: which paths a prefix claims, that they are not static, and the
+responses of each kind of answer. Its suite `http-public-slow` starts the
+service on a free port with a stand-in face (`test/helpers-http.lisp@2fcf0db`)
+and requests over loopback: the index at the prefix, a page and a stylesheet
+with its content type, a path decoded and a query left out, a path not
+answered, and the portal's static files served as before; 39 checks in all.
+At first, the slow tests' record of the face's calls stayed empty: it was
+bound around the requests, and the server's threads see only its global
+value. The client's tests gain the suite `client-public`, for
+`make-public-fetch` and the expansion of `implement-start-controls`
+(`test/test-public.lisp@2fcf0db`).
+
+Nine mutants were run. Eight failed the tests meant for them: a prefix
+matched anywhere in a path, declared prefixes served as static, the path
+taken from the server's decoding, no answer served as a page, the route
+not registered, a session passed to the face, faces not told apart by
+prefix, and the portal's package not bound. That last was at first
+survived, since the test ran in the package it checked for; it now calls
+the fetch from another. The ninth, registering only the wildcard route,
+survived because the bare prefix's route was redundant, and that route was
+removed.
+
+Table: The test systems at `2fcf0db`.
+
+| Main system | Test system | Checks | Result |
+|---|---|---|---|
+| `seed.generate` | `seed.generate.test` | 65 | All pass |
+| `seed.modulate2` | `seed.modulate2.test` | 320 | All pass |
+| `seed.keys` | `seed.keys.test` | 117 | All pass |
+| `seed.bridge.classic` | `seed.bridge.classic.test` | 31 | All pass |
+| `portal.demo1` | `seed.cms.test` | 201 | All pass |
+| `pla.browser.maple` | `seed.client.test` | 73, and 49 jsdom tests | All pass |
+| `seed.contact.http` | `seed.contact.http.test` | 39 | All pass |
+
+No test's name repeats another's in its package. The new code gives no
+compiler warning. A check of the portal on a port of its own, which
+served its index and views as before, is not counted: it ran on compiled
+files older than the sources, left by comparing the warnings with and
+without the change, which the sources' restoring, in the same second, did
+not outdate. W3b's check, through the route, stands in its place.
+
+### Files
+
+Table: Files changed in W3a, at `2fcf0db`.
+
+| File | Action | Description |
+|---|---|---|
+| `seed.contact.http/contact.http.lisp`, `seed.contact.http/package.lisp` | Modified | The public route |
+| `seed.contact.http/seed.contact.http.asd` | Modified | Depends on `quri`; its test system |
+| `platform/browser/pla.browser.maple/maple.lisp`, `platform/browser/pla.browser.maple/package.lisp` | Modified | `:public` and `make-public-fetch` |
+| `test/seed.contact.http.test.asd`, `test/package-http.lisp`, `test/helpers-http.lisp`, `test/test-http.lisp` | Created | The HTTP contact's test system |
+| `test/test-public.lisp` | Created | The suite `client-public` |
+| `test/seed.client.test.asd`, `test/package-client.lisp`, `test/helpers-client.lisp` | Modified | Its place in the client's tests |
+
+
 ## Outstanding Work
 
 - Step 8 of SEED-0015: the trial with a screen reader, shelved — Orca
@@ -2932,8 +3029,8 @@ Table: Files changed in W2, at `955dcec`.
   8d2: a tab stop for each bank and the work area; no point set on a
   first visit; and the visited memory shared by the create and edit
   forms, whose keys match.
-- The wiki demo (SEED-0018): W3, the public face, and W4, the links
-  between the authoring interface and the public pages. Then step 9 of
+- The wiki demo (SEED-0018): W3b, the wiki's public face, and W4, the
+  links between the authoring interface and the public pages. Then step 9 of
   SEED-0015, sorting.
 - Test names that collide: two `def-test`s of one package with one name
   leave only the later, with no warning — twice so far. A check, in the
