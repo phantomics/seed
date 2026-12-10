@@ -5,7 +5,7 @@ genre:         Plan
 scope:         project
 project:       Seed
 language:      en
-status:        Accepted
+status:        Implemented
 authors:
   - Andrew Sengul
 approved-by:   Andrew Sengul
@@ -163,7 +163,7 @@ no way to render a hyperlink: its stops are fields and controls
 
 ### SEED-D74 — The wiki has an imprint of its own
 
-**Status:** Accepted
+**Status:** Implemented
 **Context:** Classic's page functions need only an imprint with the
 editorial workflow, so pages could live in the blog's imprint. But
 `create-page` adds each page to the imprint's container, and
@@ -182,7 +182,7 @@ so that the demo has something to show after every restart.
 
 ### SEED-D75 — Authoring is a branch of its own, keyed by anchor
 
-**Status:** Accepted
+**Status:** Implemented
 **Context:** The CMS's views — a list, and one form for create and edit
 (SEED-D30) — fit wiki pages, but its actions address articles by index,
 and its form carries a metadata panel that pages do not have.
@@ -202,7 +202,7 @@ the same, rather than copied, and nothing in the CMS changes otherwise.
 
 ### SEED-D76 — Pages are composed by classic.composer; Seed renders their content on demand
 
-**Status:** Accepted
+**Status:** Implemented
 **Context:** A public page could be rendered by Seed, as a read-only
 manifestation, or by Classic's own publishing path: classic.composer
 composing it by the wiki's theme, and Lexis rendering the result. The
@@ -255,7 +255,7 @@ built (Roadmap, W3).
 
 ### SEED-D77 — The portal serves declared public prefixes, each mapped to a system's branch
 
-**Status:** Accepted
+**Status:** Implemented
 **Context:** The portal's HTTP service routes everything through a
 session and the portal's own interface, and serves every other path as a
 static file. Public pages need a route that takes a path, has no session
@@ -280,7 +280,7 @@ portal to mount, is SEED-O70.
 
 ### SEED-D78 — A page's address is its slug, unique in the wiki
 
-**Status:** Accepted
+**Status:** Implemented
 **Context:** Pages are named by anchors, which ignore case and may hold
 spaces and punctuation; addresses need a plain form. Lexis's slug rule
 keeps letters and digits, makes spaces hyphens and drops the rest, so two
@@ -303,7 +303,7 @@ every page has an address and a slug names one page. The index is
 
 ### SEED-D79 — Visitors see published pages only
 
-**Status:** Accepted
+**Status:** Implemented
 **Context:** Classic's composer lists drafts with published pages, and
 the composer demo's resolver links to unpublished pages. A wiki whose
 drafts can be read by address has no publishing.
@@ -322,7 +322,7 @@ planning: publishing is small, and without it the demo shows no workflow.
 
 ### SEED-D80 — Links to missing pages are marked in the page
 
-**Status:** Accepted
+**Status:** Implemented
 **Context:** A wiki shows a link to a page that does not exist
 differently, as MediaWiki's red links do. Lexis's renderer drops the
 `:class` of the forms it renders, and its link renders only an `href` and
@@ -343,7 +343,7 @@ suggested to the Lexis project.
 
 ### SEED-D81 — A hyperlink is an atom whose BY is `:linking`
 
-**Status:** Accepted
+**Status:** Implemented
 **Context:** The edit view links to the page's public address, and the
 portal to the public index. `modulate2` renders no hyperlinks: an
 `:activating` control posts an action, and an observed value is not a
@@ -365,7 +365,7 @@ SEED-D69). Addresses are limited to paths and `http` and `https` URLs.
 
 ### SEED-D82 — Navigation keys are encoded in paths
 
-**Status:** Accepted
+**Status:** Implemented
 **Context:** The client writes a pane's point as a path of navigation keys
 joined by `/` (SEED-0017, SEED-D71). The page list's rows will be keyed
 by their anchors, which may contain `/`, as in "AC/DC", and the path
@@ -380,7 +380,7 @@ for one view, and any `:name` or `:record` could hold a `/`.
 
 ### SEED-D83 — Page bodies are bounded, and their HTML escaped
 
-**Status:** Accepted
+**Status:** Implemented
 **Context:** Page bodies come from authors and are rendered for anyone.
 The Markdown parser has no limit on its input, and parses by recursive
 descent; Lexis can pass raw HTML through, for trusted input.
