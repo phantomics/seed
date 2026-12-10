@@ -31,7 +31,7 @@ Table: Documents in the SEED namespace.
 | [SEED-0019](Plan.LegacyCleanup.md) | Legacy Cleanup: Development Plan | Plan | project | Accepted | — |
 | [SEED-0020](Log.LegacyCleanup.md) | Legacy Cleanup: Development Log | Log | project | Implemented | — |
 | [SEED-0021](Eval.DrawableInterfaces.md) | Drawable Interfaces: Renderers for Sheets, Charts and Drawing as Prior Art | Eval (prior-art) | project | Accepted | — |
-| [SEED-DRAFT-sorting](Plan.Sorting.md) | Sorting: Development Plan | Plan | project | Draft | — |
+| [SEED-0022](Plan.Sorting.md) | Sorting: Development Plan | Plan | project | Accepted | — |
 
 Table: Decision, open-question, and memo records in the SEED namespace.
 
@@ -147,15 +147,15 @@ Table: Decision, open-question, and memo records in the SEED namespace.
 | [SEED-D108](Log.ClassicCMS.md#seed-d108--a-submissions-fields-are-kept-as-drafts) | Decision | A submission's fields are kept as drafts | Implemented | SEED-0016 |
 | [SEED-D109](Log.ClassicCMS.md#seed-d109--the-values-after-name-and-record-in-a-dx-form-are-evaluated) | Decision | The values after :name and :record in a dx form are evaluated | Implemented | SEED-0016 |
 | [SEED-D110](Log.ClassicCMS.md#seed-d110--the-client-builds-the-same-in-any-image) | Decision | The client builds the same in any image | Implemented | SEED-0016 |
-| [SEED-DRAFT-sorting-D1](Plan.Sorting.md#seed-draft-sorting-d1--sorting-begins-with-a-draft-list-and-a-stored-region) | Decision | Sorting begins with a draft list and a stored region | Proposed | SEED-DRAFT-sorting |
-| [SEED-DRAFT-sorting-D2](Plan.Sorting.md#seed-draft-sorting-d2--a-list-field-takes-a-move-as-a-list-edit) | Decision | A list field takes a move as a list edit | Proposed | SEED-DRAFT-sorting |
-| [SEED-DRAFT-sorting-D3](Plan.Sorting.md#seed-draft-sorting-d3--any-other-sortable-sequence-and-its-members-are-named-and-its-move-names-them) | Decision | Any other sortable sequence and its members are named, and its move names them | Proposed | SEED-DRAFT-sorting |
-| [SEED-DRAFT-sorting-D4](Plan.Sorting.md#seed-draft-sorting-d4--the-sorting-default-marks-the-sequence-and-gives-each-item-a-handle) | Decision | The sorting default marks the sequence and gives each item a handle | Proposed | SEED-DRAFT-sorting |
-| [SEED-DRAFT-sorting-D5](Plan.Sorting.md#seed-draft-sorting-d5--one-drop-cursor-serves-both-paths-and-nothing-moves-until-it-is-placed) | Decision | One drop cursor serves both paths, and nothing moves until it is placed | Proposed | SEED-DRAFT-sorting |
-| [SEED-DRAFT-sorting-D6](Plan.Sorting.md#seed-draft-sorting-d6--picking-up-is-the-secondary-triggers-meaning-on-a-sortable-item-and-carrying-is-a-local-mode) | Decision | Picking up is the secondary trigger's meaning on a sortable item, and carrying is a local mode | Proposed | SEED-DRAFT-sorting |
-| [SEED-DRAFT-sorting-D7](Plan.Sorting.md#seed-draft-sorting-d7--one-drag-handler-binds-every-sortable-sequence) | Decision | One drag handler binds every sortable sequence | Proposed | SEED-DRAFT-sorting |
-| [SEED-DRAFT-sorting-D8](Plan.Sorting.md#seed-draft-sorting-d8--the-point-follows-the-moved-item) | Decision | The point follows the moved item | Proposed | SEED-DRAFT-sorting |
-| [SEED-DRAFT-sorting-D9](Plan.Sorting.md#seed-draft-sorting-d9--the-catalogs-region-is-rewritten-as-source-text) | Decision | The catalog's region is rewritten as source text | Proposed | SEED-DRAFT-sorting |
+| [SEED-D111](Plan.Sorting.md#seed-d111--sorting-begins-with-a-draft-list-and-a-stored-region) | Decision | Sorting begins with a draft list and a stored region | Accepted | SEED-0022 |
+| [SEED-D112](Plan.Sorting.md#seed-d112--a-list-field-takes-a-move-as-a-list-edit) | Decision | A list field takes a move as a list edit | Accepted | SEED-0022 |
+| [SEED-D113](Plan.Sorting.md#seed-d113--any-other-sortable-sequence-and-its-members-are-named-and-its-move-names-them) | Decision | Any other sortable sequence and its members are named, and its move names them | Accepted | SEED-0022 |
+| [SEED-D114](Plan.Sorting.md#seed-d114--the-sorting-default-marks-the-sequence-and-gives-each-item-a-handle) | Decision | The sorting default marks the sequence and gives each item a handle | Accepted | SEED-0022 |
+| [SEED-D115](Plan.Sorting.md#seed-d115--one-drop-cursor-serves-both-paths-and-nothing-moves-until-it-is-placed) | Decision | One drop cursor serves both paths, and nothing moves until it is placed | Accepted | SEED-0022 |
+| [SEED-D116](Plan.Sorting.md#seed-d116--picking-up-is-the-secondary-triggers-meaning-on-a-sortable-item-and-carrying-is-a-local-mode) | Decision | Picking up is the secondary trigger's meaning on a sortable item, and carrying is a local mode | Accepted | SEED-0022 |
+| [SEED-D117](Plan.Sorting.md#seed-d117--one-drag-handler-binds-every-sortable-sequence) | Decision | One drag handler binds every sortable sequence | Accepted | SEED-0022 |
+| [SEED-D118](Plan.Sorting.md#seed-d118--the-point-follows-the-moved-item) | Decision | The point follows the moved item | Accepted | SEED-0022 |
+| [SEED-D119](Plan.Sorting.md#seed-d119--the-catalogs-region-is-rewritten-as-source-text) | Decision | The catalog's region is rewritten as source text | Accepted | SEED-0022 |
 | [SEED-O1](Survey.InterfaceModels.md#seed-o1--can-isasby-serve-as-a-narrow-waist-for-inter-domain-composition) | Open question | Can IS/AS/BY serve as a narrow waist for inter-domain composition? | — | SEED-0005 |
 | [SEED-O2](Survey.InterfaceModels.md#seed-o2--how-do-derived-interfaces-reach-hand-crafted-quality) | Open question | How do derived interfaces reach hand-crafted quality? | — | SEED-0005 |
 | [SEED-O3](Survey.InterfaceModels.md#seed-o3--which-media-should-be-targeted-after-the-web) | Open question | Which media should be targeted after the web? | — | SEED-0005 |
@@ -235,8 +235,8 @@ Table: Decision, open-question, and memo records in the SEED namespace.
 | [SEED-O77](Plan.LegacyCleanup.md#seed-o77--placeholder-npm-interfaces) | Open question | Placeholder npm interfaces | — | SEED-0019 |
 | [SEED-O78](Plan.ClassicCMS.md#seed-o78--how-do-keymaps-reach-the-text-editors) | Open question | How do keymaps reach the text editors? | — | SEED-0015 |
 | [SEED-O79](Survey.InterfaceModels.md#seed-o79--should-seed-declare-dependencies-and-triggers) | Open question | Should Seed declare dependencies and triggers? | — | SEED-0005 |
-| [SEED-DRAFT-sorting-O1](Plan.Sorting.md#seed-draft-sorting-o1--moving-between-sequences) | Open question | Moving between sequences | — | SEED-DRAFT-sorting |
-| [SEED-DRAFT-sorting-O2](Plan.Sorting.md#seed-draft-sorting-o2--picking-up-from-the-mode-menu) | Open question | Picking up from the mode menu | — | SEED-DRAFT-sorting |
-| [SEED-DRAFT-sorting-O3](Plan.Sorting.md#seed-draft-sorting-o3--undoing-a-move) | Open question | Undoing a move | — | SEED-DRAFT-sorting |
-| [SEED-DRAFT-sorting-O4](Plan.Sorting.md#seed-draft-sorting-o4--sorting-beyond-lists) | Open question | Sorting beyond lists | — | SEED-DRAFT-sorting |
-| [SEED-DRAFT-sorting-O5](Plan.Sorting.md#seed-draft-sorting-o5--a-move-in-philo) | Open question | A move in Philo | — | SEED-DRAFT-sorting |
+| [SEED-O80](Plan.Sorting.md#seed-o80--moving-between-sequences) | Open question | Moving between sequences | — | SEED-0022 |
+| [SEED-O81](Plan.Sorting.md#seed-o81--picking-up-from-the-mode-menu) | Open question | Picking up from the mode menu | — | SEED-0022 |
+| [SEED-O82](Plan.Sorting.md#seed-o82--undoing-a-move) | Open question | Undoing a move | — | SEED-0022 |
+| [SEED-O83](Plan.Sorting.md#seed-o83--sorting-beyond-lists) | Open question | Sorting beyond lists | — | SEED-0022 |
+| [SEED-O84](Plan.Sorting.md#seed-o84--a-move-in-philo) | Open question | A move in Philo | — | SEED-0022 |

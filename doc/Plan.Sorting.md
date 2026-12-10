@@ -1,11 +1,11 @@
 ---
-id:            SEED-DRAFT-sorting
+id:            SEED-0022
 title:         "Sorting: Development Plan"
 genre:         Plan
 scope:         project
 project:       Seed
 language:      en
-status:        Draft
+status:        Accepted
 authors:
   - Andrew Sengul
 approved-by:   Andrew Sengul
@@ -27,21 +27,21 @@ cites:
     locator:   "Atlassian, github.com/atlassian/pragmatic-drag-and-drop; @atlaskit/pragmatic-drag-and-drop ^1.5.0 and @atlaskit/pragmatic-drag-and-drop-hitbox ^1.0.3, as Seed's pragmatic-dnd interface declares them"
     external:  true
 decisions:
-  - SEED-DRAFT-sorting-D1
-  - SEED-DRAFT-sorting-D2
-  - SEED-DRAFT-sorting-D3
-  - SEED-DRAFT-sorting-D4
-  - SEED-DRAFT-sorting-D5
-  - SEED-DRAFT-sorting-D6
-  - SEED-DRAFT-sorting-D7
-  - SEED-DRAFT-sorting-D8
-  - SEED-DRAFT-sorting-D9
+  - SEED-D111
+  - SEED-D112
+  - SEED-D113
+  - SEED-D114
+  - SEED-D115
+  - SEED-D116
+  - SEED-D117
+  - SEED-D118
+  - SEED-D119
 open-questions:
-  - SEED-DRAFT-sorting-O1
-  - SEED-DRAFT-sorting-O2
-  - SEED-DRAFT-sorting-O3
-  - SEED-DRAFT-sorting-O4
-  - SEED-DRAFT-sorting-O5
+  - SEED-O80
+  - SEED-O81
+  - SEED-O82
+  - SEED-O83
+  - SEED-O84
 ---
 
 # Sorting: Development Plan
@@ -124,7 +124,7 @@ Two facts of the code bear on SEED-D41 as written.
 
 ## Settled Decisions
 
-### SEED-DRAFT-sorting-D1 — Sorting begins with a draft list and a stored region
+### SEED-D111 — Sorting begins with a draft list and a stored region
 
 **Status:** Accepted
 **Context:** SEED-D41 names two kinds of sortable data: stored `fx` forms,
@@ -141,13 +141,13 @@ the draft path, and the move action of SEED-D41 would go unused. A new demo
 sequence made for the purpose — rejected: both chosen sequences already
 exist and have users of their own.
 
-### SEED-DRAFT-sorting-D2 — A list field takes a move as a list edit
+### SEED-D112 — A list field takes a move as a list edit
 
 **Status:** Accepted
 **Context:** A list field's edits are applied to its draft by the envelope
 stage, with `extend` and `reduce` (SEED-D95, SEED-D104); the branch sees
 only the submitted list. A move through the branch's action
-(SEED-DRAFT-sorting-D3) would bypass the draft that the panel's Update and
+(SEED-D113) would bypass the draft that the panel's Update and
 Save submit.
 **Decision:** A move in a list field is a list edit, `{list: {field, op:
 "reposition", item, before}}`, allowed only when the field's `:by` axis
@@ -164,7 +164,7 @@ reach into it. Naming items by index, as `reduce` does — rejected: an index
 names a different item if the view is stale, which is what SEED-D41's keys
 were chosen to prevent.
 
-### SEED-DRAFT-sorting-D3 — Any other sortable sequence and its members are named, and its move names them
+### SEED-D113 — Any other sortable sequence and its members are named, and its move names them
 
 **Status:** Accepted
 **Context:** SEED-D41's arguments, `{item, before}`, do not say which
@@ -195,7 +195,7 @@ rejected: a stale view would move the wrong item silently. Keeping the
 name `:move` — rejected: it would share a name with the form tree's
 operation.
 
-### SEED-DRAFT-sorting-D4 — The sorting default marks the sequence and gives each item a handle
+### SEED-D114 — The sorting default marks the sequence and gives each item a handle
 
 **Status:** Accepted
 **Context:** The Tier-1 `:sorting` default is a stub; its docstring
@@ -215,7 +215,7 @@ rejected: items hold controls and fields of their own, and a handle shows
 where dragging begins. A second set of key attributes for sorting —
 rejected: the navigation keys already name the items (SEED-D40).
 
-### SEED-DRAFT-sorting-D5 — One drop cursor serves both paths, and nothing moves until it is placed
+### SEED-D115 — One drop cursor serves both paths, and nothing moves until it is placed
 
 **Status:** Accepted
 **Context:** Showing an item move with each key press or each pointer
@@ -241,7 +241,7 @@ which SEED-D34 leaves to the server. A move sent to the server at every
 step — rejected: each would write back, and for the catalog would rewrite
 its file at every key press.
 
-### SEED-DRAFT-sorting-D6 — Picking up is the secondary trigger's meaning on a sortable item, and carrying is a local mode
+### SEED-D116 — Picking up is the secondary trigger's meaning on a sortable item, and carrying is a local mode
 
 **Status:** Accepted
 **Context:** Triggers name intentions, and the modality at the point
@@ -278,7 +278,7 @@ list that may have changed. Space alone to pick up and Enter alone to place — 
 letting Space put down what Space picked up is the convention people know
 from other sortable lists (from general knowledge).
 
-### SEED-DRAFT-sorting-D7 — One drag handler binds every sortable sequence
+### SEED-D117 — One drag handler binds every sortable sequence
 
 **Status:** Accepted
 **Context:** SEED-D41 calls for one drag handler, registered once. The old
@@ -291,7 +291,7 @@ functions it returns. Each item's handle is `draggable`; each item is a
 drop target that accepts only items of its own sequence, with
 `attachClosestEdge` on the edges of the layout axis; the closest edge,
 with the item under the pointer, gives the gap, and so the `before` key.
-The drop cursor and highlight are those of SEED-DRAFT-sorting-D5. A drop
+The drop cursor and highlight are those of SEED-D115. A drop
 sends the same move as the keyboard's `:place`. The old grammar's
 handler and sort stay until its views migrate.
 **Alternatives:** Binding when a drag starts, as the old grammar does —
@@ -299,7 +299,7 @@ rejected: it binds repeatedly, and leaves bindings behind on swapped
 content. A drag-and-drop library other than Pragmatic — rejected: Seed
 already builds Pragmatic, and it is framework-free.
 
-### SEED-DRAFT-sorting-D8 — The point follows the moved item
+### SEED-D118 — The point follows the moved item
 
 **Status:** Accepted
 **Context:** After a move the server refreshes the sequence's region. Where
@@ -314,7 +314,7 @@ item's old key.
 **Alternatives:** Leaving the point where it was — rejected: the user would
 lose the item they just moved.
 
-### SEED-DRAFT-sorting-D9 — The catalog's region is rewritten as source text
+### SEED-D119 — The catalog's region is rewritten as source text
 
 **Status:** Accepted
 **Context:** Philo can read a key's forms and replace a range of them,
@@ -333,12 +333,12 @@ the region's forms with `:as-string`, so that each form keeps its text as
 written. The write is Philo's atomic rename. Reading each form separately
 parses the file once per form, which is acceptable for a region the size of
 the catalog's; a read that gives a region's forms as separate texts belongs
-with SEED-DRAFT-sorting-O5.
+with SEED-O84.
 **Alternatives:** Reading the forms as data and printing them back —
 rejected: it rewrites what the user wrote. Splitting the region's single
 string into forms in the branch — rejected: it would repeat Philo's own
 parsing outside Philo. A move operation in Philo itself — deferred: one
-caller does not yet show its shape (SEED-DRAFT-sorting-O5).
+caller does not yet show its shape (SEED-O84).
 
 ## Design
 
@@ -393,7 +393,7 @@ secondary triggers place, and the anti-trigger puts the item back.
   their names (`:tool-1` and so on); the read-only demonstrations of Philo's
   four readings stay beside it. The catalog branch gains the envelope stage
   and a closed set of actions with `:reposition`, whose handler is
-  SEED-DRAFT-sorting-D9's.
+  SEED-D119's.
 
 ### Tests
 
@@ -420,10 +420,10 @@ secondary triggers place, and the anti-trigger puts the item back.
   recorded members, with the two first applications.
 - **Not in scope:** sequences with valence groups or a grid layout, which
   run in two directions; moving items between sequences
-  (SEED-DRAFT-sorting-O1); sorting in a sheet or among a chart's figures
-  (SEED-DRAFT-sorting-O4); migrating the old grammar's sorted views; the
-  mode menu, which is not yet built (SEED-DRAFT-sorting-O2); undo
-  (SEED-DRAFT-sorting-O3).
+  (SEED-O80); sorting in a sheet or among a chart's figures
+  (SEED-O83); migrating the old grammar's sorted views; the
+  mode menu, which is not yet built (SEED-O81); undo
+  (SEED-O82).
 
 ## Tensions and Risks
 
@@ -431,7 +431,7 @@ secondary triggers place, and the anti-trigger puts the item back.
   replaces the text from its first form to its last; a comment between two
   of its forms would be lost. The catalog has none; a test should record
   the behaviour, and Philo's handling of comments within a range is
-  SEED-DRAFT-sorting-O5's concern.
+  SEED-O84's concern.
 - **Drag-and-drop in jsdom.** Pragmatic uses the browser's native drag
   events, which jsdom does not fully provide. The drag path's logic — the
   gap from an edge, the envelope — is tested as functions, and the drag
@@ -454,14 +454,14 @@ secondary triggers place, and the anti-trigger puts the item back.
 
 ## Open Questions
 
-### SEED-DRAFT-sorting-O1 — Moving between sequences
+### SEED-O80 — Moving between sequences
 
 Some interfaces move an item from one list to another — a task between
 columns of a board, a category between two articles. Would that be one move
 naming two sequences, or a removal and an insertion, and how would the
 drop cursor and the keyboard cross from one sequence to the next?
 
-### SEED-DRAFT-sorting-O2 — Picking up from the mode menu
+### SEED-O81 — Picking up from the mode menu
 
 Every operation is to be reachable through the mode's menu (SEED-D57), which
 is not yet built. When it is, `:pick-up` should appear in the form tree's
@@ -471,20 +471,20 @@ move actions, such as up, down and to the top, which suggests what the
 menu could offer at a sortable item. Whether hint mode (SEED-D72) should
 label the gaps of a carried item is a question for the same time.
 
-### SEED-DRAFT-sorting-O3 — Undoing a move
+### SEED-O82 — Undoing a move
 
 A placed move cannot be undone except by moving the item back. Should the
 envelope's moves join a history, as SEED-0009's `with-history` stage would
 give, and is that a matter for sorting or for the branch model?
 
-### SEED-DRAFT-sorting-O4 — Sorting beyond lists
+### SEED-O83 — Sorting beyond lists
 
 A sheet's rows and a chart's figures can also be reordered, by their own
 means — a sheet's rows by a column's values, a chart's figures by the order
 they are drawn in (SEED-0021). Do they share anything with this plan beyond
 the envelope's keys?
 
-### SEED-DRAFT-sorting-O5 — A move in Philo
+### SEED-O84 — A move in Philo
 
 The catalog's move reads a region's forms as texts one at a time, reorders
 them, and writes them back as a range. If a second caller needs the same,
@@ -499,7 +499,7 @@ Table: Prior systems and practices, and what this plan draws from each.
 | System | What to draw from |
 |---|---|
 | Pragmatic drag and drop (cited above) | Draggable items and drop targets bound by element, edges found by its hitbox package, cleanups combined; its drop indicator's line with a circular end |
-| Pragmatic drag and drop's accessibility guidance (from general knowledge; not checked) | A drag handle paired with a menu of move actions, such as up, down and to the top, so that every move has a path without dragging (SEED-DRAFT-sorting-O2) |
+| Pragmatic drag and drop's accessibility guidance (from general knowledge; not checked) | A drag handle paired with a menu of move actions, such as up, down and to the top, so that every move has a path without dragging (SEED-O81) |
 | The old grammar's sort in Seed | The drop indicator, kept; the protocol of a path and positions, rejected (SEED-D41) |
 | Keyboard-sortable lists, such as Atlassian's earlier react-beautiful-dnd (from general knowledge) | Space to pick an item up and Space to put it down, the arrows to move it, Escape to cancel, and each step announced |
 | WAI-ARIA 1.1's `aria-grabbed` and `aria-dropeffect` (from general knowledge) | Deprecated, and not used: the live region announces instead |
@@ -514,21 +514,21 @@ gives them, and from step 2 the checklist in a browser.
 1. **Step 1 — The server.** The sorting default's marks, handles and
    instructions, and the errors for a sortable sequence without a name, with
    a member that has neither a name nor a record, or with valence groups or
-   a grid layout (SEED-DRAFT-sorting-D3, SEED-DRAFT-sorting-D4,
-   SEED-DRAFT-sorting-D5); `reposition` as a list edit, rejecting a value
-   that is missing or appears twice (SEED-DRAFT-sorting-D2); the Categories
+   a grid layout (SEED-D113, SEED-D114,
+   SEED-D115); `reposition` as a list edit, rejecting a value
+   that is missing or appears twice (SEED-D112); the Categories
    field marked `:sorting`; the catalog's sortable `:tools`, its envelope
    stage, with its demonstrations of Philo kept, its `:reposition`, and its
-   rewriting of the region form by form (SEED-DRAFT-sorting-D9); rejection
+   rewriting of the region form by form (SEED-D119); rejection
    with an error annotation. Tests in `seed.modulate2.test` and
    `seed.cms.test`.
 2. **Step 2 — The keyboard.** The carrying mode's table
-   (SEED-DRAFT-sorting-D6); `:pick-up`, `:seek`, `:place` and `:cancel` in
+   (SEED-D116); `:pick-up`, `:seek`, `:place` and `:cancel` in
    the client's library of handlers (SEED-D69); the highlight and the drop
-   cursor (SEED-DRAFT-sorting-D5); the announcements; the point following
-   the item (SEED-DRAFT-sorting-D8). Tests in `seed.keys.test` and in
+   cursor (SEED-D115); the announcements; the point following
+   the item (SEED-D118). Tests in `seed.keys.test` and in
    jsdom.
-3. **Step 3 — Drag-and-drop.** The one handler (SEED-DRAFT-sorting-D7),
+3. **Step 3 — Drag-and-drop.** The one handler (SEED-D117),
    with the same cursor and envelope; the tracked bundle and client
    regenerated. Tests of the gap and the envelope in jsdom; the drag itself
    in the browser.
