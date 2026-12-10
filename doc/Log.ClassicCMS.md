@@ -3134,6 +3134,120 @@ Table: Files changed in W3b, at `e917c43`.
 | `test/helpers-cms.lisp`, `test/package-cms.lisp`, `test/seed.cms.test.asd` | Modified | The face's helpers; `every-item` |
 
 
+## Update 2026-12-09 — The wiki demo, W4: links between the two
+
+Landed at `4e5a8af`, completing W4 and the Roadmap of SEED-0018: links in
+Seed's own interface, from the authoring branch to the public pages.
+
+### The modality
+
+`modulate2` gains `:linking` on the BY axis (SEED-D81): an atom whose value
+is an address, rendered on the web as an anchor to it, opening in a new tab
+without giving the page it opens a hold on this one, and labelled by its
+`:label`, or else by its address (`modulate2/modulate2.lisp:generate@4e5a8af`). The anchor
+holds a part hidden from sight, "(opens in a new tab)", for those who
+listen. A link is a stop in the navigation projection, keyed by its name,
+and in the browser's tab order as an anchor is (`modulate2/modulate2.lisp:nav-stop-p@4e5a8af`).
+Only a path from the root and an http or https URL, in any case, are linked
+(`modulate2/modulate2.lisp:link-address@4e5a8af`); any other value — another scheme, such as
+`javascript:`, a protocol-relative or relative address, a value not a
+string — is shown as its label, as observed text, and is not a stop.
+
+The client needed no change: its `engage` operation clicks a stop that is
+a control, an anchor among them, and its listener for clicks takes only
+controls with actions and list edits, so that the click's default, which
+follows the link, is left to the browser.
+
+### The links
+
+The Wiki tab's bank holds, beside New, "The public pages", a link to the
+public index; the edit view of a published page holds "View the public
+page", a link to its address, and a draft's holds none
+(`systems/demo.access/seed.lisp:wiki-edit-view@4e5a8af`). The link follows the page form: placed
+before it, it was the view's first stop, and opening a page put the point
+on it rather than on the title field.
+
+### Verification
+
+`test/test-links.lisp@4e5a8af` holds the suite `m2-links` of
+`seed.modulate2.test`: 6 tests, 41 checks — the modality in the
+vocabulary; the anchor, its address, tab and `rel`; its label, the part
+that says where it opens, and the address shown without a label; the stop
+and its key; paths and web addresses linked; other values not. The suite
+`cms-wiki-links` of `seed.cms.test`, in `test/test-wiki.lisp@4e5a8af`, has
+4 tests, 8 checks: a published page's link, with a non-ASCII slug encoded;
+none for a draft; the bank's link beside New; and the edit view still
+opening on the title field. A jsdom test presses Enter on a link: it is
+clicked once, its default left to the browser, nothing is posted, and
+Right then moves on.
+
+Run against seven mutants — any string linked, a protocol-relative address
+linked, links not stops, no new tab, no hidden part, a draft's edit view
+given a link, and the link placed before the form — each failed the test
+meant for it, links not being stops in the jsdom test too. The first
+version of the first mutant left the check in place and survived; made to
+link any string, it failed.
+
+Table: The test systems at `4e5a8af`.
+
+| Main system | Test system | Checks | Result |
+|---|---|---|---|
+| `seed.generate` | `seed.generate.test` | 65 | All pass |
+| `seed.modulate2` | `seed.modulate2.test` | 361 | All pass |
+| `seed.keys` | `seed.keys.test` | 117 | All pass |
+| `seed.bridge.classic` | `seed.bridge.classic.test` | 31 | All pass |
+| `portal.demo1` | `seed.cms.test` | 252: the CMS's 106, the wiki's 146 | All pass |
+| `pla.browser.maple` | `seed.client.test` | 73, and 50 jsdom tests | All pass |
+| `seed.contact.http` | `seed.contact.http.test` | 39 | All pass |
+
+No test's name repeats another's in its package. `modulate2.lisp` gives the
+one style warning it gave before. Driven by keyboard against a running
+server, in jsdom, the bank's link led to `/wiki/` and Welcome's edit view's
+to `/wiki/welcome`; the view opened on the title field, Up and Right
+reached the link, and Enter followed it, posting nothing; both addresses
+answered 200, and no error was logged.
+
+### The checklist
+
+The person who asked for the demo ran its checklist in a browser, against
+their own server, and reported that it works: the public index from the
+bank's link, in a new tab, without the draft; a page's links and its
+backlinks; a link to the draft marked, and the draft's address not found;
+a page written and published in the portal, healing the link to it on the
+public page and the mark in the list, with its own backlinks; and the
+public page opened by keyboard from its edit view. The trial with a screen
+reader, the checklist's optional last step, is not reported apart.
+
+### The demo
+
+SEED-0018's Roadmap is complete. Its work landed in six commits, each
+logged here: the wiki's store, at `5d84369`; the authoring interface, at
+`3914d63`; publishing, at `955dcec`; the public route, at `2fcf0db`; the
+public face, at `e917c43`; and these links, at `4e5a8af`. An author writes
+Markdown pages in the portal's Wiki tab, by keyboard as well as pointer,
+with links between them by title; publishes them; and sees, in the list
+and the edit view, the links to pages not yet written. Visitors read the
+published pages at `/wiki/`, with no session: composed by classic.composer
+and rendered by Lexis, in Seed's frame, with links to published pages,
+marks on links to others, backlinks and an index. Along the way Seed's
+HTTP contact gained public routes, with a test system of its own; the
+client, keys escaped in its paths; and `modulate2`, links. What the demo
+found for other projects, and what it left, is in Outstanding Work.
+
+### Files
+
+Table: Files changed in W4, at `4e5a8af`.
+
+| File | Action | Description |
+|---|---|---|
+| `modulate2/modulate2.lisp` | Modified | `:linking`: its address, stop and rendering |
+| `systems/demo.access/seed.lisp` | Modified | The bank's link to the index; the edit view's to the page |
+| `test/test-links.lisp` | Created | The suite `m2-links` |
+| `test/helpers-m2.lisp`, `test/seed.modulate2.test.asd` | Modified | Its place in modulate2's tests |
+| `test/test-wiki.lisp`, `test/helpers-cms.lisp` | Modified | The suite `cms-wiki-links`; `tree-attrs` |
+| `test/client/client.test.js`, `test/helpers-client.lisp` | Modified | Enter on a link; the view it runs against |
+
+
 ## Outstanding Work
 
 - Step 8 of SEED-0015: the trial with a screen reader, shelved — Orca
@@ -3144,9 +3258,19 @@ Table: Files changed in W3b, at `e917c43`.
   8d2: a tab stop for each bank and the work area; no point set on a
   first visit; and the visited memory shared by the create and edit
   forms, whose keys match.
-- The wiki demo (SEED-0018): W4, the links between the authoring
-  interface and the public pages, and the checklist by hand. Then step 9 of
-  SEED-0015, sorting.
+- Step 9 of SEED-0015, sorting, now that the wiki demo (SEED-0018) is
+  complete.
+- From the wiki demo, to suggest to Lexis: keeping the classes of the
+  forms it renders (SEED-D80), and not joining an attribute's value with
+  the text beside it in a passthrough. To Classic: taking a page's links
+  from its parsed body (SEED-O74), and the `wiki-pages/` prefix of its
+  URIs. Before a second public face: SEED-O70, and `/wiki` without its
+  slash, answered with a plain 404.
+- Recompiling a system in an image that has it loaded: the `seed` macro
+  defines a function, such as `make-contacts`, only when it is not yet
+  defined as the macro expands, so that a forced recompile in such an
+  image leaves the definition out of the compiled file, which a fresh
+  image then lacks. A rebuild in a fresh image restores it.
 - Test names that collide: two `def-test`s of one package with one name
   leave only the later, with no warning — twice so far. A check, in the
   tests or in Square's review, that names are unique in each package.

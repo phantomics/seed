@@ -51,17 +51,20 @@ demand only if you need the source text — do not preload it.
 Project-specific facts the skills cannot infer:
 
 - Compass namespace: SEED
-- Test directory: test/, shared by six test systems, each with its own package
+- Test directory: test/, shared by seven test systems, each with its own package
   and helpers file (a known deviation, SEED-O76)
 - Test-system form: a sibling system named for the system it tests, with
   `.test`: seed.generate.test, seed.modulate2.test, seed.keys.test,
-  seed.bridge.classic.test, seed.client.test (for pla.browser.maple) and
-  seed.cms.test (for portal.demo1, which loads the CMS branch)
+  seed.bridge.classic.test, seed.contact.http.test, seed.client.test (for
+  pla.browser.maple) and seed.cms.test (for portal.demo1, which loads the CMS
+  and wiki branches of demo.access)
 - Run command: `sbcl --non-interactive --eval '(asdf:test-system :seed.keys)'`,
   likewise for seed.generate, seed.modulate2, seed.bridge.classic,
-  pla.browser.maple and portal.demo1; seed.client.test also runs the client's
-  jsdom tests in Node (`npm install` in test/client first), which
-  `(seed.client.test:run-all-tests :skip-slow t)` leaves out
+  seed.contact.http, pla.browser.maple and portal.demo1; seed.client.test also
+  runs the client's jsdom tests in Node (`npm install` in test/client first),
+  which `(seed.client.test:run-all-tests :skip-slow t)` leaves out, and
+  seed.contact.http.test starts the HTTP service on a free port, which
+  `(seed.contact.http.test:run-all-tests :skip-slow t)` leaves out
 - cl-hamcrest: the phantomics fork at 03b47a9 or later, found by ASDF at
   ~/quicklisp/local-projects/cl-hamcrest      <!-- the Quicklisp release lacks
   hamcrest/fiveam, has-accessors, instance-of, and the membership matchers -->

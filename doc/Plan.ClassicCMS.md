@@ -5,7 +5,7 @@ genre:         Plan
 scope:         project
 project:       Seed
 language:      en
-status:        Accepted
+status:        Implemented
 authors:
   - Andrew Sengul
 approved-by:   Andrew Sengul
