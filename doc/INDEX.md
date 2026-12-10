@@ -24,7 +24,7 @@ Table: Documents in the SEED namespace.
 | [SEED-0012](Survey.ChartEditing.md) | Chart Editing: A Declarative Figure Vocabulary for Seed's Charts | Survey | project | Accepted | — |
 | [SEED-0013](Eval.ChartingPlatform.md) | Market Monitoring and Alerts: Charting Platforms as Prior Art | Eval (prior-art) | project | Accepted | — |
 | [SEED-0014](Survey.ProgrammaticDrawing.md) | Programmatic Drawing: Layers and Strokes as APL Effects | Survey | project | Accepted | — |
-| [SEED-0015](Plan.ClassicCMS.md) | The Classic CMS in the New Grammar: Development Plan | Plan | project | Accepted | — |
+| [SEED-0015](Plan.ClassicCMS.md) | The Classic CMS in the New Grammar: Development Plan | Plan | project | Implemented | — |
 | [SEED-0016](Log.ClassicCMS.md) | Classic CMS Development Log | Log | project | Accepted | — |
 | [SEED-0017](Arch.Keymaps.md) | The Keymapping Architecture | Architecture | project | Accepted | — |
 | [SEED-0018](Plan.WikiDemo.md) | A Simple Wiki Demo: Development Plan | Plan | project | Accepted | — |

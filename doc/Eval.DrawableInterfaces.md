@@ -16,9 +16,11 @@ provenance:
 relates-to:
   - SEED-0004
   - SEED-0012
+  - SEED-0013
   - SEED-0014
   - SEED-0017
   - SEED-0019
+  - SEED-0020
   - LEXTER-0016
   - LEXTER-0019
   - LEXTER-0028
@@ -155,9 +157,13 @@ Evidence comes from each project's documentation and from its code, read at
 a pinned revision in a clone made for this evaluation; the revisions are
 listed in the front-matter. Where a system is not open, its vendor's public
 engineering posts are used instead, and third-party commentary is marked as
-such. Bundle sizes are those Bundlephobia reports for the version named.
-Nothing was built or measured: claims about speed come from reading the
-code, and say so. Seed is assessed at revision `f55abca`, Lexter at `ab71fd8`.
+such. Bundle sizes are those Bundlephobia reports for the version named,
+except where they are marked as measured locally: those are the published
+file's size compressed with gzip, measured for this evaluation. Nothing was
+run or benchmarked: claims about speed come from reading the code, and say
+so. No screen reader was run either: what S6 finds is inferred from the
+roles and attributes each system renders. Seed is assessed at revision
+`f55abca`, Lexter at `ab71fd8`.
 
 **Quadratic.** Quadratic's current code is under the Quadratic Source
 Available License, which forbids publishing any portion of it. Only two
@@ -210,7 +216,10 @@ through the tasks that concern a chart.
 
 ## The Shared Scenario
 
-Each system is walked through six tasks.
+Each rendition is walked through six tasks; where a system is not available
+to Seed, or has no renderer, the walk-through says what its sources show.
+The expedient stack, which draws no sheet, is walked through the tasks that
+concern a chart.
 
 **S1 — Scroll and zoom a large sheet.** A sheet of 100,000 rows and 20
 columns of daily prices and figures derived from them: date, open, high,
@@ -315,7 +324,7 @@ lodash and marked.
 
 **Scenario walk-through.** S1: strong, except zoom. S2: works, through its
 own React editor. S3: no overflow. S4, S5: need a second canvas. S6: its
-mirrored table is read as a grid.
+mirrored table would be read as a grid, by its roles (inferred).
 
 **Steal:** Blitting on scroll and damage sets. Cells asked for by callback.
 An off-screen ARIA grid mirroring the visible rows.
@@ -398,7 +407,12 @@ and editing uses a `<textarea>` (R3, partial); there is no ARIA (R4, weak).
 Its renderer is bound to a `DataProxy` that bundles the formula engine,
 merges, filters, validation and history, and it is a whole application,
 with a toolbar, context menu and a key listener on the window (R5, R6,
-weak). About 42 KB compressed (R10).
+weak). About 42 KB compressed, measured locally (R10).
+
+**Scenario walk-through.** S1: its cost grows with the sheet, and there is
+no zoom. S2: its own `<textarea>`, and a key listener on the window that
+would compete with Seed's binder. S3: number formats, but no overflow. S4,
+S5: grid only. S6: not read as a grid, having no roles.
 
 **Steal:** Nothing beyond limiting drawing to the visible range.
 
@@ -426,6 +440,12 @@ settings; how that layer is built is not documented.
 The lesson is for R4: a canvas renderer at Google's scale still keeps a
 separate accessible layer, turned on by the user, and the first versions of
 such layers were judged rudimentary by the people who rely on them.
+
+**Scenario walk-through.** S1: Sheets scrolls and zooms large sheets as a
+product, by means its sources do not describe. S2–S5: not judged; nothing
+published bears on them. S6: screen readers and braille displays are
+supported once the user turns that support on; how the layer reads a cell
+is not documented.
 
 **Steal:** An accessible layer as a separate, deliberate part of the design.
 
@@ -474,7 +494,9 @@ elsewhere.
 **R7 — One stack: strong.** `Graphics` draws paths, rectangles and lines —
 candle bodies and wicks, strokes as polylines — and pixi-viewport gives the
 chart the sheet's panning and zoom. Pointer events give the samples of a
-freehand stroke.
+freehand stroke. R7 scores what the means can draw, not what drawing it
+costs: a chart on PixiJS is a chart library to write, as "A Drawable Layer
+as a Chart Provider" shows.
 
 **R8 — Carry-over: partial.** The concepts carry over. The code does not,
 though its WebGPU renderer and WGSL shaders are the browser's form of what
@@ -535,8 +557,9 @@ hit-testing (`interaction/pointer/Pointer.ts`). Grid lines, headings, the
 cursor and selection are separate layers of `Graphics`. The cell editor is
 a `contentEditable` element positioned with a CSS matrix built from the
 viewport's transform, which follows the viewport as it moves
-(`interaction/CellInput.tsx`). A replacement for pixi-viewport's wheel
-handling zooms with Ctrl or a trackpad's pinch, between 1% and 1000%
+(`interaction/CellInput.tsx`). The viewport's zoom is clamped between 1%
+and 1000% (`pixiApp/PixiApp.ts`), and a replacement for pixi-viewport's
+wheel handling zooms with Ctrl or a trackpad's pinch
 (`pixiOverride/Wheel.ts`).
 
 **R4 — Accessibility: weak.** No ARIA at either commit.
@@ -609,6 +632,13 @@ page elements kept in step with focus, positioned where the content is drawn
 WebGPU possible (R8); and one renderer draws vectors, text and images, so
 grid, chart and drawing could share it (R7).
 
+**Scenario walk-through.** Figma draws no sheet; the tasks are read as what
+its published design would give. S1, S3: a tiled engine over a retained
+scene and a text layout engine of its own would carry a large sheet and its
+overflowing text. S2: its own text editing, inside its own scene. S4, S5:
+vectors and strokes in the same renderer. S6: the mirror DOM, kept in step
+with selection, is the pattern for a grid's accessible layer.
+
 **Steal:** A mirror of page elements, positioned where the canvas draws.
 A graphics interface narrow enough to change underneath.
 
@@ -658,6 +688,14 @@ the features a spreadsheet most needs under the commercial licence.
 
 **R10 — Weight: weak.** About 392 KB compressed with every module.
 
+**Scenario walk-through.** S1: rows and columns virtualised, but no zoom
+beyond the browser's. S2: its own editors; with `readOnlyEdit` the edit is
+reported for the server to make, and hooks let Seed's binder take the keys,
+though the focus stays the grid's. S3: the browser's text, cut with an
+ellipsis, with no overflow. S4: a separate chart library, whose candlesticks
+are Enterprise. S5: nothing. S6: its roles would be read as a grid
+(inferred), with the warnings about virtualisation its documentation gives.
+
 **Steal:** Its ARIA grid, and its warnings about virtualisation and screen
 readers. Edits reported rather than made.
 
@@ -703,6 +741,11 @@ user's choice, and is very active.
   in Rust that shares the engine, not the renderer.
 - **R10.** About 159 KB compressed for the interface, before React; a
   stand-in model avoids the 2 MB WebAssembly engine.
+- **Scenario walk-through.** S1: the visible block only, redrawn whole,
+  with zoom. S2: its own editor, and keys handled in a React hook
+  (`useKeyboardNavigation.ts`). S3: the strongest of the Canvas 2D grids,
+  overflowing even from cells beyond the view. S4, S5: grid only. S6: not
+  read as a grid, having no roles for it.
 
 ### Grist
 
@@ -715,6 +758,12 @@ Grist's own document model, fed by its Python engine, and is application
 code rather than a component (R5, R6, weak). Its charts are Plotly (R7,
 weak). Apache-2.0, open core, very active.
 
+**Scenario walk-through.** S1: rows virtualised and columns not, with the
+browser's zoom only. S2: its own editors, in Grist's own document model.
+S3: an ellipsis, no overflow. S4: Plotly charts, beside the grid. S5:
+nothing. S6: the cursor's cell announced through a live region, without a
+grid's roles (inferred).
+
 ### HyperFormula
 
 HyperFormula has no renderer; it is "a headless spreadsheet calculation
@@ -723,7 +772,9 @@ in 2019. HyperFormula itself became proprietary with 4.0.0, released on
 2 December 2026; 3.x remains GPLv3. Its new `hyperformula-ui` package, MIT,
 is a formula editor and formula bar that connects to any grid through an
 adapter, with a live region for screen readers — a reference for formula
-editing, not for drawing. R1–R8 do not apply.
+editing, not for drawing. R1–R8 do not apply, and neither does the
+scenario: with no renderer, HyperFormula performs none of its tasks, and
+its formula editor bears only on S2's typing into a cell.
 
 ### Univer
 
@@ -750,6 +801,11 @@ plugins; weekly releases.
 - **R7, partial.** The scene graph could draw a chart and strokes; Univer's
   own charts and shapes are commercial.
 - **R10, weak.** About 442 KB compressed for the render engine alone.
+- **Scenario walk-through.** S1: strong, with buffered viewports. S2: its
+  editor is a Univer document, and its shortcuts are Univer's. S3: strong,
+  by its document engine. S4, S5: its scene graph could draw a chart and
+  strokes, but Univer's charts and shapes are commercial. S6: not read as a
+  grid.
 
 **Steal:** IronCalc's runs and bisection for row and column positions, its
 overflow from cells beyond the view, and its narrow interface between
@@ -773,8 +829,9 @@ makes the page need `'unsafe-eval'` under a Content Security Policy
 (SEED-0020); charts are drawn with Dygraph, fetched as a
 pinned library
 (`platform/browser/pla.browser.maple/maple.lisp:*flat-sources*@f55abca`).
-There is no drawing canvas; an atrament interface holds only a
-`package.json` (SEED-O77).
+There is no drawing canvas. An Atrament interface holds a `package.json`
+and its lock file, and nothing in Seed calls it; whether such placeholder
+interfaces stay is SEED-O77.
 
 What Seed does have is the client a renderer must fit, *realised* for forms:
 widgets are registered components given data (SEED-D32); focus and drafts
@@ -802,7 +859,7 @@ linked. S5: nothing. S6: the projection's live region, for forms.
 
 ## Comparison
 
-Table: Summary scores per criterion. ● strong; ◐ partial; ○ weak; – not applicable or not available. Seed's row scores its present state under SEED-0013's rule: what is not built scores at most ◐.
+Table: Summary scores per criterion. ● strong; ◐ partial; ○ weak; – not applicable or not available. R7 scores what each can draw, not what it costs; "A Drawable Layer as a Chart Provider" measures the cost. Seed's row scores its present state under SEED-0013's rule: what is not built scores at most ◐.
 
 | Rendition | R1 Scale | R2 Text | R3 Interaction | R4 Access | R5 Separable | R6 Seed fit | R7 One stack | R8 Carry-over | R9 Licence | R10 Weight |
 |---|---|---|---|---|---|---|---|---|---|---|
@@ -824,8 +881,8 @@ Three patterns stand out. First, **the strengths are spread across systems
 that cannot be combined**: drawing proportional to the viewport (Glide,
 Univer), text that overflows into its neighbours (Quadratic, IronCalc,
 Univer), an accessible grid (Glide, AG Grid, Figma), and separability with
-one stack for three uses (PixiJS) are each found somewhere, and never
-together. Second, **every grid component owns its focus and its keys**;
+the means to draw all three uses (PixiJS, at a cost the later sections
+measure) are each found somewhere, and never together. Second, **every grid component owns its focus and its keys**;
 none expects a server to own the point, the mode and the draft, as Seed's
 does. Third, **no canvas renderer reaches screen readers without a separate
 layer of page elements**, and where one exists it was built deliberately,
@@ -903,8 +960,9 @@ Table: SEED-0012's requirements for a chart provider, as KLineChart meets them, 
 On KLineChart, Seed writes only what SEED-0012 planned: the translation of
 `define-chart-figure` into overlay templates, or an interpreter of figures
 on the client. On PixiJS, Seed writes the chart itself — axes, ticks,
-labels, rescaling, the crosshair, candles, handles and snapping — which is
-roughly the work KLineChart's own 240 KB of minified code does. The table
+labels, rescaling, the crosshair, candles, handles and snapping. KLineChart's
+own 240 KB of minified code is an upper bound on that work, since it also
+holds indicators and overlays Seed would not need. The table
 divides that work in two. Axes, the conversion between data and screen,
 and handles with snapping are the universals of the previous section,
 which a sheet on PixiJS would need as well. Ticks, labels, rescaling, the
@@ -963,6 +1021,16 @@ Its limits:
   stroke may be drawn half a bar to the right of where the pointer was
   (inferred from the code, not observed).
 
+The first of these limits has a known remedy outside KLineChart: a library
+such as perfect-freehand (MIT, from general knowledge; not checked) turns
+points, with pressure where it is recorded, into the outline of a stroke of
+varying width, which any renderer can fill — KLineChart's `path` figure or
+PixiJS's `Graphics` alike.
+
+**S6 — Read it without sight: weak.** Nothing in the chart reaches a screen
+reader; its bars, figures and strokes would need an accessible layer of
+Seed's own, as the sheet does (inferred from the absence of ARIA).
+
 **Atrament over the chart: weak.** Capturing the stroke with Atrament on a
 canvas laid over the chart, and redrawing it as an overlay, would gain
 little and cost three things. KLineChart's public `convertFromPixel` snaps
@@ -977,9 +1045,11 @@ and variable width are lost when the stroke is redrawn as a polyline.
 where it draws the provisional stroke and records the stroke event stream.
 There, its version matters. Seed's interface pins `^4.6.0`, which a caret
 keeps below 5; 4.6.0 uses a pen's pressure to draw but does not record it.
-Atrament 5.1.0 records pressure with each segment, and is smaller — about
-2.6 KB compressed against 5.8 KB — with breaking changes from 4.x, such as
-modes named by strings rather than symbols. Neither version handles a
+Atrament 5.1.0 records pressure with each segment, with breaking changes
+from 4.x, such as modes named by strings rather than symbols. Its main
+module is smaller, about 2.6 KB compressed against 5.8 KB, measured
+locally, though not like for like: 4.6.0's module includes the worker for
+filling, which 5.1.0 ships as a separate file. Neither version handles a
 transform or zoom: points are recorded in the canvas's own pixels, and
 resizing the canvas clears it.
 
@@ -995,8 +1065,9 @@ resizing the canvas clears it.
   the sheet and the drawing canvas do not.
 - **R9 — Licence and maintenance: strong.** KLineChart is Apache-2.0, with
   six releases since July 2026; Atrament is MIT, and quieter.
-- **R10 — Weight: strong.** KLineChart is about 61 KB compressed with no
-  runtime dependencies; Atrament 5.1.0 about 2.6 KB.
+- **R10 — Weight: strong.** KLineChart is about 61 KB compressed, measured
+  locally, with no runtime dependencies; Atrament 5.1.0's main module about
+  2.6 KB, with its worker for filling beside it.
 
 **Steal:** Figures and strokes kept as points in time and value, redrawn by
 the chart. Actions that report bars by timestamp.
@@ -1088,6 +1159,11 @@ window.
 
 ## Synthesis
 
+The recommendations below, notably the order in which a drawable layer is
+reached, its stopping rule, and the upgrade of Atrament, are decisions in
+waiting. This evaluation recommends them; a future Plan, not yet named,
+would record them as decision records.
+
 ### What Seed should adopt
 
 **Cost that follows the viewport.** Row and column positions as runs,
@@ -1153,9 +1229,11 @@ either way, which is the point of the joint.
 Atrament 4.6.0, which it holds only because there has been no occasion to
 upgrade, to 5.1.0 or later, which records a pen's pressure with each
 segment of a stroke, as the stroke event stream of SEED-0014 needs
-(SEED-O42), and is smaller. The upgrade has breaking changes, such as modes
-named by strings, and nothing in Seed calls Atrament yet, so now is the
-cheapest time to make it.
+(SEED-O42), and whose main module is smaller. The upgrade has breaking
+changes, such as modes named by strings, and nothing in Seed calls Atrament
+yet, so now is the cheapest time to make it. For Atrament, this answers
+SEED-O77's question whether the placeholder npm interfaces should stay:
+it should, upgraded, as the drawing canvas's means of input.
 
 ### What Seed should keep as its own
 
@@ -1232,7 +1310,7 @@ Table: Where the evidence for each rendition comes from, and its standing. "Not 
 | Grist | `GridView.ts`, `koDomScrolly.js`, the announcer | README on enterprise features | — |
 | HyperFormula | Engine sources, `hyperformula-ui`, `LICENSE.txt`, CHANGELOG | Handsontable README and 2019 announcement | — |
 | Univer | `engine-render` scene, viewports, sheet skeleton, tests, plugin service | README on commercial plugins | When slides became commercial |
-| Seed | `modulate2/modulate2.lisp`, `generate/generate.lisp`, `maple.lisp` at `f55abca` | SEED-0012, SEED-0014, SEED-0017, SEED-0019 | — |
+| Seed | `modulate2/modulate2.lisp`, `generate/generate.lisp`, `maple.lisp` at `f55abca` | SEED-0012, SEED-0013, SEED-0014, SEED-0017, SEED-0019, SEED-0020 | — |
 | Universals across the three uses | The renditions above | Exact; SEED-0012's universals; SEED-0014's strokes and incremental rendering | The universals as a whole: a hypothesis, by the section's own account |
 | A drawable layer as a chart provider | KLineChart at `4a67cb9`: the overlay template, figure kinds, conversion between data and pixels, the store's helpers, actions, hotkeys, the candle bar's style; pixi-viewport's wheel, pinch and zoom clamp | SEED-0012's provider requirements; KLineChart's documentation and changelog in its repository; npm | — |
 | The expedient stack | KLineChart's `brush` overlay and its drawing mode; Atrament at `854c4c5` and its published 4.6.0 and 5.1.0: recording, pointer handling, modes | Atrament's README and changelog; SEED-0014's strokes | The brush's half-bar offset; touch and pen input to the brush; speed with many long strokes; selecting a range of candles by a custom overlay |
