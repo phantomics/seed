@@ -42,6 +42,7 @@ open-questions:
   - SEED-O82
   - SEED-O83
   - SEED-O84
+  - SEED-DRAFT-sorting-O6
 ---
 
 # Sorting: Development Plan
@@ -164,36 +165,62 @@ reach into it. Naming items by index, as `reduce` does — rejected: an index
 names a different item if the view is stale, which is what SEED-D41's keys
 were chosen to prevent.
 
-### SEED-D113 — Any other sortable sequence and its members are named, and its move names them
+### SEED-D113 — Any other sortable sequence is named, and its members are keyed by name, record or value
 
 **Status:** Accepted
 **Context:** SEED-D41's arguments, `{item, before}`, do not say which
 sequence is meant, and navigation keys repeat across sequences. A member
 with neither a `:name` nor a `:record` takes its position as its
-navigation key (SEED-D40), and a position still resolves after the list has
-changed, to a different item — the failure SEED-D41's keys were chosen to
-prevent. The action's name, `:move` in SEED-D41, is also the name of the
-form tree's operation that moves the point (`keys/standard.lisp`).
+navigation key (SEED-D40), and a position names a different item once the
+order has changed: in a view gone stale through another session or a
+change the server made, and in one person's own second move, sent before
+the first one's refresh has arrived. Positions fail within one session
+too: a member's drafts and error annotations are kept by its record
+(SEED-D34, SEED-D107), the point and the visited map by its key
+(SEED-D71), and a view showing a window or a filtered part of a sequence
+numbers its members apart from its data. Names are not the only keys that
+avoid positions: an atom is identified by its value, as a list field's
+items already are (SEED-D112). Nor need keys be symbols: they travel and
+are compared as text, and nothing from the client is interned. The
+action's name, `:move` in SEED-D41, is also the name of the form tree's
+operation that moves the point (`keys/standard.lisp`).
 **Decision:** A sortable sequence that is not a list field must have a
-`:name`, and each of its members a `:name` or a `:record`. Its move is
-`{action: "reposition", args: {sequence, item, before}}`, with `sequence`
-its name and `item` and `before` its members' navigation keys (SEED-D40),
-`before` being null for the end. The branch declares `:reposition` in its
-closed set (SEED-D29); its handler resolves the keys against the current
-data and makes the move, or signals that it cannot. A move that cannot be
-resolved is rejected: the sequence's region is refreshed (SEED-D33) with an
-error annotation on the sequence (SEED-D107), such as "The list has
-changed; the item was not moved". A sequence marked `:sorting` without a
-name, or with a member that has neither a name nor a record, is an error
-when its view is built. This refines SEED-D41's arguments, and renames its
-action `:reposition`.
+`:name`. Each of its members is keyed by its `:name`; else by its
+`:record`; else, if it is an atom, by its value, printed as text, provided
+that no other member of the sequence prints the same. A member's value key
+is its navigation key, extending SEED-D40 for the members of sortable
+sequences, so that the move, the point and the visited map all name the
+member by it. Its move is `{action: "reposition", args: {sequence, item,
+before}}`, with `sequence` its name and `item` and `before` its members'
+keys, `before` being null for the end. The branch declares `:reposition`
+in its closed set (SEED-D29); its handler resolves the keys against the
+current data and makes the move, or signals that it cannot. A move that
+cannot be resolved is rejected: the sequence's region is refreshed
+(SEED-D33) with an error annotation on the sequence (SEED-D107), such as
+"The list has changed; the item was not moved". A sequence marked
+`:sorting` without a name, or with a member that has none of these keys —
+a compound member with neither a name nor a record, or an atom whose
+printed value another member shares — is an error when its view is built.
+Keys are compared as text, and no key from the client is interned. This
+refines SEED-D41's arguments, and renames its action `:reposition`.
+Sequences whose members may be entirely identical, so that only their
+positions tell them apart, are SEED-DRAFT-sorting-O6.
 **Alternatives:** Identifying the sequence by its position in the view —
 rejected: positions are what SEED-D41 set out to remove. Keys unique across
 the view, such as paths — rejected: they would bring data addresses back to
-the browser (SEED-D40). Members keyed by position, accepting the risk —
-rejected: a stale view would move the wrong item silently. Keeping the
-name `:move` — rejected: it would share a name with the form tree's
-operation.
+the browser (SEED-D40). A name required of every member, as this decision
+first had it — rejected: a list of distinct atoms, such as
+`(:a :b :c :d)`, would need names minted for what its values already
+identify. Members keyed by position, accepting the risk — rejected: a stale
+view would move the wrong item silently, and within one session a member's
+drafts, errors and the point would stay at a position as items moved
+through it. Positions with a lock held on the server while an item is
+carried — rejected: carrying may be abandoned, so the lock would need a
+lease; the server's own writers would wait on a person; and many pick-ups
+could hold many locks. A fingerprint of the order, checked when the item is
+placed, would give the same safety without them (SEED-DRAFT-sorting-O6).
+Keeping the name `:move` — rejected: it would share a name with the form
+tree's operation.
 
 ### SEED-D114 — The sorting default marks the sequence and gives each item a handle
 
@@ -301,7 +328,7 @@ already builds Pragmatic, and it is framework-free.
 
 ### SEED-D118 — The point follows the moved item
 
-**Status:** Accepted
+**Status:** Draft
 **Context:** After a move the server refreshes the sequence's region. Where
 navigation keys are positions, as for a list field's items, the key at the
 point would then name a different item.
@@ -349,7 +376,7 @@ Table: The two forms a move takes in the envelope.
 | Sequence | Envelope | Applied by | Keys |
 |---|---|---|---|
 | A list field | `{list: {field, op: "reposition", item, before}}` | `apply-list-edit`, to the field's draft | Item values |
-| Any other sortable sequence | `{action: "reposition", args: {sequence, item, before}}` | The branch's `:reposition` handler | Navigation keys of named or recorded members |
+| Any other sortable sequence | `{action: "reposition", args: {sequence, item, before}}` | The branch's `:reposition` handler | Members' names, records, or unique values (SEED-D113) |
 
 Both carry `before` as null for the end. Both are rejected with an error
 annotation and a refresh when a key does not resolve.
@@ -398,9 +425,10 @@ secondary triggers place, and the anti-trigger puts the item back.
 ### Tests
 
 - `seed.modulate2.test`, in a new `test-sorting.lisp`: the marks, handles
-  and instructions of the sorting default; the errors for a sortable
-  sequence without a name, with a member that has neither a name nor a
-  record, and with valence groups or a grid layout; `reposition` as a list
+  and instructions of the sorting default; members keyed by name, record
+  and value; the errors for a sortable sequence without a name, with a
+  compound member that has neither a name nor a record, with atoms whose
+  values repeat, and with valence groups or a grid layout; `reposition` as a list
   edit, including an unknown value, a value that appears twice, a field
   that is not `:sorting`, and the end.
 - `seed.keys.test`: the carrying mode's table and its checks.
@@ -416,14 +444,16 @@ secondary triggers place, and the anti-trigger puts the item back.
 ## Scope and Non-Goals
 
 - **In scope:** sorting within one sequence that runs in one direction, by
-  pointer and keyboard, for list fields and for named sequences of named or
-  recorded members, with the two first applications.
+  pointer and keyboard, for list fields and for named sequences whose
+  members are keyed by name, record or value, with the two first
+  applications.
 - **Not in scope:** sequences with valence groups or a grid layout, which
   run in two directions; moving items between sequences
   (SEED-O80); sorting in a sheet or among a chart's figures
   (SEED-O83); migrating the old grammar's sorted views; the
   mode menu, which is not yet built (SEED-O81); undo
-  (SEED-O82).
+  (SEED-O82); sequences whose members only their positions tell apart
+  (SEED-DRAFT-sorting-O6).
 
 ## Tensions and Risks
 
@@ -484,6 +514,20 @@ means — a sheet's rows by a column's values, a chart's figures by the order
 they are drawn in (SEED-0021). Do they share anything with this plan beyond
 the envelope's keys?
 
+### SEED-DRAFT-sorting-O6 — Sorting members only their positions tell apart
+
+A sequence may hold members that are entirely identical, such as
+`(:a :b :a)`, which no name, record or value tells apart, only their
+positions (SEED-D113). Such a sequence could be sortable if its members
+were all atoms, so that no field, draft or point within a member is kept
+at a position, and if each move carried a fingerprint of the order the view
+showed — a checksum of its members, or a version the sequence's owner
+keeps — which the server compares with its current order when the item is
+placed, rejecting the move and refreshing on any difference, rather than
+holding a lock while an item is carried. Large collections of plain values
+might take the same path. To be settled by the first sequence that needs
+it.
+
 ### SEED-O84 — A move in Philo
 
 The catalog's move reads a region's forms as texts one at a time, reorders
@@ -512,9 +556,9 @@ verification is the test systems named under "Tests", run as `AGENTS.md`
 gives them, and from step 2 the checklist in a browser.
 
 1. **Step 1 — The server.** The sorting default's marks, handles and
-   instructions, and the errors for a sortable sequence without a name, with
-   a member that has neither a name nor a record, or with valence groups or
-   a grid layout (SEED-D113, SEED-D114,
+   instructions, members keyed by name, record or value, and the errors for
+   a sortable sequence without a name, with a member that has none of these
+   keys, or with valence groups or a grid layout (SEED-D113, SEED-D114,
    SEED-D115); `reposition` as a list edit, rejecting a value
    that is missing or appears twice (SEED-D112); the Categories
    field marked `:sorting`; the catalog's sortable `:tools`, its envelope

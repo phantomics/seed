@@ -149,7 +149,7 @@ Table: Decision, open-question, and memo records in the SEED namespace.
 | [SEED-D110](Log.ClassicCMS.md#seed-d110--the-client-builds-the-same-in-any-image) | Decision | The client builds the same in any image | Implemented | SEED-0016 |
 | [SEED-D111](Plan.Sorting.md#seed-d111--sorting-begins-with-a-draft-list-and-a-stored-region) | Decision | Sorting begins with a draft list and a stored region | Accepted | SEED-0022 |
 | [SEED-D112](Plan.Sorting.md#seed-d112--a-list-field-takes-a-move-as-a-list-edit) | Decision | A list field takes a move as a list edit | Accepted | SEED-0022 |
-| [SEED-D113](Plan.Sorting.md#seed-d113--any-other-sortable-sequence-and-its-members-are-named-and-its-move-names-them) | Decision | Any other sortable sequence and its members are named, and its move names them | Accepted | SEED-0022 |
+| [SEED-D113](Plan.Sorting.md#seed-d113--any-other-sortable-sequence-is-named-and-its-members-are-keyed-by-name-record-or-value) | Decision | Any other sortable sequence is named, and its members are keyed by name, record or value | Draft | SEED-0022 |
 | [SEED-D114](Plan.Sorting.md#seed-d114--the-sorting-default-marks-the-sequence-and-gives-each-item-a-handle) | Decision | The sorting default marks the sequence and gives each item a handle | Accepted | SEED-0022 |
 | [SEED-D115](Plan.Sorting.md#seed-d115--one-drop-cursor-serves-both-paths-and-nothing-moves-until-it-is-placed) | Decision | One drop cursor serves both paths, and nothing moves until it is placed | Accepted | SEED-0022 |
 | [SEED-D116](Plan.Sorting.md#seed-d116--picking-up-is-the-secondary-triggers-meaning-on-a-sortable-item-and-carrying-is-a-local-mode) | Decision | Picking up is the secondary trigger's meaning on a sortable item, and carrying is a local mode | Accepted | SEED-0022 |
@@ -240,3 +240,4 @@ Table: Decision, open-question, and memo records in the SEED namespace.
 | [SEED-O82](Plan.Sorting.md#seed-o82--undoing-a-move) | Open question | Undoing a move | — | SEED-0022 |
 | [SEED-O83](Plan.Sorting.md#seed-o83--sorting-beyond-lists) | Open question | Sorting beyond lists | — | SEED-0022 |
 | [SEED-O84](Plan.Sorting.md#seed-o84--a-move-in-philo) | Open question | A move in Philo | — | SEED-0022 |
+| [SEED-DRAFT-sorting-O6](Plan.Sorting.md#seed-draft-sorting-o6--sorting-members-only-their-positions-tell-apart) | Open question | Sorting members only their positions tell apart | — | SEED-0022 |
