@@ -241,11 +241,94 @@ Table: Files changed in step 1a, at `78dd3bd`.
 | `test/test-cms.lisp`, `test/seed.cms.test.asd` | Modified | Categories sorted; depends on `cl-ppcre` |
 
 
+## Update 2026-12-10 — Step 1b: the catalog's tools
+
+Landed at `3f280ff`, completing step 1 of SEED-0022: the Philo catalog's
+`:tools` region, sortable, with each move written back to the catalog
+file.
+
+### The working copy
+
+The `:catalog` branch reads and writes a working copy of the catalog, kept
+under the user's data directory, rather than the tracked
+`systems/demo.access/catalog.lisp`, so that a move never changes the source
+tree. The copy is made from the tracked file when first needed, and kept
+afterwards with the moves made in it (`systems/demo.access/seed.lisp:ensure-catalog-copy@3f280ff`);
+nothing is written when the system loads, and the tests bind the branch to
+a temporary copy of their own (`systems/demo.access/seed.lisp:catalog-path@3f280ff`).
+
+### The sortable tools
+
+Beside Philo's four readings, which are rendered as before, the catalog's
+view holds the `:tools` region as a sortable sequence named `tools`, each
+tool a stop keyed by its name, `tool1` to `tool4`
+(`systems/demo.access/seed.lisp:catalog-tools-view@3f280ff`). The branch gains the envelope stage and
+a closed set of actions, `:reposition` alone, whose handler refuses a move
+of another sequence, or one whose keys are not strings, and reports a move
+that does not resolve on the sequence, clearing that report when one does
+(`systems/demo.access/seed.lisp:catalog-reposition@3f280ff`, SEED-DRAFT-sorting-log-D2).
+
+The move reads the region as data, and resolves its keys against those the
+view gives its members, through `sort-member-key`, which `modulate2` now
+exports with the message for a move that does not resolve. It then reads
+each form's text by itself, reorders the texts, and writes them back as one
+string over the range of the region's forms, with Philo's atomic rename;
+each form keeps its text as written, and a move that leaves the order as it
+is writes nothing (`systems/demo.access/seed.lisp:move-catalog-tool@3f280ff`, SEED-D119).
+
+### Verification
+
+`test/test-catalog.lisp@3f280ff` holds the suite `cms-catalog` of
+`seed.cms.test`: 10 tests, 37 checks — the four demonstrations kept; the
+tools sortable, in the file's order; a move reordering the region, each
+form's text and the text around the region kept, and the view refreshed in
+the new order; a move to the end; a move that changes nothing writing
+nothing; a stale move leaving the file as it was, annotated, and cleared by
+the next move; malformed moves refused; a comment between two tools lost
+by a move, while one before the first is kept, as SEED-0022 records the
+risk; and the working copy made once and kept. Run against seven mutants —
+the forms printed afresh rather than their texts kept, a move that changes
+nothing written, a stale move not reported, another sequence's move
+accepted, the working copy overwritten, tools keyed by position, and the
+tools not sortable — each failed the test meant for it. One test was
+corrected on its first run: the view quotes its attributes.
+
+Table: The test systems at `3f280ff`.
+
+| Main system | Test system | Checks | Result |
+|---|---|---|---|
+| `seed.generate` | `seed.generate.test` | 65 | All pass |
+| `seed.modulate2` | `seed.modulate2.test` | 422 | All pass |
+| `seed.keys` | `seed.keys.test` | 117 | All pass |
+| `seed.bridge.classic` | `seed.bridge.classic.test` | 34 | All pass |
+| `portal.demo1` | `seed.cms.test` | 299 | All pass |
+| `pla.browser.maple` | `seed.client.test` | 73, and 50 jsdom tests | All pass |
+| `seed.contact.http` | `seed.contact.http.test` | 39 | All pass |
+
+No test's name repeats another's in its package, and the branch's file
+gives no new warning beside its version before the change. No working copy
+was written by loading the system or by the tests.
+
+Against a running server, in jsdom, the catalog's tab showed the four
+readings and the tools as a vertical sortable list, each tool a stop with
+a handle, which the keyboard moved among. A move posted over HTTP
+reordered the working copy, each line keeping its spacing, and a stale one
+showed its error; the tracked catalog was unchanged, and no error was
+logged. The working copy the check made was then removed.
+
+### Files
+
+Table: Files changed in step 1b, at `3f280ff`.
+
+| File | Action | Description |
+|---|---|---|
+| `systems/demo.access/seed.lisp` | Modified | The working copy; the sortable tools; the envelope stage and `:reposition`; the move |
+| `modulate2/package.lisp` | Modified | Exports `sort-member-key` and the message for a move that does not resolve |
+| `test/test-catalog.lisp` | Created | The suite `cms-catalog` |
+| `test/helpers-cms.lisp`, `test/seed.cms.test.asd` | Modified | Its place in the CMS's tests |
+
+
 ## Outstanding Work
 
-- Step 1b: the catalog's sortable `:tools`, read from a working copy of the
-  catalog file rather than the tracked one, its envelope stage with Philo's
-  demonstrations kept, its `:reposition`, and its rewriting of the region
-  form by form (SEED-D119).
-- Then step 2, the keyboard; step 3, drag-and-drop; and step 4, the
+- Step 2, the keyboard; then step 3, drag-and-drop; and step 4, the
   checklist.
