@@ -96,8 +96,10 @@ horizontal sequence.
 view is built, as is one whose layout runs in neither direction. A
 sequence with a horizontal or a vertical layout, or with none, is sortable,
 and carries its axis in `data-seed-sort-axis`, `horizontal` or `vertical`,
-for the cursor to follow; a list field's axis is vertical. This reads
-SEED-D115's "grid layout" as a layout in two directions.
+which draws the cursor across the sequence or down it and gives a drag its
+edges; a list field's axis is vertical. The keys that move the cursor are
+Left and Right, whatever the axis (SEED-D116). This reads SEED-D115's "grid
+layout" as a layout in two directions.
 **Alternatives:** Refusing every sequence with a layout, as the class
 would have it — rejected: horizontal sequences, which SEED-D115 provides
 for, could not be sorted.
@@ -457,6 +459,160 @@ Table: Files changed in step 2, at `e24fa08`.
 | `test/client/client.test.js`, `test/helpers-client.lisp`, `test/test-client.lisp` | Modified | Sorting by keyboard; its views; the page's manifest |
 
 
+## Update 2026-12-10 — Step 3: sorting by pointer
+
+Landed at `85e5c0f`: step 3 of SEED-0022, drag-and-drop with Pragmatic,
+through the cursor and the move of step 2.
+
+### One handler
+
+Each time the page settles, one handler binds Pragmatic to each sortable
+sequence that has entered the page, and releases the bindings of each that
+has left it, with the functions Pragmatic returns, combined
+(`platform/browser/pla.browser.maple/maple.lisp:seed-sort-bind-all@85e5c0f`, SEED-D117); without Pragmatic loaded it
+does nothing. Each item is draggable from its handle alone, and a drop
+target at the edges of the sequence's axis — top and bottom, or left and
+right — that accepts only the items of its own sequence
+(`platform/browser/pla.browser.maple/maple.lisp:seed-sort-bind@85e5c0f`). While an item is dragged it is highlighted,
+and the cursor of step 2 follows the edge of the item under the pointer;
+starting a drag puts back an item carried by keyboard. A drop sends the
+move the keyboard's place sends, through the same function, so that the
+point follows a dropped item once its move is accepted, even from
+elsewhere in the pane, and stays where it was if the move is rejected
+(SEED-D118); a drop that leaves the item where it is sends nothing
+(`platform/browser/pla.browser.maple/maple.lisp:seed-sort-dropped@85e5c0f`). No drag begins while a move awaits its
+refresh. Pragmatic's bundle, in the tracked `ext.js`, already gave the five
+functions the handler uses, and was not rebuilt; `int.js` was.
+
+### The handle, corrected
+
+Step 1a rendered the drag handle with `draggable="true"`. Pragmatic finds
+the element dragged by the drag's own target, and makes the element it
+registers draggable itself, so that a draggable handle would have been
+dragged in its item's place, and the drag ignored. The handle is no longer
+draggable (`modulate2/modulate2.lisp:drag-handle-element@85e5c0f`): the
+item is, from its handle, as SEED-D117 has it; the two tests of step 1a
+that checked the attribute now check its absence.
+
+### Verification
+
+`test/client/client.test.js@85e5c0f` adds 13 jsdom tests. jsdom has no
+native drag events, so the tests stand in for Pragmatic's five functions,
+record the bindings the handler makes, and call their callbacks as
+Pragmatic would: each item bound once, from its handle, with the edges of
+a vertical and of a horizontal sequence; bindings released and remade as a
+view is replaced; the highlight and the cursor during a drag; a drop at
+the end, and at an item's leading edge; a drop that changes nothing; a
+drop from outside the sequence refused; a list field's drop as a list
+edit; the point following an accepted move from elsewhere, and staying
+after a rejected one; no drag while a move awaits its refresh; and a drag
+putting back an item carried by keyboard. Arrays from jsdom's realm are
+compared with the file's `plain`. Run against nine mutants — the edge
+ignored, drops from any sequence accepted, bindings never released, a drop
+just after the item sent, drags during a move's wait, keyboard carrying
+not put back, the horizontal axis ignored, no handle, and the place not
+recorded at the moved item — each failed the test meant for it.
+
+Table: The test systems at `85e5c0f`.
+
+| Main system | Test system | Checks | Result |
+|---|---|---|---|
+| `seed.generate` | `seed.generate.test` | 65 | All pass |
+| `seed.modulate2` | `seed.modulate2.test` | 422 | All pass |
+| `seed.keys` | `seed.keys.test` | 131 | All pass |
+| `seed.bridge.classic` | `seed.bridge.classic.test` | 34 | All pass |
+| `portal.demo1` | `seed.cms.test` | 299 | All pass |
+| `pla.browser.maple` | `seed.client.test` | 74, and 77 jsdom tests | All pass |
+| `seed.contact.http` | `seed.contact.http.test` | 39 | All pass |
+
+The changed sources give no new warning. Against a running server, with the
+page's own Pragmatic, each tool of the catalog was made draggable and no
+handle was, and the tools were bound again after a refresh.
+
+In a browser, the person who asked for sorting dragged the catalog's tools
+and the CMS's categories to new places, and a tool back to its own, which
+changed nothing; dragging a tool over the categories could not be tried,
+as they are on different screens. The drop cursor did not show while
+dragging. Driven headless through Firefox's Marionette protocol, with
+drag events at the page's own coordinates, the page set the cursor's
+classes and drew the cursor; the browser had kept a stylesheet from before
+step 2, which the portal's static files, served with `Last-Modified` and no
+`Cache-Control`, let it reuse, and after a hard reload the cursor showed.
+
+### Files
+
+Table: Files changed in step 3, at `85e5c0f`.
+
+| File | Action | Description |
+|---|---|---|
+| `platform/browser/pla.browser.maple/maple.lisp` | Modified | The handler: bindings made and released; drags, the cursor and drops |
+| `portals/portal.demo1/ui-browser/build/int.js` | Modified | Rebuilt |
+| `modulate2/modulate2.lisp`, `test/test-sorting.lisp` | Modified | The handle no longer draggable |
+| `test/client/client.test.js` | Modified | Sorting by pointer, with Pragmatic stood in for |
+
+
+## Update 2026-12-11 — Step 4: the checklist
+
+Step 4 of SEED-0022 adds no code: it is the checklist in a browser, run
+against `85e5c0f`, both applications by mouse and by keyboard.
+
+### In a browser
+
+The person who asked for sorting, after a hard reload, sorted the catalog's
+tools and the CMS's categories by mouse and by keyboard, and saw the
+highlight and the drop cursor on both paths. Dragging a tool over the
+categories, or a category over the tools, could not be tried, as they are on
+different screens; jsdom's tests show such a drop refused.
+
+### Driven in Firefox
+
+The rest of the checklist was run in Firefox, headless, driven through its
+Marionette protocol with real key presses, against a running server:
+
+- **The catalog by keyboard, and a reload.** Pliers was picked up, announced
+  as 4 of 4, carried before Screwdriver and placed; the refreshed view
+  showed the new order, the point on Pliers, and a reload kept it.
+- **A stale catalog.** With the view open, a tool was renamed in the
+  catalog's working copy; a move of that tool from the stale view changed
+  nothing, and the refreshed view showed the file as it now was, with "The
+  list has changed; the item was not moved."
+- **Categories, with Update and Save.** A category moved by keyboard was a
+  draft, which Update saved, kept after a reload; a second move was saved
+  by Save, kept after a reload.
+- **A stale move from a second tab.** In a second tab of the same session,
+  a category was removed from the draft; in the first, which still showed
+  it, a move of that category changed nothing, and the refreshed panel
+  showed the list as it now was, with the error on the field.
+
+No error was logged, and the working copy of the catalog was removed
+afterwards. The trial with a screen reader joins the one SEED-O60 awaits
+(SEED-0016's Outstanding Work), as SEED-0022's Roadmap has it.
+
+### A question the checklist raised
+
+Carrying an item, its gap was sought with the directions along the
+sequence's axis, Up and Down in a vertical sequence, while the point moves
+from one item to the next with Right: one relation, with two keys. Seed
+moves the point through the projection's tree, Left and Right among
+siblings and Up and Down between levels (SEED-D38), and seeking is a move
+among siblings. SEED-D116 was amended so that Left and Right seek, whatever
+the layout, and Up and Down, kept for moves between levels, do nothing;
+SEED-DRAFT-sorting-log-D3 was narrowed to match, the axis drawing the
+cursor and giving a drag its edges. The change follows in its own entry.
+
+
 ## Outstanding Work
 
-- Step 3, drag-and-drop; and step 4, the checklist.
+- The change to seeking, SEED-D116 as amended: its entry, pinned to its
+  commit.
+- The trial with a screen reader, with SEED-O60's (SEED-0016).
+- A development option for a portal's generator, proposed for a later
+  stage, to be discussed before it is built: static files served with
+  `Cache-Control: no-cache`, for a portal under active development, so that
+  a browser asks for each file again on every load and finds a rebuilt
+  client or stylesheet at once, as a stale stylesheet hid the drop cursor
+  in step 3. Not for every portal: a portal in use keeps the caching it has.
+- The controls' appearance, in a session of its own: the handles, the
+  cursor's circle at an item's edge, and the controls built so far, likely
+  as segmented controls of Bulma's buttons and fields with `has-addons`, as
+  earlier versions of Seed made them.

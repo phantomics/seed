@@ -275,16 +275,24 @@ its file at every key press.
 decides what `:alternate` does (SEED-D51); today it does nothing. SEED-D41
 gives the keyboard path: the secondary trigger picks up, the directions
 move, the primary trigger places, the anti-trigger cancels. A field's edit
-mode is already a local mode the client pushes (SEED-D69).
+mode is already a local mode the client pushes (SEED-D69). Seed moves the
+point through the projection's tree, not across the page's geometry: Left
+and Right move among siblings, and Up and Down between levels, whatever
+the layout (SEED-D38). Choosing the gap a carried item goes to is a move
+among the items of one sequence, which are siblings.
 **Decision:** At an item of a sortable sequence, `:alternate` — Space on a
 keyboard — performs `:pick-up`, which pushes the opaque, local mode
 `carrying` on the pane's stack (SEED-D54). Its table, declared in
 `keys/standard.lisp` beside the form tree's and the field's, has the
-operations `:seek`, with a direction, which moves the drop cursor to the
-previous or next gap along the layout axis; `:place`, on the primary
-trigger and on the secondary, so that Space picks up and Space puts down;
-and `:cancel`, on the anti-trigger. Directions across the layout axis do
-nothing. Each step is announced in the live region (SEED-D73): "Picked up
+operations `:seek`, on Left and Right, which moves the drop cursor to the
+previous or next gap, as Left and Right move the point among siblings,
+whatever the sequence's layout; `:place`, on the primary trigger and on the
+secondary, so that Space picks up and Space puts down; and `:cancel`, on
+the anti-trigger. Up and Down do nothing while an item is carried, and are
+kept for moves between levels, should carrying come to cross them — into
+or out of a nested sequence, or to another (SEED-O80). The sequence's axis
+still draws the cursor, across a vertical sequence or down a horizontal
+one, and gives a drag its edges (SEED-D115, SEED-D117). Each step is announced in the live region (SEED-D73): "Picked up
 Wrench, 3 of 4"; "Before Hammer" or "At the end"; "Placed" or "Put back".
 The name `:seek` is meant to serve, when they come, other effects whose
 place a cursor chooses, such as pasting from a clipboard (SEED-0017's
@@ -303,7 +311,12 @@ is placed. A local mode reported to the server, as edit mode is —
 rejected: a carried item restored after a reload would point at a gap in a
 list that may have changed. Space alone to pick up and Enter alone to place — rejected:
 letting Space put down what Space picked up is the convention people know
-from other sortable lists (from general knowledge).
+from other sortable lists (from general knowledge). Seeking along the
+sequence's layout axis, Up and Down in a vertical sequence, as this
+decision first had it and as other sortable lists do — rejected: the point
+moves from one item to the next with Right, and the same move with an item
+carried would have taken Down, one relation with two keys; and Up and Down
+would have been spent on moves within a level.
 
 ### SEED-D117 — One drag handler binds every sortable sequence
 
@@ -392,29 +405,31 @@ annotation and a refresh when a key does not resolve.
 
 ```lisp
 (defkeymode carrying
-  "Carrying an item of a sortable sequence to a new place (SEED-D41): the
-   directions seek with the drop cursor along the sequence's layout axis,
-   Enter or Space places the item, and Escape puts it back.  Opaque, and
-   pushed by the client."
+  "Carrying an item of a sortable sequence to a new place (SEED-D41): Left
+   and Right seek with the drop cursor among the gaps, as they move the
+   point among siblings, Enter or Space places the item, and Escape puts it
+   back.  Opaque, pushed by the client, and not reported."
   (:opaque t)
   (:local t)
+  (:reported nil)
   (:operations
    (:seek    "Seek"     "Move the drop cursor to the previous or next gap."
-             :arguments (:direction))
+             :arguments ((:previous :next)))
    (:place   "Place"    "Move the item to the drop cursor's gap.")
    (:cancel  "Put back" "Put the item back, and leave this mode."))
   (:layout 0
    (:directions
-    (_    :left  :right  :up  :down)
-    (()   :seek))
+    (_    :left              :right         :up  :down)
+    (()   (:seek :previous)  (:seek :next)  _    _))
    (:triggers
     (_    :primary  :secondary  :cross  :anti)
     (()   :place    :place      _       :cancel))))
 ```
 
 Description: The table of the carrying mode, as it would be declared in
-`keys/standard.lisp`. The directions move the cursor, the primary and
-secondary triggers place, and the anti-trigger puts the item back.
+`keys/standard.lisp`. Left and Right move the cursor, Up and Down do
+nothing, the primary and secondary triggers place, and the anti-trigger
+puts the item back.
 
 ### The two first applications
 
