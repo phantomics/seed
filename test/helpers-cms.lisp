@@ -24,6 +24,8 @@
   :description "The wiki demo's authoring branch: its list of pages, and pages created and edited through one form, by anchor")
 (def-suite cms-wiki-publishing :in cms
   :description "Publishing the wiki demo's pages, and the links to pages not yet written shown to their authors")
+(def-suite cms-catalog :in cms
+  :description "The Philo catalog's demonstrations, and its sortable tools, moved in a copy of the catalog file")
 (def-suite cms-wiki-links :in cms
   :description "Links from the wiki demo's authoring branch to its public pages")
 (def-suite cms-wiki-public :in cms

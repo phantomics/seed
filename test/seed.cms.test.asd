@@ -14,6 +14,7 @@
                (:file "helpers-cms")
                (:file "test-cms")
                (:file "test-wiki")
-               (:file "test-wiki-public"))
+               (:file "test-wiki-public")
+               (:file "test-catalog"))
   :perform (test-op (o s)
              (uiop:symbol-call :seed.cms.test :run-all-tests)))

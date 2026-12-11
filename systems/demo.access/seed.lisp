@@ -11,7 +11,10 @@
                           #:uir-patching #:uir-pro-form)
   (:shadowing-import-from #:seed.modulate2 #:make-control
                           #:adapt-envelope #:field-draft #:clear-drafts #:discard-drafts
-                          #:validate-submission #:report-errors)
+                          #:validate-submission #:report-errors
+                          #:construct #:express-new #:reposition #:sort-member-key
+                          #:report-sequence-error #:clear-sequence-errors
+                          #:+unresolved-move-message+)
   ;; Classic CMS API — the portal depends on classic.models.common so these
   ;; packages exist by the time load-system-directory processes this file.
   (:shadowing-import-from #:classic.models.common
@@ -32,8 +35,33 @@
 
 ;; Philo is pathname-first: resolve the catalog file's location ourselves,
 ;; rather than passing an ASDF system designator.
-(defvar *catalog-path*
-  (asdf:system-relative-pathname :demo.access "catalog.lisp"))
+(defparameter *catalog-source*
+  (asdf:system-relative-pathname :demo.access "catalog.lisp")
+  "The tracked catalog, from which the branch's working copy is made.")
+
+(defparameter *catalog-path* nil
+  "The catalog file the :catalog branch reads and writes: by default a
+   working copy of the tracked catalog, made when first needed, so that its
+   moves never change the tracked file (SEED-0022); or another file, as a
+   test binds it.")
+
+(defun catalog-working-path ()
+  "Where the working copy of the catalog is kept: under the user's data
+   directory, apart from the source tree."
+  (uiop:xdg-data-home "seed/demo.access/catalog.lisp"))
+
+(defun ensure-catalog-copy (&optional (source *catalog-source*) (target (catalog-working-path)))
+  "TARGET, made a copy of SOURCE if it does not exist; one that exists is
+   kept, with the moves made in it."
+  (unless (probe-file target)
+    (ensure-directories-exist target)
+    (uiop:copy-file source target))
+  target)
+
+(defun catalog-path ()
+  "The catalog file the branch reads and writes, its working copy made if
+   need be."
+  (or *catalog-path* (setf *catalog-path* (ensure-catalog-copy))))
 
 (seed :seed.branch.demo.access
   (:linking . :demo.access)
@@ -88,35 +116,112 @@
 ;; delegates to seed.modulate2, producing a manifestation tree. The legacy
 ;; uic-frame container wrapping that manifestation exercises the modulate/
 ;; modulate2 bridge.
+;;
+;; Beside the four readings, the :tools region is a sortable sequence
+;; (SEED-0022, SEED-D111): a move reorders the region's forms in the catalog
+;; file, each keeping its text as written (SEED-D119).
+
+(defun catalog-tool-forms (&optional (path (catalog-path)))
+  "The forms of the catalog's :tools region, in the file's order."
+  (philo path :tools :region t))
+
+(defun catalog-tools-view (&optional (path (catalog-path)))
+  "The :tools region as a sortable sequence named tools, each tool keyed by
+   its name (SEED-D113)."
+  (construct '(:by :sorting :name :tools :label "Tools")
+             (mapcar #'express-new (catalog-tool-forms path))))
+
+(defun move-catalog-tool (item before &optional (path (catalog-path)))
+  "Move the tool whose key is ITEM before the one whose key is BEFORE, or to
+   the end, in the catalog at PATH, and return true; return NIL, changing
+   nothing, if the keys do not resolve (SEED-D113).  The region is read as
+   data to resolve the keys, against the keys its view gives its members;
+   each form's text is read by itself, and the texts, reordered, are
+   written back as one string over the range of the region's forms, so that
+   each keeps its text as written (SEED-D119).  A move that leaves the order
+   as it is writes nothing."
+  (let* ((forms (catalog-tool-forms path))
+         (keys (mapcar (lambda (form) (sort-member-key (express-new form))) forms))
+         (indices (loop :for index :below (length forms) :collect index))
+         (order (reposition indices item before :key (lambda (index) (nth index keys)))))
+    (cond ((null order) nil)
+          ((equal order indices) t)
+          (t (let ((texts (loop :for index :in order
+                                :collect (philo path :tools :offset index :as-string t))))
+               (setf (philo path :tools :range (list 0 (length forms)) :as-string t)
+                     (format nil "~{~a~^~%~}" texts))
+               t)))))
+
+(defparameter +catalog-actions+ '(:reposition)
+  "The catalog's actions (SEED-D29): moving a tool.")
+
+(defun catalog-action (name)
+  "The declared action NAME names, or NIL.  Names from the client are
+   matched against the declared set, never interned."
+  (and (stringp name) (find name +catalog-actions+ :test #'string-equal)))
+
+(defun catalog-view-forms (state)
+  "The forms of the catalog's view, against which the envelope adapter
+   reads its requests: the sortable tools, which hold no fields."
+  (declare (ignore state))
+  (catalog-tools-view))
+
+(defun catalog-reposition (args)
+  "Move a tool as the reposition action's ARGS say — its sequence, item and
+   place — reporting a move that does not resolve on the sequence, for the
+   refreshed view to show (SEED-D113); refuse a move of another sequence,
+   or one whose keys are not strings."
+  (destructuring-bind (&key sequence item before &allow-other-keys) args
+    (cond ((not (equal sequence "tools"))
+           (list :error (format nil "The catalog has no sortable sequence ~s." sequence)))
+          ((not (and (stringp item) (or (null before) (stringp before))))
+           (list :error "A move names its item and its place by their keys."))
+          (t (if (move-catalog-tool item before)
+                 (clear-sequence-errors :tools)
+                 (report-sequence-error :tools +unresolved-move-message+))
+             (list :ok t)))))
+
+(defun catalog-view (state)
+  "The catalog's view: Philo's four readings of the catalog file, and its
+   sortable tools."
+  (let* ((path (catalog-path))
+         (members
+           (append
+            ;; 1. Single read: the first form after :tools.
+            (list "Single  (philo path :tools):"
+                  (philo path :tools))
+            ;; 2. Offset read: the third form after :tools.
+            (list "Offset  (philo path :tools :offset 2):"
+                  (philo path :tools :offset 2))
+            ;; 3. Range read: forms [0,3) after :quantities (a list).
+            (list "Range   (philo path :quantities :range '(0 3)):")
+            (philo path :quantities :range '(0 3))
+            ;; 4. Region read: every form in the :colors region (a list).
+            (list "Region  (philo path :colors :region t):")
+            (philo path :colors :region t))))
+    (render-branch-view state
+                        (dx (:as :catalog-view)
+                            (express (list 'fx members '(:by :observing)))
+                            "Sortable (philo path :tools :region t), moved with (setf philo):"
+                            (catalog-tools-view path)))))
+
 (branch :catalog
   (adapt-from-alist :system :branch :face)
+  (adapt-envelope #'catalog-view-forms)
   (adapt-from-json :height :width)
   (lambda (state input)
-    (destructuring-bind (&key identity uimod height width &allow-other-keys) input
+    (destructuring-bind (&key identity uimod height width action args &allow-other-keys) input
       (when (or height width)
         (print (list :hh height width)))
       (cond
         (identity :meta-code-form)
         ((eq uimod :cbank-primary) (dx (uic-series :type (:ui :controls)) (list :one)))
         ((eq uimod :cbank-secondary) (dx (uic-series :type (:ui :controls)) (list :one)))
-        (t (let* ((path *catalog-path*)
-                  (members
-                    (append
-                     ;; 1. Single read: the first form after :tools.
-                     (list "Single  (philo path :tools):"
-                           (philo path :tools))
-                     ;; 2. Offset read: the third form after :tools.
-                     (list "Offset  (philo path :tools :offset 2):"
-                           (philo path :tools :offset 2))
-                     ;; 3. Range read: forms [0,3) after :quantities (a list).
-                     (list "Range   (philo path :quantities :range '(0 3)):")
-                     (philo path :quantities :range '(0 3))
-                     ;; 4. Region read: every form in the :colors region (a list).
-                     (list "Region  (philo path :colors :region t):")
-                     (philo path :colors :region t))))
-             (render (funcall state nil :medium)
-                     (dx (uic-frame :type (:meta-code))
-                         (express (list 'fx members '(:by :observing)))))))))))
+        (action
+         (case (catalog-action action)
+           (:reposition (catalog-reposition args))
+           (t (list :error (format nil "The catalog has no action ~s." action)))))
+        (t (catalog-view state))))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; :cms — Classic CMS integration

@@ -63,6 +63,8 @@
            #:sorting-error
            #:mfn-sorting
            #:reposition
+           #:sort-member-key
+           #:+unresolved-move-message+
            #:report-sequence-error
            #:clear-sequence-errors
            #:sequence-errors
