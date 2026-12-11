@@ -10,11 +10,11 @@
            #:printable-alias-sets
            ;; mode tables (SEED-D52, SEED-D56)
            #:defkeymode #:keymode-from-spec #:find-keymode
-           #:keymode-name #:keymode-opaque-p #:keymode-local-p
+           #:keymode-name #:keymode-opaque-p #:keymode-local-p #:keymode-reported-p
            #:mode-operation #:operation-presses
            ;; the resolution rule (SEED-D67)
            #:resolve-press
            ;; mode manifests (SEED-D69)
            #:mode-manifest #:manifest-json
            ;; the standard tables
-           #:keyboard #:form-tree #:field-editing))
+           #:keyboard #:form-tree #:field-editing #:carrying))

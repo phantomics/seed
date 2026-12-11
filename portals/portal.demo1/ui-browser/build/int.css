@@ -27,6 +27,97 @@ body{
     outline-offset: 4px;
 }
 
+.seed-carried{
+    background-color: rgba(38, 139, 210, 0.12);
+    outline: 2px dashed #268bd2;
+    outline-offset: 2px;
+}
+
+.seed-drop-before, .seed-drop-after{
+    position: relative;
+}
+
+.seed-drop-before::before, .seed-drop-after::before{
+    content: "";
+    position: absolute;
+    left: 8px;
+    right: 0;
+    height: 2px;
+    background: #268bd2;
+    pointer-events: none;
+}
+
+.seed-drop-before::after, .seed-drop-after::after{
+    content: "";
+    position: absolute;
+    left: 0;
+    width: 8px;
+    height: 8px;
+    box-sizing: border-box;
+    border: 2px solid #268bd2;
+    border-radius: 50%;
+    pointer-events: none;
+}
+
+.seed-drop-before::before{
+    top: -5px;
+}
+
+.seed-drop-before::after{
+    top: -8px;
+}
+
+.seed-drop-after::before{
+    bottom: -5px;
+}
+
+.seed-drop-after::after{
+    bottom: -8px;
+}
+
+[data-seed-sort-axis=horizontal] .seed-drop-before::before, [data-seed-sort-axis=horizontal] .seed-drop-after::before{
+    left: auto;
+    right: auto;
+    top: 8px;
+    bottom: 0;
+    width: 2px;
+    height: auto;
+}
+
+[data-seed-sort-axis=horizontal] .seed-drop-before::after, [data-seed-sort-axis=horizontal] .seed-drop-after::after{
+    top: 0;
+    bottom: auto;
+}
+
+[data-seed-sort-axis=horizontal] .seed-drop-before::before{
+    left: -5px;
+}
+
+[data-seed-sort-axis=horizontal] .seed-drop-before::after{
+    left: -8px;
+}
+
+[data-seed-sort-axis=horizontal] .seed-drop-after::before{
+    right: -5px;
+    left: auto;
+}
+
+[data-seed-sort-axis=horizontal] .seed-drop-after::after{
+    right: -8px;
+    left: auto;
+}
+
+.mfn-drag-handle{
+    cursor: grab;
+    -moz-user-select: none;
+    -o-user-select: none;
+    -webkit-user-select: none;
+    -ms-user-select: none;
+    user-select: none;
+    margin-right: 0.4em;
+    color: #93a1a1;
+}
+
 
 
 .select select{

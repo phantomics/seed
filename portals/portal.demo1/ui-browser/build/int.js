@@ -105,10 +105,17 @@ function seedMakeEnvelope(context, action, args, target, collection, fields) {
     if (place) {
         envelope.focus = place.focus || null;
         envelope.visited = seedNavReportedVisited(place, context);
-        envelope.modes = place.modes.slice();
+        envelope.modes = seedReportedModes(place.modes);
     };
     __PS_MV_REG = [];
     return envelope;
+};
+function seedReportedModes(modes) {
+    return modes.filter(function (name) {
+        var mode = seedMode(name);
+        __PS_MV_REG = [];
+        return !(mode && false === mode.reported);
+    });
 };
 function seedEnvelope(control, context) {
     var args1 = control.dataset.args;
@@ -422,6 +429,12 @@ function seedNavEditingP(element) {
 if ('undefined' === typeof seedNavStandIns) {
     var seedNavStandIns = {  };
 };
+if ('undefined' === typeof seedCarrying) {
+    var seedCarrying = {  };
+};
+if ('undefined' === typeof seedSortPending) {
+    var seedSortPending = {  };
+};
 function seedNavFollow(target) {
     var state = seedNavState();
     var pane = seedPane(target);
@@ -429,6 +442,10 @@ function seedNavFollow(target) {
     if (node && pane.contains(node)) {
         var place = seedNavPlace(pane);
         var path = seedPanePath(pane);
+        var carry = seedCarrying[path];
+        if (carry && node !== carry.item) {
+            seedSortEnd(pane, 'Put back.');
+        };
         seedNavRecord(pane, place, node);
         place.modes = place.modes.filter(function (mode) {
             return mode !== 'field-editing';
@@ -442,6 +459,10 @@ function seedNavFollow(target) {
         return seedNavMark(pane);
     } else {
         var place3 = state.active && seedNavKeptPlace(state.active);
+        var carry4 = state.active && seedCarrying[state.active];
+        if (carry4) {
+            seedSortEnd(carry4.pane, 'Put back.');
+        };
         __PS_MV_REG = [];
         return place3 && place3.modes.includes('field-editing') ? (place3.modes = place3.modes.filter(function (mode) {
             return mode !== 'field-editing';
@@ -478,24 +499,24 @@ function seedNavRestore(pane) {
     var path = seedPanePath(pane);
     var place = seedNavPlace(pane);
     var resolved = seedNavResolve(place.focus || '@0', pane);
-    var node4 = resolved.node;
+    var node5 = resolved.node;
     var editing = place.modes.includes('field-editing');
     seedNavState().active = path;
-    if (node4) {
+    if (node5) {
         if (!resolved.exact) {
             var standIn = seedNavDescend(seedNavRow(pane).find(function (member) {
-                return member.contains(node4);
+                return member.contains(node5);
             }), pane, { visited : {  } });
             seedNavFocus(standIn, true);
             seedNavStandIns[path] = standIn;
-        } else if (editing && 'stop' === node4.dataset.nav && seedNavEdit(node4, false)) {
+        } else if (editing && 'stop' === node5.dataset.nav && seedNavEdit(node5, false)) {
             delete seedNavStandIns[path];
-        } else if (editing && 'stop' === node4.dataset.nav && !seedNavControlP(node4) && !seedNavFieldInput(node4)) {
-            seedNavFocus(node4, true);
-            seedNavStandIns[path] = node4;
+        } else if (editing && 'stop' === node5.dataset.nav && !seedNavControlP(node5) && !seedNavFieldInput(node5)) {
+            seedNavFocus(node5, true);
+            seedNavStandIns[path] = node5;
         } else {
             delete seedNavStandIns[path];
-            seedNavFocus(node4, false);
+            seedNavFocus(node5, false);
         };
     };
     __PS_MV_REG = [];
@@ -506,6 +527,11 @@ function seedNavFocusLostP() {
     return !active || active === document.body || !document.body.contains(active);
 };
 function seedNavSettle() {
+    Object.keys(seedCarrying).forEach(function (path) {
+        __PS_MV_REG = [];
+        return seedSortEnd(seedCarrying[path].pane, 'The list was refreshed; the item was put back.');
+    });
+    seedSortPending = {  };
     var state = seedNavState();
     var panes = [];
     document.querySelectorAll('[data-nav]').forEach(function (element) {
@@ -576,52 +602,58 @@ seedNavOperations['move'] = function (context, args) {
     return true;
 };
 seedNavOperations['bank'] = function (context, args) {
-    var pane5 = context.pane;
-    var row = seedNavRow(pane5);
+    var pane6 = context.pane;
+    var row = seedNavRow(pane6);
     var count = row.length;
     var index = row.findIndex(function (member) {
         return member.contains(context.point);
     });
     if (count > 1) {
-        seedNavFocus(seedNavDescend(row[((index + count + (args[0] === 'next' ? 1 : -1)) % count + count) % count], pane5, context.place), false);
+        seedNavFocus(seedNavDescend(row[((index + count + (args[0] === 'next' ? 1 : -1)) % count + count) % count], pane6, context.place), false);
     };
     __PS_MV_REG = [];
     return true;
 };
 seedNavOperations['engage'] = function (context) {
-    var point6 = context.point;
-    if (seedNavGroupP(point6)) {
-        var child = seedNavVisitedChild(point6, context.pane, context.place);
+    var point7 = context.point;
+    if (seedNavGroupP(point7)) {
+        var child = seedNavVisitedChild(point7, context.pane, context.place);
         if (child) {
             seedNavFocus(child, false);
         };
         __PS_MV_REG = [];
         return true;
-    } else if (seedNavControlP(point6)) {
-        point6.click();
+    } else if (seedNavControlP(point7)) {
+        point7.click();
         __PS_MV_REG = [];
         return true;
     } else {
         __PS_MV_REG = [];
-        return seedNavEdit(point6, false);
+        return seedNavEdit(point7, false);
     };
 };
-seedNavOperations['alternate'] = function () {
-    seedAnnounce('Nothing else is available here yet.');
-    __PS_MV_REG = [];
-    return true;
+seedNavOperations['alternate'] = function (context) {
+    var sequence = seedSortItem(context.point, context.pane);
+    if (sequence) {
+        __PS_MV_REG = [];
+        return seedSortPickUp(context, sequence);
+    } else {
+        seedAnnounce('Nothing else is available here yet.');
+        __PS_MV_REG = [];
+        return true;
+    };
 };
 seedNavOperations['cancel'] = function () {
     return false;
 };
 seedNavOperations['field-editing:submit'] = function (context) {
-    var target7 = context.target;
-    if (target7.matches('input[data-seed-submits]')) {
-        seedActivate(target7);
+    var target8 = context.target;
+    if (target8.matches('input[data-seed-submits]')) {
+        seedActivate(target8);
         __PS_MV_REG = [];
         return true;
-    } else if (target7.matches('[data-seed-list-entry]')) {
-        var add = target7.closest('[data-seed-field]').querySelector('[data-seed-list-op=\"extend\"]');
+    } else if (target8.matches('[data-seed-list-entry]')) {
+        var add = target8.closest('[data-seed-field]').querySelector('[data-seed-list-op=\"extend\"]');
         if (add) {
             seedEditList(add);
         };
@@ -644,6 +676,7 @@ function seedNavUniversal(term, context) {
     var name = term[term.length - 1];
     if (name === 'exit-mode' && 1 === term.length) {
         if (context.place.modes.length > 0) {
+            seedSortEnd(context.pane, 'Put back.');
             context.place.modes = [];
             seedNavFocus(context.point, false);
             __PS_MV_REG = [];
@@ -698,9 +731,9 @@ function seedNavPress(term, target) {
         while (!done && index >= 0) {
             var mode = stack[index];
             var cell = seedNavCell(mode, term);
-            var operation8 = cell && (seedNavOperations[mode.name + ':' + cell.operation] || seedNavOperations[cell.operation]);
+            var operation9 = cell && (seedNavOperations[mode.name + ':' + cell.operation] || seedNavOperations[cell.operation]);
             if (cell) {
-                result = operation8 && operation8(context, cell.arguments) ? true : false;
+                result = operation9 && operation9(context, cell.arguments) ? true : false;
                 done = true;
             } else if (mode.opaque) {
                 result = false;
@@ -742,8 +775,8 @@ if ('undefined' === typeof seedKeyNames) {
                        };
 };
 function seedNavTerm(event) {
-    var key8 = event.key || '';
-    var name = seedKeyNames[key8] || 1 === key8.length && key8.toLowerCase() || (new RegExp('^F[0-9]+$')).test(key8) && key8.toLowerCase();
+    var key9 = event.key || '';
+    var name = seedKeyNames[key9] || 1 === key9.length && key9.toLowerCase() || (new RegExp('^F[0-9]+$')).test(key9) && key9.toLowerCase();
     var modifiers = [];
     if (event.shiftKey) {
         modifiers.push('shift');
@@ -765,11 +798,11 @@ function seedNavTerm(event) {
     return found ? found.term : null;
 };
 document.addEventListener('keydown', function (event) {
-    var target9 = event.target;
-    if (!event.defaultPrevented && target9.matches && target9.matches('input, select, textarea')) {
+    var target10 = event.target;
+    if (!event.defaultPrevented && target10.matches && target10.matches('input, select, textarea')) {
         var term = seedNavTerm(event);
         __PS_MV_REG = [];
-        return term && seedNavPress(term, target9) ? event.preventDefault() : null;
+        return term && seedNavPress(term, target10) ? event.preventDefault() : null;
     };
 });
 document.addEventListener('keydown', function (event) {
@@ -926,10 +959,10 @@ function initializeDraggable(element, mode, inSeries) {
         };
     });
     if (handleContainer) {
-        var _js10 = handleContainer.childNodes;
-        var _js12 = _js10.length;
-        for (var _js11 = 0; _js11 < _js12; _js11 += 1) {
-            var n = _js10[_js11];
+        var _js11 = handleContainer.childNodes;
+        var _js13 = _js11.length;
+        for (var _js12 = 0; _js12 < _js13; _js12 += 1) {
+            var n = _js11[_js12];
             if (n.className === 'control drag-handle') {
                 handle = n;
                 break;
@@ -1002,6 +1035,182 @@ function mcodeHandlerOnDrag(element, mode) {
         });
     };
 };
+function seedSortItems(sequence, pane) {
+    return Array.from(sequence.querySelectorAll('[data-nav]')).filter(function (element) {
+        var parent = seedNavParent(element, pane);
+        __PS_MV_REG = [];
+        return !(parent && parent !== sequence && sequence.contains(parent));
+    });
+};
+function seedSortItem(node, pane) {
+    var sequence = node && node.parentElement && node.parentElement.closest('[data-seed-sort]');
+    __PS_MV_REG = [];
+    return sequence && seedSortItems(sequence, pane).includes(node) ? sequence : null;
+};
+function seedSortKey(item) {
+    __PS_MV_REG = [];
+    return 'undefined' === typeof(item.dataset.seedItem) ? item.dataset.navKey : item.dataset.seedItem;
+};
+function seedSortLabel(item) {
+    if ('undefined' === typeof(item.dataset.seedItem)) {
+        var copy = item.cloneNode(true);
+        copy.querySelectorAll('.mfn-drag-handle, .is-sr-only').forEach(function (element) {
+            return element.remove();
+        });
+        __PS_MV_REG = [];
+        return copy.textContent.replace(new RegExp('\\s+', 'g'), ' ').trim();
+    } else {
+        __PS_MV_REG = [];
+        return item.dataset.seedItem;
+    };
+};
+function seedSortGaps(carry) {
+    var gaps = [];
+    var _js14 = carry.count;
+    for (var gap = 0; gap <= _js14; gap += 1) {
+        if (gap !== 1 + carry.origin) {
+            gaps.push(gap);
+        };
+    };
+    return gaps;
+};
+function seedSortUnmark(sequence) {
+    return sequence.querySelectorAll('.seed-carried, .seed-drop-before, .seed-drop-after').forEach(function (element) {
+        return element.classList.remove('seed-carried', 'seed-drop-before', 'seed-drop-after');
+    });
+};
+function seedSortMark(carry) {
+    var items = seedSortItems(carry.sequence, carry.pane);
+    seedSortUnmark(carry.sequence);
+    carry.item.classList.add('seed-carried');
+    __PS_MV_REG = [];
+    return carry.gap < items.length ? items[carry.gap].classList.add('seed-drop-before') : items[items.length - 1].classList.add('seed-drop-after');
+};
+function seedSortWhere(carry) {
+    var items = seedSortItems(carry.sequence, carry.pane);
+    if (carry.gap === carry.origin) {
+        __PS_MV_REG = [];
+        return 'In its place.';
+    } else if (carry.gap >= items.length) {
+        __PS_MV_REG = [];
+        return 'At the end.';
+    } else {
+        __PS_MV_REG = [];
+        return 'Before ' + seedSortLabel(items[carry.gap]) + '.';
+    };
+};
+function seedSortPickUp(context, sequence) {
+    var pane15 = context.pane;
+    var path = seedPanePath(pane15);
+    var item = context.point;
+    var items = seedSortItems(sequence, pane15);
+    var origin = items.indexOf(item);
+    if (seedSortPending[path]) {
+        seedAnnounce('The last move is not finished yet.');
+    } else {
+        var carry = { pane : pane15,
+                      sequence : sequence,
+                      item : item,
+                      origin : origin,
+                      gap : origin,
+                      count : items.length
+                    };
+        seedCarrying[path] = carry;
+        context.place.modes.push('carrying');
+        seedSortMark(carry);
+        seedAnnounce('Picked up ' + seedSortLabel(item) + ', ' + (origin + 1) + ' of ' + items.length + '.');
+    };
+    __PS_MV_REG = [];
+    return true;
+};
+function seedSortEnd(pane, message) {
+    var path = seedPanePath(pane);
+    var carry = seedCarrying[path];
+    var place = seedNavKeptPlace(path);
+    if (carry) {
+        delete seedCarrying[path];
+        seedSortUnmark(carry.sequence);
+        if (place) {
+            place.modes = place.modes.filter(function (mode) {
+                return mode !== 'carrying';
+            });
+        };
+        if (message) {
+            seedAnnounce(message);
+        };
+    };
+    __PS_MV_REG = [];
+    return carry;
+};
+function seedSortSend(pane, sequence, item, before) {
+    var context = seedContext(item);
+    var path = seedPanePath(pane);
+    var field = 'undefined' !== typeof(item.dataset.seedItem) && sequence.closest('[data-seed-field]');
+    var envelope = field ? seedMakeEnvelope(context, null, null, null, null, null) : seedMakeEnvelope(context, 'reposition', { sequence : sequence.dataset.seedSort,
+                                                                                                                               item : item.dataset.navKey,
+                                                                                                                               before : before
+                                                                                                                             }, null, null, null);
+    if (field) {
+        envelope.list = { field : field.dataset.seedField,
+                       op : 'reposition',
+                       item : item.dataset.seedItem,
+                       before : before
+                     };
+    };
+    seedSortPending[path] = true;
+    __PS_MV_REG = [];
+    return seedPost(item, context, envelope, function (data) {
+        if (data && data.error) {
+            delete seedSortPending[path];
+            return console.error('Seed:', data.error);
+        } else {
+            if (document.body.contains(item)) {
+                seedNavRecord(pane, seedNavPlace(pane), item);
+            };
+            __PS_MV_REG = [];
+            return seedRefresh(item, data);
+        };
+    });
+};
+seedNavOperations['carrying:seek'] = function (context, args) {
+    var carry = seedCarrying[seedPanePath(context.pane)];
+    if (carry) {
+        var direction = args[0];
+        var horizontal = 'horizontal' === carry.sequence.dataset.seedSortAxis;
+        var step = direction === (horizontal ? 'left' : 'up') ? -1 : (direction === (horizontal ? 'right' : 'down') ? 1 : 0);
+        if (step !== 0) {
+            var gaps = seedSortGaps(carry);
+            var index = step + gaps.indexOf(carry.gap);
+            carry.gap = gaps[Math.max(0, Math.min(gaps.length - 1, index))];
+            seedSortMark(carry);
+            seedAnnounce(seedSortWhere(carry));
+        };
+    };
+    __PS_MV_REG = [];
+    return true;
+};
+seedNavOperations['carrying:place'] = function (context) {
+    var pane16 = context.pane;
+    var carry = seedCarrying[seedPanePath(pane16)];
+    if (carry) {
+        var items = seedSortItems(carry.sequence, pane16);
+        var gap17 = carry.gap;
+        if (gap17 === carry.origin) {
+            seedSortEnd(pane16, 'Put back.');
+        } else {
+            var before = gap17 < items.length ? seedSortKey(items[gap17]) : null;
+            seedSortEnd(pane16, 'Placed.');
+            seedSortSend(pane16, carry.sequence, carry.item, before);
+        };
+    };
+    __PS_MV_REG = [];
+    return true;
+};
+seedNavOperations['carrying:cancel'] = function (context) {
+    seedSortEnd(context.pane, 'Put back.');
+    __PS_MV_REG = [];
+    return true;
+};
 function getDropIndicator(edge, gap) {
     var strokeSize = 2;
     var terminalSize = 8;
@@ -1035,10 +1244,10 @@ function submitForms(formList) {
 };
 function ejoin(base, event) {
     if (!('undefined' === typeof(event) || 'undefined' === typeof(event.detail))) {
-        var _js13 = Object.keys(event.detail);
-        var _js15 = _js13.length;
-        for (var _js14 = 0; _js14 < _js15; _js14 += 1) {
-            var k = _js13[_js14];
+        var _js18 = Object.keys(event.detail);
+        var _js20 = _js18.length;
+        for (var _js19 = 0; _js19 < _js20; _js19 += 1) {
+            var k = _js18[_js19];
             if (!(k === 'elt' || 'undefined' === typeof(event.detail[k]))) {
                 base[k] = event.detail[k];
             };
@@ -1057,29 +1266,29 @@ var drawLine = function (ctx, ent, chart, points) {
         ctx.lineWidth = 1.25 * ctx.lineWidth;
     };
     ctx.beginPath();
-    var points16 = points ? points : derivePoints(ent, chart);
+    var points21 = points ? points : derivePoints(ent, chart);
     var circleRadius = 5;
-    ctx.moveTo(points16[0][0], points16[0][1]);
-    ctx.lineTo(points16[1][0], points16[1][1]);
+    ctx.moveTo(points21[0][0], points21[0][1]);
+    ctx.lineTo(points21[1][0], points21[1][1]);
     ctx.closePath();
     ctx.stroke();
     if (ent.inFlux && 'false' !== ent.inFlux) {
-        var diffs = [[points16[0][0] - points16[1][0], points16[0][1] - points16[1][1]], [points16[1][0] - points16[0][0], points16[1][1] - points16[0][1]]];
+        var diffs = [[points21[0][0] - points21[1][0], points21[0][1] - points21[1][1]], [points21[1][0] - points21[0][0], points21[1][1] - points21[0][1]]];
         var ri = [Math.sign(diffs[0][1]) * Math.acos(diffs[0][0] / Math.sqrt(Math.pow(diffs[0][0], 2) + Math.pow(diffs[0][1], 2))), Math.sign(diffs[1][1]) * Math.acos(diffs[1][0] / Math.sqrt(Math.pow(diffs[1][0], 2) + Math.pow(diffs[1][1], 2)))];
         ctx.strokeStyle = 'black';
         ctx.fillStyle = 'black';
         ctx.lineWidth = 0.5;
         ctx.beginPath();
-        ctx.arc(points16[0][0], points16[0][1], 1, 0, Math.PI * 2, true);
+        ctx.arc(points21[0][0], points21[0][1], 1, 0, Math.PI * 2, true);
         ctx.fill();
         ctx.beginPath();
-        ctx.arc(points16[1][0], points16[1][1], 1, 0, Math.PI * 2, true);
+        ctx.arc(points21[1][0], points21[1][1], 1, 0, Math.PI * 2, true);
         ctx.fill();
         ctx.beginPath();
-        ctx.arc(points16[0][0], points16[0][1], circleRadius, -Math.PI + (ri[0] - Math.PI * 0.2), -Math.PI + (ri[0] + Math.PI * 0.2), true);
+        ctx.arc(points21[0][0], points21[0][1], circleRadius, -Math.PI + (ri[0] - Math.PI * 0.2), -Math.PI + (ri[0] + Math.PI * 0.2), true);
         ctx.stroke();
         ctx.beginPath();
-        ctx.arc(points16[1][0], points16[1][1], circleRadius, -Math.PI + (ri[1] - Math.PI * 0.2), -Math.PI + (ri[1] + Math.PI * 0.2), true);
+        ctx.arc(points21[1][0], points21[1][1], circleRadius, -Math.PI + (ri[1] - Math.PI * 0.2), -Math.PI + (ri[1] + Math.PI * 0.2), true);
         ctx.stroke();
     };
     ctx.strokeStyle = 'black';
@@ -1106,10 +1315,10 @@ if ('undefined' === typeof drawMethods) {
         ctx.lineWidth = 1;
         var xOrigin = points[0][0] < points[1][0] ? points[0][0] : points[1][0];
         var xInterval = points[0][0] - points[1][0];
-        var _js17 = ent.ratios[0];
-        var _js19 = _js17.length;
-        for (var _js18 = 0; _js18 < _js19; _js18 += 1) {
-            var ratio = _js17[_js18];
+        var _js22 = ent.ratios[0];
+        var _js24 = _js22.length;
+        for (var _js23 = 0; _js23 < _js24; _js23 += 1) {
+            var ratio = _js22[_js23];
             var xLevel = points[0][0] < points[1][0] ? xOrigin - ratio * xInterval : xOrigin + ratio * xInterval;
             ctx.beginPath();
             ctx.moveTo(xLevel, 0);
@@ -1129,10 +1338,10 @@ if ('undefined' === typeof drawMethods) {
         var xOrigin = points[0][0] < points[1][0] ? points[0][0] : points[1][0];
         var yOrigin = points[0][1] < points[1][1] ? points[0][1] : points[1][1];
         var yInterval = points[0][1] - points[1][1];
-        var _js20 = ent.ratios[1];
-        var _js22 = _js20.length;
-        for (var _js21 = 0; _js21 < _js22; _js21 += 1) {
-            var ratio = _js20[_js21];
+        var _js25 = ent.ratios[1];
+        var _js27 = _js25.length;
+        for (var _js26 = 0; _js26 < _js27; _js26 += 1) {
+            var ratio = _js25[_js26];
             var yLevel = points[0][1] < points[1][1] ? yOrigin - ratio * yInterval : yOrigin + ratio * yInterval;
             ctx.beginPath();
             ctx.moveTo(xOrigin, yLevel);
@@ -1172,9 +1381,9 @@ function interactorMousewheel(mode) {
         } else {
             var timeRange = chart.xAxisRange();
             var timeInterval = timeRange[1] - timeRange[0];
-            var zoomInterval23 = 0.05 * timeInterval;
-            var wheelDelta24 = 0 < event.deltaY ? 1 : -1;
-            return chart.updateOptions({ dateWindow : [1 === wheelDelta24 ? timeRange[0] - zoomInterval23 : timeRange[0] + zoomInterval23, timeRange[1]], valueRange : chart.yAxisRange() });
+            var zoomInterval28 = 0.05 * timeInterval;
+            var wheelDelta29 = 0 < event.deltaY ? 1 : -1;
+            return chart.updateOptions({ dateWindow : [1 === wheelDelta29 ? timeRange[0] - zoomInterval28 : timeRange[0] + zoomInterval28, timeRange[1]], valueRange : chart.yAxisRange() });
         };
     };
 };
@@ -1187,8 +1396,8 @@ function interactorMousedown(mode) {
         switch (mode.interaction) {
         case 'select':
             var entityClicked = false;
-            var _js25 = entitiesCount - 1;
-            for (var entix = 0; entix <= _js25; entix += 1) {
+            var _js30 = entitiesCount - 1;
+            for (var entix = 0; entix <= _js30; entix += 1) {
                 self.drawMethods.line.intersect(mode.entities[entix], mode.chart, domCoords, function (ent) {
                     entityClicked = true;
                     ent.layerPoints = [g.toDomCoords(ent.points[0][0], ent.points[0][1]), g.toDomCoords(ent.points[1][0], ent.points[1][1])];
@@ -1214,10 +1423,10 @@ function interactorMousedown(mode) {
             };
             if (!entityClicked) {
                 mode.entitiesInFlux = [];
-                var _js26 = mode.entities;
-                var _js28 = _js26.length;
-                for (var _js27 = 0; _js27 < _js28; _js27 += 1) {
-                    var ent = _js26[_js27];
+                var _js31 = mode.entities;
+                var _js33 = _js31.length;
+                for (var _js32 = 0; _js32 < _js33; _js32 += 1) {
+                    var ent = _js31[_js32];
                     ent.inFlux = false;
                 };
             };
@@ -1259,10 +1468,10 @@ function interactorMouseup(mode) {
                 window.Dygraph.endPan(event, chart, context);
                 return chart.drawGraph_();
             } else {
-                var _js29 = mode.entities;
-                var _js31 = _js29.length;
-                for (var _js30 = 0; _js30 < _js31; _js30 += 1) {
-                    var ent = _js29[_js30];
+                var _js34 = mode.entities;
+                var _js36 = _js34.length;
+                for (var _js35 = 0; _js35 < _js36; _js35 += 1) {
+                    var ent = _js34[_js35];
                     if (ent.inFlux && 'false' !== ent.inFlux) {
                         ent.points[0] = chart.toDataCoords(ent.layerPoints[0][0], ent.layerPoints[0][1]);
                         ent.points[1] = chart.toDataCoords(ent.layerPoints[1][0], ent.layerPoints[1][1]);
@@ -1292,14 +1501,14 @@ function interactorMousemove(mode) {
                 if (0 === mode.entitiesInFlux.length) {
                     return context.isPanning ? window.Dygraph.movePan(event, chart, context) : chart.drawGraph_();
                 } else {
-                    var movingFrom32 = mode.movingFrom;
+                    var movingFrom37 = mode.movingFrom;
                     tempCanvas.clearRect(0, 0, chart.canvas_.width, chart.canvas_.height);
-                    var _js33 = mode.entitiesInFlux;
-                    var _js35 = _js33.length;
-                    for (var _js34 = 0; _js34 < _js35; _js34 += 1) {
-                        var ent = _js33[_js34];
+                    var _js38 = mode.entitiesInFlux;
+                    var _js40 = _js38.length;
+                    for (var _js39 = 0; _js39 < _js40; _js39 += 1) {
+                        var ent = _js38[_js39];
                         if (0 === ent.pointsInFlux.length) {
-                            ent.layerPoints = [[ent.layerPoints[0][0] - (movingFrom32[0] - event.layerX), ent.layerPoints[0][1] - (movingFrom32[1] - event.layerY)], [ent.layerPoints[1][0] - (movingFrom32[0] - event.layerX), ent.layerPoints[1][1] - (movingFrom32[1] - event.layerY)]];
+                            ent.layerPoints = [[ent.layerPoints[0][0] - (movingFrom37[0] - event.layerX), ent.layerPoints[0][1] - (movingFrom37[1] - event.layerY)], [ent.layerPoints[1][0] - (movingFrom37[0] - event.layerX), ent.layerPoints[1][1] - (movingFrom37[1] - event.layerY)]];
                         } else {
                             var timeInterval = chart.rawData_[1][0] - chart.rawData_[0][0];
                             var domCoords = chart.eventToDomCoords(event);
@@ -1310,10 +1519,10 @@ function interactorMousemove(mode) {
                             };
                             var columnValue = chart.getValue(dataPos[0], 1);
                             var cvals = [Math.floor(chart.toDomYCoord(chart['rawData_'][dataPos[0]][2])), Math.floor(chart.toDomYCoord(chart['rawData_'][dataPos[0]][3]))];
-                            var _js36 = ent.pointsInFlux;
-                            var _js38 = _js36.length;
-                            for (var _js37 = 0; _js37 < _js38; _js37 += 1) {
-                                var point = _js36[_js37];
+                            var _js41 = ent.pointsInFlux;
+                            var _js43 = _js41.length;
+                            for (var _js42 = 0; _js42 < _js43; _js42 += 1) {
+                                var point = _js41[_js42];
                                 ent['layerPoints'][point] = [event.layerX, event.layerY];
                                 if (8 > Math.abs(cvals[0] - ent['layerPoints'][point][1])) {
                                     ent['layerPoints'][point][1] = cvals[0];
@@ -1331,18 +1540,18 @@ function interactorMousemove(mode) {
                     return;
                 };
             case 'draw':
-                var timeInterval36 = chart.rawData_[1][0] - chart.rawData_[0][0];
-                var domCoords37 = chart.eventToDomCoords(event);
-                var dataPos38 = chart.toDataCoords(domCoords37[0], domCoords37[1]);
-                var remainder39 = (dataPos38[0] % timeInterval36 + timeInterval36) % timeInterval36;
-                var ent40 = mode.activeEntity;
-                if (0 !== remainder39) {
-                    dataPos38[0] -= remainder39;
+                var timeInterval41 = chart.rawData_[1][0] - chart.rawData_[0][0];
+                var domCoords42 = chart.eventToDomCoords(event);
+                var dataPos43 = chart.toDataCoords(domCoords42[0], domCoords42[1]);
+                var remainder44 = (dataPos43[0] % timeInterval41 + timeInterval41) % timeInterval41;
+                var ent45 = mode.activeEntity;
+                if (0 !== remainder44) {
+                    dataPos43[0] -= remainder44;
                 };
-                ent40.points[1] = [dataPos38[0], dataPos38[1]];
+                ent45.points[1] = [dataPos43[0], dataPos43[1]];
                 tempCanvas.clearRect(0, 0, chart.canvas_.width, chart.canvas_.height);
                 __PS_MV_REG = [];
-                return drawMethods[ent40.type]['draw'](tempCanvas, ent40, chart);
+                return drawMethods[ent45.type]['draw'](tempCanvas, ent45, chart);
             };
         };
     };
@@ -1362,10 +1571,10 @@ function getCandlePlotter(mode) {
                 var ctx = e.drawingContext;
                 var candleMaxSpacing = 3;
                 var barCount = (range = e.dygraph.xAxisRange(), counting = false, length = 0, ((function () {
-                    var _js41 = sets[0];
-                    var _js43 = _js41.length;
-                    for (var _js42 = 0; _js42 < _js43; _js42 += 1) {
-                        var point = _js41[_js42];
+                    var _js46 = sets[0];
+                    var _js48 = _js46.length;
+                    for (var _js47 = 0; _js47 < _js48; _js47 += 1) {
+                        var point = _js46[_js47];
                         if (!counting && point.xval > range[0]) {
                             counting = true;
                         };
@@ -1384,8 +1593,8 @@ function getCandlePlotter(mode) {
                 var downFillStyle = 'rgba(220,50,47,1.0)';
                 var downStrokeStyle = 2 < barWidth ? 'rgba(220,50,47,1.0)' : 'rgba(220,50,47,0.6)';
                 ctx.lineWidth = 0.6;
-                var _js44 = sets[0].length - 1;
-                for (var p = 0; p <= _js44; p += 1) {
+                var _js49 = sets[0].length - 1;
+                for (var p = 0; p <= _js49; p += 1) {
                     var price = { open : sets[0][p]['yval'],
                                   high : sets[1][p]['yval'],
                                   low : sets[2][p]['yval'],
@@ -1420,10 +1629,10 @@ function getCandlePlotter(mode) {
                 };
                 ctx.strokeStyle = 'black';
                 ctx.lineWidth = 1.5;
-                var _js45 = mode.entities;
-                var _js47 = _js45.length;
-                for (var _js46 = 0; _js46 < _js47; _js46 += 1) {
-                    var ent = _js45[_js46];
+                var _js50 = mode.entities;
+                var _js52 = _js50.length;
+                for (var _js51 = 0; _js51 < _js52; _js51 += 1) {
+                    var ent = _js50[_js51];
                     if (!(mode.mousedown && ent.inFlux)) {
                         drawMethods[ent.type]['draw'](ctx, ent, mode.chart);
                     };

@@ -36,14 +36,17 @@ expression, (portal.demo1::portal-browser-faculties :index)"
 
 (def-test page-carries-the-keyboard-manifest ()
   "The page's #main carries the keyboard's manifest for the client to bind:
-   the keyboard's vocabulary and the form-tree and edit modes (SEED-D69)."
+   the keyboard's vocabulary and the form-tree, edit and carrying modes
+   (SEED-D69, SEED-D116), carrying marked as not reported."
   (let* ((carried (page-attribute (build-page) "data-seed-keys"))
          (manifest (and carried (com.inuoe.jzon:parse carried))))
     (is-true carried)
     (is (string= (pla.browser.maple::browser-keys-json) carried))
     (is (equal "keyboard" (gethash "name" (gethash "vocabulary" manifest))))
     (assert-that (map 'list (lambda (m) (gethash "name" m)) (gethash "modes" manifest))
-                 (contains "form-tree" "field-editing"))))
+                 (contains "form-tree" "field-editing" "carrying"))
+    (assert-that (map 'list (lambda (m) (gethash "reported" m)) (gethash "modes" manifest))
+                 (contains t t nil))))
 
 (def-test page-keeps-places-on-main ()
   "The page's #main carries the Alpine data in which the client keeps each

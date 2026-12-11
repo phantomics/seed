@@ -60,6 +60,7 @@
      "name" (json-name (keymode-name keymode))
      "opaque" (and (keymode-opaque keymode) t)
      "local" (and (keymode-local keymode) t)
+     "reported" (and (keymode-reported keymode) t)
      "layoutSlots" layout-slots
      "operations" (json-array
                    (loop :for operation :in (keymode-operations keymode)

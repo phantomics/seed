@@ -211,6 +211,15 @@
   (is-true (keymode-opaque-p (test-mode '(:opaque t))))
   (is-true (keymode-local-p (test-mode '(:local t)))))
 
+(def-test local-modes-may-go-unreported ()
+  "A mode is reported to the server unless it is local and says it is not,
+   as a mode that needs nothing from the server until it ends; a mode the
+   server pushes cannot go unreported (SEED-0022)."
+  (is-true (keymode-reported-p (test-mode)))
+  (is-true (keymode-reported-p (test-mode '(:local t))))
+  (is-false (keymode-reported-p (test-mode '(:local t) '(:reported nil))))
+  (signals keys-error (test-mode '(:reported nil))))
+
 ;;; =======================================================================
 ;;; The resolution rule
 ;;; =======================================================================
@@ -290,7 +299,7 @@
                                    "opaque" nil
                                    "layoutSlots" 2
                                    "operations" (has-item (has-hash-entries "label" "Engage"))))
-    (assert-that (second modes) (has-hash-entries "opaque" t "local" t))
+    (assert-that (second modes) (has-hash-entries "opaque" t "local" t "reported" t))
     (assert-that bank
                  (has-hash-entries "operation" "bank"
                                    "arguments" (contains-in-any-order "previous")))
@@ -348,6 +357,22 @@
     (is (null (mode-operation m :up)))
     (is-true (keymode-opaque-p m))
     (is-true (keymode-local-p m))))
+
+(def-test the-carrying-mode ()
+  "Carrying an item is opaque, local and not reported: the directions seek
+   with the drop cursor, Enter or Space places the item, Escape puts it
+   back, and Tab does nothing (SEED-D116)."
+  (let ((m (find-keymode 'carrying)))
+    (is (equal '(:seek :down) (mode-operation m :down)))
+    (is (equal '(:seek :left) (mode-operation m :left)))
+    (is (equal '(:place) (mode-operation m :primary)))
+    (is (equal '(:place) (mode-operation m :secondary)))
+    (is (equal '(:cancel) (mode-operation m :anti)))
+    (is (null (mode-operation m :cross)))
+    (is-true (keymode-opaque-p m))
+    (is-true (keymode-local-p m))
+    (is-false (keymode-reported-p m))
+    (is-true (keymode-reported-p 'field-editing))))
 
 (def-test the-standard-presses ()
   "On the keyboard, the form-tree mode's step back along the pane's row is

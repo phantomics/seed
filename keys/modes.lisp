@@ -11,6 +11,7 @@
   name doc
   (opaque nil)       ; swallows presses it does not bind (SEED-D69)
   (local nil)        ; pushed and popped by the client (SEED-D69)
+  (reported t)       ; reported to the server while it is on the stack
   (operations nil)   ; plists (:name :label :description :arguments :group)
   (layouts nil))     ; (slots . cells), each cell (slot-set term operation)
 
@@ -23,6 +24,13 @@
   "True if the client pushes and pops KEYMODE itself, reporting the change
    to the server (SEED-D69)."
   (and (keymode-local (find-keymode keymode)) t))
+
+(defun keymode-reported-p (keymode)
+  "True if KEYMODE, while on the stack, is reported to the server with each
+   request.  Only a local mode may go unreported, as one that needs nothing
+   from the server until it ends, and that a reload should end rather than
+   restore (SEED-0022, SEED-D116)."
+  (and (keymode-reported (find-keymode keymode)) t))
 
 (defvar *keymodes* (make-hash-table)
   "The modes defined, by name.")
@@ -94,9 +102,10 @@
 
 (defun keymode-from-spec (name doc &rest clauses)
   "The mode NAME, from CLAUSES as DEFKEYMODE takes them: (:opaque t),
-   (:local t), (:operations SPEC ...), and (:layout SLOTS MATRIX ...), each
-   matrix a :directions or :triggers grid.  Checked as SEED-D58 requires."
-  (let ((opaque nil) (local nil) (operations nil) (layouts nil))
+   (:local t), (:reported nil) for a local mode, (:operations SPEC ...),
+   and (:layout SLOTS MATRIX ...), each matrix a :directions or :triggers
+   grid.  Checked as SEED-D58 requires."
+  (let ((opaque nil) (local nil) (reported t) (operations nil) (layouts nil))
     (dolist (clause clauses)
       (when (eq (first clause) :operations)
         (setf operations (append operations (mapcar #'parse-operation (rest clause))))))
@@ -104,6 +113,7 @@
       (case (first clause)
         (:opaque (setf opaque (second clause)))
         (:local (setf local (second clause)))
+        (:reported (setf reported (second clause)))
         (:operations)
         (:layout
          (destructuring-bind (slots &rest matrices) (rest clause)
@@ -119,7 +129,9 @@
                                                      name (first matrix)))))
                  layouts)))
         (t (keys-error "the mode ~s has a clause ~s it does not know" name (first clause)))))
-    (%make-keymode :name name :doc doc :opaque opaque :local local
+    (unless (or reported local)
+      (keys-error "the mode ~s goes unreported, which only a local mode may" name))
+    (%make-keymode :name name :doc doc :opaque opaque :local local :reported reported
                    :operations operations
                    :layouts (sort layouts #'< :key #'car))))
 

@@ -215,11 +215,13 @@
 
 (defun browser-keys-json ()
   "The keyboard's manifest for the browser: the keyboard's vocabulary and
-   the modes of keyboard navigation, the form's tree and a field's edit mode
-   (SEED-0015, step 8), with their Mousetrap combos, as JSON."
+   the modes of keyboard navigation, the form's tree, a field's edit mode
+   (SEED-0015, step 8) and carrying an item to sort (SEED-0022), with their
+   Mousetrap combos, as JSON."
   (seed.keys:manifest-json
    (browser-keys (seed.keys:mode-manifest 'seed.keys:keyboard
-                                          '(seed.keys:form-tree seed.keys:field-editing)))))
+                                          '(seed.keys:form-tree seed.keys:field-editing
+                                            seed.keys:carrying)))))
 
 (defun build-static-page (stream portal-sym)
   (let ((spinneret:*html* stream))
@@ -293,6 +295,34 @@
       `(.seed-point :outline "2px solid #268bd2" :outline-offset 2px)
 
       `(.seed-point-group :outline "1px dashed #93a1a1" :outline-offset 4px)
+
+      ;; Sorting (SEED-D115): the carried item, highlighted, and the drop
+      ;; cursor in the gap where it would go, the line with a circular end
+      ;; that Seed's old indicator and Pragmatic's draw, across a vertical
+      ;; sequence or down a horizontal one.  Nothing in the page moves.
+      `(.seed-carried :background-color "rgba(38, 139, 210, 0.12)"
+                      :outline "2px dashed #268bd2" :outline-offset 2px)
+      `(".seed-drop-before, .seed-drop-after" :position relative)
+      `(".seed-drop-before::before, .seed-drop-after::before"
+        :content "''" :position absolute :left 8px :right 0 :height 2px
+        :background "#268bd2" :pointer-events none)
+      `(".seed-drop-before::after, .seed-drop-after::after"
+        :content "''" :position absolute :left 0 :width 8px :height 8px
+        :box-sizing border-box :border "2px solid #268bd2" :border-radius "50%"
+        :pointer-events none)
+      `(".seed-drop-before::before" :top -5px)
+      `(".seed-drop-before::after" :top -8px)
+      `(".seed-drop-after::before" :bottom -5px)
+      `(".seed-drop-after::after" :bottom -8px)
+      `("[data-seed-sort-axis=horizontal] .seed-drop-before::before, [data-seed-sort-axis=horizontal] .seed-drop-after::before"
+        :left auto :right auto :top 8px :bottom 0 :width 2px :height auto)
+      `("[data-seed-sort-axis=horizontal] .seed-drop-before::after, [data-seed-sort-axis=horizontal] .seed-drop-after::after"
+        :top 0 :bottom auto)
+      `("[data-seed-sort-axis=horizontal] .seed-drop-before::before" :left -5px)
+      `("[data-seed-sort-axis=horizontal] .seed-drop-before::after" :left -8px)
+      `("[data-seed-sort-axis=horizontal] .seed-drop-after::before" :right -5px :left auto)
+      `("[data-seed-sort-axis=horizontal] .seed-drop-after::after" :right -8px :left auto)
+      `(.mfn-drag-handle :cursor grab :user-select none :margin-right 0.4em :color "#93a1a1")
 
       `(.select (select :border-width 0 0 2px 0))
 
@@ -915,8 +945,15 @@
         (when place
           (setf (@ envelope focus) (or (@ place focus) nil)
                 (@ envelope visited) (seed-nav-reported-visited place context)
-                (@ envelope modes) (chain (@ place modes) (slice))))
+                (@ envelope modes) (seed-reported-modes (@ place modes))))
         envelope))
+
+    ;; The local modes a request reports: all but those the manifest says go
+    ;; unreported, as carrying an item does (SEED-D116).
+    (defun seed-reported-modes (modes)
+      (chain modes (filter (lambda (name)
+                             (let ((mode (seed-mode name)))
+                               (not (and mode (= false (@ mode reported)))))))))
 
     ;; The envelope for activating a control or a self-submitting field, or
     ;; null when the collection it submits has no fields here.
@@ -1241,6 +1278,14 @@
     ;; kept out of Alpine's data since they are elements.
     (defvar seed-nav-stand-ins (create))
 
+    ;; The item each pane is carrying to sort it (SEED-D116), by pane path:
+    ;; its pane, sequence and item, the item's position, the gap the cursor
+    ;; is in, and the count of items; and the panes whose last move awaits
+    ;; its refresh, where no item is picked up until it arrives.  Their
+    ;; functions follow, with sorting's.
+    (defvar seed-carrying (create))
+    (defvar seed-sort-pending (create))
+
     ;; Make the point follow DOM focus: the marked element holding focus
     ;; becomes the point, and focus in a field's input, choice or editor
     ;; puts it in its edit mode, which focus anywhere else leaves (SEED-D69).
@@ -1251,6 +1296,10 @@
         (if (and node (chain pane (contains node)))
             (let ((place (seed-nav-place pane))
                   (path (seed-pane-path pane)))
+              ;; Focus moved off a carried item puts it back (SEED-D116).
+              (let ((carry (getprop seed-carrying path)))
+                (when (and carry (not (= node (@ carry item))))
+                  (seed-sort-end pane "Put back.")))
               (seed-nav-record pane place node)
               (setf (@ place modes)
                     (chain (@ place modes) (filter (lambda (mode) (not (= mode "field-editing"))))))
@@ -1259,7 +1308,10 @@
               (delete (getprop seed-nav-stand-ins path))
               (setf (@ state active) path)
               (seed-nav-mark pane))
-            (let ((place (and (@ state active) (seed-nav-kept-place (@ state active)))))
+            (let ((place (and (@ state active) (seed-nav-kept-place (@ state active))))
+                  (carry (and (@ state active) (getprop seed-carrying (@ state active)))))
+              (when carry
+                (seed-sort-end (@ carry pane) "Put back."))
               (when (and place (chain (@ place modes) (includes "field-editing")))
                 (setf (@ place modes)
                       (chain (@ place modes)
@@ -1338,6 +1390,14 @@
     ;; every pane; and restore the point of the pane holding it, if the swap
     ;; took DOM focus away, or a stand-in holds it.
     (defun seed-nav-settle ()
+      ;; A refresh ends carrying, which a list it may have changed would
+      ;; leave pointing at a gap that is not there, and ends the wait for
+      ;; the last move's refresh (SEED-D116).
+      (chain -object (keys seed-carrying)
+             (for-each (lambda (path)
+                         (seed-sort-end (@ (getprop seed-carrying path) pane)
+                                        "The list was refreshed; the item was put back."))))
+      (setf seed-sort-pending (create))
       (let ((state (seed-nav-state)) (panes (list)))
         (chain document (query-selector-all "[data-nav]")
                (for-each (lambda (element)
@@ -1448,10 +1508,15 @@
                      t)
                     (t (seed-nav-edit point false)))))
 
+          ;; At an item of a sortable sequence, the other way to act on it
+          ;; is to pick it up (SEED-D116); elsewhere there is none yet.
           (getprop seed-nav-operations "alternate")
-          (lambda ()
-            (seed-announce "Nothing else is available here yet.")
-            t)
+          (lambda (context)
+            (let ((sequence (seed-sort-item (@ context point) (@ context pane))))
+              (if sequence
+                  (seed-sort-pick-up context sequence)
+                  (progn (seed-announce "Nothing else is available here yet.")
+                         t))))
 
           ;; At the bottom of the stack there is nothing to cancel.
           (getprop seed-nav-operations "cancel")
@@ -1486,7 +1551,8 @@
       (let ((name (aref term (- (length term) 1))))
         (cond ((and (= name "exit-mode") (= 1 (length term)))
                (if (> (length (@ context place modes)) 0)
-                   (progn (setf (@ context place modes) (list))
+                   (progn (seed-sort-end (@ context pane) "Put back.")
+                          (setf (@ context place modes) (list))
                           (seed-nav-focus (@ context point) false)
                           t)
                    false))
@@ -1865,6 +1931,183 @@
                                ;; ensure the item has not already been set as a drop target
                                (= null (chain n (get-attribute "data-drop-target-for-element"))))
                       (drop-target-for-elements (mcode-drop-target element mode dragging n)))))))))
+
+;; Sorting by keyboard (SEED-0022): at an item of a sortable sequence the
+;; secondary trigger picks the item up, pushing the local, unreported mode
+;; carrying; the directions along the sequence's axis seek with the drop
+;; cursor, drawn in the gap where the item would go, while the item is
+;; highlighted and nothing moves (SEED-D115); placing sends one move, as a
+;; list edit for a list field (SEED-D112) or the action reposition for any
+;; other sequence (SEED-D113), and the server's refresh shows the new order;
+;; the anti-trigger puts the item back.  Each step is announced.
+
+(enter-js-element *misc-js* :seed-sorting-defs
+  (progn
+    ;; The items of SEQUENCE: its outermost marked elements.
+    (defun seed-sort-items (sequence pane)
+      (chain -array (from (chain sequence (query-selector-all "[data-nav]")))
+             (filter (lambda (element)
+                       (let ((parent (seed-nav-parent element pane)))
+                         (not (and parent (not (= parent sequence))
+                                   (chain sequence (contains parent)))))))))
+
+    ;; The sortable sequence NODE is an item of, or null.
+    (defun seed-sort-item (node pane)
+      (let ((sequence (and node (@ node parent-element)
+                           (chain node parent-element (closest "[data-seed-sort]")))))
+        (if (and sequence (chain (seed-sort-items sequence pane) (includes node)))
+            sequence
+            nil)))
+
+    ;; The key a move names an item by: a list field item's value, or its
+    ;; navigation key.
+    (defun seed-sort-key (item)
+      (if (undefp (@ item dataset seed-item))
+          (@ item dataset nav-key)
+          (@ item dataset seed-item)))
+
+    ;; The name an item is announced by: its value, or its text without its
+    ;; handle and what is hidden from sight.
+    (defun seed-sort-label (item)
+      (if (undefp (@ item dataset seed-item))
+          (let ((copy (chain item (clone-node t))))
+            (chain copy (query-selector-all ".mfn-drag-handle, .is-sr-only")
+                   (for-each (lambda (element) (chain element (remove)))))
+            (chain (@ copy text-content) (replace (new (-reg-exp "\\s+" "g")) " ") (trim)))
+          (@ item dataset seed-item)))
+
+    ;; The gaps the cursor can be in: each before an item, and the end, but
+    ;; the one after the carried item, which leaves it where it is, as the
+    ;; one before it does.
+    (defun seed-sort-gaps (carry)
+      (let ((gaps (list)))
+        (loop :for gap :from 0 :to (@ carry count)
+              :do (unless (= gap (+ 1 (@ carry origin)))
+                    (chain gaps (push gap))))
+        gaps))
+
+    (defun seed-sort-unmark (sequence)
+      (chain sequence (query-selector-all ".seed-carried, .seed-drop-before, .seed-drop-after")
+             (for-each (lambda (element)
+                         (chain element class-list
+                                (remove "seed-carried" "seed-drop-before" "seed-drop-after"))))))
+
+    ;; Highlight the carried item, and draw the cursor in its gap: before
+    ;; the item there, or after the last.
+    (defun seed-sort-mark (carry)
+      (let ((items (seed-sort-items (@ carry sequence) (@ carry pane))))
+        (seed-sort-unmark (@ carry sequence))
+        (chain (@ carry item) class-list (add "seed-carried"))
+        (if (< (@ carry gap) (length items))
+            (chain (aref items (@ carry gap)) class-list (add "seed-drop-before"))
+            (chain (aref items (- (length items) 1)) class-list (add "seed-drop-after")))))
+
+    ;; Where the cursor is, as announced.
+    (defun seed-sort-where (carry)
+      (let ((items (seed-sort-items (@ carry sequence) (@ carry pane))))
+        (cond ((= (@ carry gap) (@ carry origin)) "In its place.")
+              ((>= (@ carry gap) (length items)) "At the end.")
+              (t (+ "Before " (seed-sort-label (aref items (@ carry gap))) ".")))))
+
+    (defun seed-sort-pick-up (context sequence)
+      (let* ((pane (@ context pane))
+             (path (seed-pane-path pane))
+             (item (@ context point))
+             (items (seed-sort-items sequence pane))
+             (origin (chain items (index-of item))))
+        (if (getprop seed-sort-pending path)
+            (seed-announce "The last move is not finished yet.")
+            (let ((carry (create pane pane sequence sequence item item
+                                 origin origin gap origin count (length items))))
+              (setf (getprop seed-carrying path) carry)
+              (chain (@ context place modes) (push "carrying"))
+              (seed-sort-mark carry)
+              (seed-announce (+ "Picked up " (seed-sort-label item) ", "
+                                (+ origin 1) " of " (length items) "."))))
+        t))
+
+    ;; End PANE's carrying, if it is carrying an item: unmark it, leave the
+    ;; mode, and announce MESSAGE.  The carried state, or null.
+    (defun seed-sort-end (pane message)
+      (let* ((path (seed-pane-path pane))
+             (carry (getprop seed-carrying path))
+             (place (seed-nav-kept-place path)))
+        (when carry
+          (delete (getprop seed-carrying path))
+          (seed-sort-unmark (@ carry sequence))
+          (when place
+            (setf (@ place modes)
+                  (chain (@ place modes) (filter (lambda (mode) (not (= mode "carrying")))))))
+          (when message (seed-announce message)))
+        carry))
+
+    ;; Send the move of ITEM before the item keyed BEFORE, or to the end,
+    ;; then wait: once the server accepts it, the place is recorded at the
+    ;; moved item, which the refresh restores (SEED-D118); if it rejects
+    ;; it, the place is left as it was, and nothing is refreshed.
+    (defun seed-sort-send (pane sequence item before)
+      (let* ((context (seed-context item))
+             (path (seed-pane-path pane))
+             (field (and (not (undefp (@ item dataset seed-item)))
+                         (chain sequence (closest "[data-seed-field]"))))
+             (envelope (if field
+                           (seed-make-envelope context nil nil nil nil nil)
+                           (seed-make-envelope context "reposition"
+                                               (create sequence (@ sequence dataset seed-sort)
+                                                       item (@ item dataset nav-key)
+                                                       before before)
+                                               nil nil nil))))
+        (when field
+          (setf (@ envelope list) (create field (@ field dataset seed-field) op "reposition"
+                                          item (@ item dataset seed-item) before before)))
+        (setf (getprop seed-sort-pending path) t)
+        (seed-post item context envelope
+                   (lambda (data)
+                     (if (and data (@ data error))
+                         (progn (delete (getprop seed-sort-pending path))
+                                (chain console (error "Seed:" (@ data error))))
+                         (progn (when (chain document body (contains item))
+                                  (seed-nav-record pane (seed-nav-place pane) item))
+                                (seed-refresh item data)))))))
+
+    (setf (getprop seed-nav-operations "carrying:seek")
+          (lambda (context args)
+            (let ((carry (getprop seed-carrying (seed-pane-path (@ context pane)))))
+              (when carry
+                (let* ((direction (aref args 0))
+                       (horizontal (= "horizontal" (@ carry sequence dataset seed-sort-axis)))
+                       (step (cond ((= direction (if horizontal "left" "up")) -1)
+                                   ((= direction (if horizontal "right" "down")) 1)
+                                   (t 0))))
+                  ;; Directions across the axis do nothing.
+                  (unless (= step 0)
+                    (let* ((gaps (seed-sort-gaps carry))
+                           (index (+ step (chain gaps (index-of (@ carry gap))))))
+                      (setf (@ carry gap)
+                            (aref gaps (max 0 (min (- (length gaps) 1) index))))
+                      (seed-sort-mark carry)
+                      (seed-announce (seed-sort-where carry)))))))
+            t)
+
+          (getprop seed-nav-operations "carrying:place")
+          (lambda (context)
+            (let* ((pane (@ context pane))
+                   (carry (getprop seed-carrying (seed-pane-path pane))))
+              (when carry
+                (let ((items (seed-sort-items (@ carry sequence) pane))
+                      (gap (@ carry gap)))
+                  ;; A gap that leaves the item where it is sends nothing.
+                  (if (= gap (@ carry origin))
+                      (seed-sort-end pane "Put back.")
+                      (let ((before (if (< gap (length items)) (seed-sort-key (aref items gap)) nil)))
+                        (seed-sort-end pane "Placed.")
+                        (seed-sort-send pane (@ carry sequence) (@ carry item) before))))))
+            t)
+
+          (getprop seed-nav-operations "carrying:cancel")
+          (lambda (context)
+            (seed-sort-end (@ context pane) "Put back.")
+            t))))
 
 (enter-js-element *misc-js* :get-drop-indicator
   (defun get-drop-indicator (edge gap)

@@ -95,12 +95,33 @@
              envelope)
     (render-view (funcall form-fn))))
 
+(defun sortable-page (&key layout)
+  "A page holding a sortable sequence of three tools, named tools, with
+   LAYOUT, and a control."
+  (dx (:as :page)
+      (construct (append (and layout (list :as layout)) '(:by :sorting :name :tools))
+                 (list (dx (:name :hammer) "Hammer")
+                       (dx (:name :screwdriver) "Screwdriver")
+                       (dx (:name :wrench) "Wrench")))
+      (make-control :back "Back")))
+
+(defun sortable-tag-form ()
+  "The tag form with a sortable list field of three tags."
+  (dx (:as :article-form :by :collecting :name :article :record 3)
+      (dx (:by :entering :name :title) "Old title")
+      (dx (:as :properties :by :collecting :name :meta)
+          (dx (:by :sorting :extending :reducing :name :tags :label "Tags")
+              (list "news" "lisp" "code"))
+          (make-control :update-meta "Update" :submitting t))))
+
 (defun client-views ()
   "The views the jsdom tests run against, rendered by modulate2 within the
    CMS branch's context, each in a context of its own, as a hash table of
    name to HTML: \"placed\" carries the place a session stored, its point in
    the title field's edit mode; \"tagsAdded\" is the tag form after an
-   item was added, with no place stored; and \"linked\" holds a link."
+   item was added, with no place stored; \"linked\" holds a link; and
+   \"sortable\", \"sortableRow\" and \"sortableTags\" hold sortable
+   sequences, vertical, horizontal and a list field."
   (let ((views (make-hash-table :test #'equal)))
     (flet ((view (name fn)
              (setf (gethash name views) (in-cms (funcall fn)))))
@@ -125,6 +146,9 @@
                                          (dx (:as :row :record "AC/DC") (make-control :edit "edit"))
                                          (dx (:as :row :record "100%") (make-control :edit "edit"))
                                          (dx (:as :row :record "B") (make-control :edit "edit"))))))
+      (view "sortable" (lambda () (render-view (sortable-page))))
+      (view "sortableRow" (lambda () (render-view (sortable-page :layout '(:layout :horizontal :even)))))
+      (view "sortableTags" (lambda () (render-view (sortable-tag-form))))
       (view "linked" (lambda ()
                        (render-view (dx (:as :page)
                                         (dx (:by :linking :name :public :label "The public page")
