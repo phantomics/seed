@@ -328,7 +328,135 @@ Table: Files changed in step 1b, at `3f280ff`.
 | `test/helpers-cms.lisp`, `test/seed.cms.test.asd` | Modified | Its place in the CMS's tests |
 
 
+## Update 2026-12-10 — Step 2: sorting by keyboard
+
+Landed at `e24fa08`: step 2 of SEED-0022, picking an item up, carrying it
+to a new place and placing it, from the keyboard, in both first
+applications.
+
+### The carrying mode
+
+The keys system gains a clause, `(:reported nil)`, for a local mode the
+client keeps to itself: reported to the server with no request, and so not
+restored after a reload (`keys/modes.lisp:keymode-reported-p@e24fa08`).
+Only a local mode may go unreported; a mode the server pushes that says it
+is not is an error when it is defined. A manifest carries each mode's
+`reported`. The carrying mode is declared as SEED-0022's Design gives it,
+with that clause (`keys/standard.lisp@e24fa08`, SEED-D116), and is in the
+browser's manifest beside the form tree's and a field's edit mode.
+
+### Picking up, seeking, placing
+
+At an item of a sortable sequence the secondary trigger, Space, picks the
+item up: the client pushes the carrying mode, highlights the item, draws
+the drop cursor in its gap, and announces "Picked up Wrench, 3 of 4."
+(`platform/browser/pla.browser.maple/maple.lisp:seed-sort-pick-up@e24fa08`); anywhere else, Space still announces
+that nothing else is available. The directions along the sequence's axis,
+as `data-seed-sort-axis` gives it, move the cursor to the previous or next
+gap, skipping the one just after the item, which, like the one before it,
+leaves it where it is; each is announced, "Before Wrench.", "At the end."
+or "In its place."; the directions across the axis are taken, and do
+nothing. Nothing in the page moves (SEED-D115).
+
+The primary or the secondary trigger places the item
+(`platform/browser/pla.browser.maple/maple.lisp:seed-sort-send@e24fa08`): one move, a list edit for a list field and
+the action `reposition` for any other sequence, announced "Placed."; a gap
+that leaves the item where it is sends nothing, and announces "Put back.".
+Once the server accepts the move, the place is recorded at the moved item,
+whose key a move does not change, so that the refresh restores the point to
+it; a move the server rejects is reported, refreshes nothing, and leaves
+the place as it was (SEED-D118). No item is picked up in a pane while its
+last move awaits its refresh, which keeps one person's moves from crossing.
+
+The anti-trigger puts the item back, as do focus moved off it and the
+universal command that leaves every local mode. A refresh that lands while
+an item is carried ends the carrying, with "The list was refreshed; the
+item was put back." (`platform/browser/pla.browser.maple/maple.lisp:seed-nav-settle@e24fa08`). The local modes a
+request reports leave out those the manifest says go unreported
+(`platform/browser/pla.browser.maple/maple.lisp:seed-reported-modes@e24fa08`).
+
+### The cursor
+
+The highlight and the drop cursor are classes the client sets,
+`seed-carried`, and `seed-drop-before` on the item after the gap or
+`seed-drop-after` on the last, which the portal's stylesheet draws: the
+line with a circular end of Seed's old indicator and Pragmatic's, across a
+vertical sequence and down a horizontal one, positioned so that nothing
+around it moves. The tracked `int.js`, `int.css` and `index.html`, which
+carries the manifest, were rebuilt.
+
+### Two faults on the way
+
+The client's first build failed to load in jsdom: the function that
+settles the page after a swap, which runs as the page loads, read the
+carrying state before the later block of sorting functions had defined
+it. The two variables were moved into the navigation's own block. And
+lass writes CSS's `content: ""` only when given `"''"`.
+
+### Verification
+
+`test/test-keys.lisp@e24fa08` adds tests of a mode going unreported, and
+its refusal for a mode the server pushes, of the carrying mode's table,
+and of the manifest's `reported`: 14 checks. `test/client/client.test.js@e24fa08`
+adds 14 jsdom tests, against three new views — a vertical and a horizontal
+sortable sequence, and a form with a sortable list field: picking up, with
+its highlight, cursor and announcement; seeking, skipping the gap that
+changes nothing, and the directions across the axis doing nothing; the
+horizontal axis; placing by Enter and by Space, the move's envelope, the
+mode left, the refresh and the place at the moved item; placing where the
+item was, sending nothing; Escape; a list field's move as a list edit;
+carrying not reported while a draft is sent; a refresh ending carrying;
+focus moved off the item; a move rejected; no pick-up while a move awaits
+its refresh; and Space elsewhere. The test of the page's manifest now
+expects the carrying mode.
+
+Run against thirteen mutants — modes all reported; Space never picking up;
+the gap after the item not skipped; the axis ignored; a move sent from the
+item's own place; a list field's move sent as an action; a rejected move
+refreshed; no wait for a move's refresh; a refresh not ending carrying;
+focus moved off not ending it; the place before the wrong item; the
+carrying mode reported; and an unreported mode the server pushes allowed —
+each failed the test meant for it.
+
+Table: The test systems at `e24fa08`.
+
+| Main system | Test system | Checks | Result |
+|---|---|---|---|
+| `seed.generate` | `seed.generate.test` | 65 | All pass |
+| `seed.modulate2` | `seed.modulate2.test` | 422 | All pass |
+| `seed.keys` | `seed.keys.test` | 131 | All pass |
+| `seed.bridge.classic` | `seed.bridge.classic.test` | 34 | All pass |
+| `portal.demo1` | `seed.cms.test` | 299 | All pass |
+| `pla.browser.maple` | `seed.client.test` | 74, and 64 jsdom tests | All pass |
+| `seed.contact.http` | `seed.contact.http.test` | 39 | All pass |
+
+No test's name repeats another's in its package, and the changed sources
+give no new warning beside their versions before the change.
+
+Against a running server, driven by keyboard in jsdom with the page's own
+scripts: in the catalog, Space on Hammer announced it picked up, 1 of 4;
+Down twice brought the cursor before Pliers; Enter posted the move, with no
+modes reported; and the refreshed view showed the new order, the point on
+Hammer, the working copy rewritten with each line's spacing kept. In the
+CMS, a category was picked up, moved before another and placed with Space,
+as a list edit, and the panel showed the new order, the point on it. No
+error was logged; the tracked catalog was unchanged, and the working copy
+was removed.
+
+### Files
+
+Table: Files changed in step 2, at `e24fa08`.
+
+| File | Action | Description |
+|---|---|---|
+| `keys/modes.lisp`, `keys/manifest.lisp`, `keys/package.lisp` | Modified | `(:reported nil)`; the manifest's `reported` |
+| `keys/standard.lisp` | Modified | The carrying mode |
+| `platform/browser/pla.browser.maple/maple.lisp` | Modified | Picking up, seeking, placing and putting back; the move; reported modes; the cursor's styles; the manifest's modes |
+| `portals/portal.demo1/ui-browser/build/int.js`, `portals/portal.demo1/ui-browser/build/int.css`, `portals/portal.demo1/ui-browser/index.html` | Modified | Rebuilt |
+| `test/test-keys.lisp` | Modified | The carrying mode; modes unreported |
+| `test/client/client.test.js`, `test/helpers-client.lisp`, `test/test-client.lisp` | Modified | Sorting by keyboard; its views; the page's manifest |
+
+
 ## Outstanding Work
 
-- Step 2, the keyboard; then step 3, drag-and-drop; and step 4, the
-  checklist.
+- Step 3, drag-and-drop; and step 4, the checklist.
