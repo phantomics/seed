@@ -33,6 +33,7 @@ Table: Documents in the SEED namespace.
 | [SEED-0021](Eval.DrawableInterfaces.md) | Drawable Interfaces: Renderers for Sheets, Charts and Drawing as Prior Art | Eval (prior-art) | project | Accepted | — |
 | [SEED-0022](Plan.Sorting.md) | Sorting: Development Plan | Plan | project | Accepted | — |
 | [SEED-DRAFT-sorting-log](Log.Sorting.md) | Sorting Development Log | Log | project | Draft | — |
+| [SEED-DRAFT-visuallanguage](Survey.VisualLanguage.md) | Seed's Visual Language: Survey | Survey | project | Draft | — |
 
 Table: Decision, open-question, and memo records in the SEED namespace.
 
@@ -245,3 +246,15 @@ Table: Decision, open-question, and memo records in the SEED namespace.
 | [SEED-O83](Plan.Sorting.md#seed-o83--sorting-beyond-lists) | Open question | Sorting beyond lists | — | SEED-0022 |
 | [SEED-O84](Plan.Sorting.md#seed-o84--a-move-in-philo) | Open question | A move in Philo | — | SEED-0022 |
 | [SEED-DRAFT-sorting-O6](Plan.Sorting.md#seed-draft-sorting-o6--sorting-members-only-their-positions-tell-apart) | Open question | Sorting members only their positions tell apart | — | SEED-0022 |
+| [SEED-DRAFT-visuallanguage-O1](Survey.VisualLanguage.md#seed-draft-visuallanguage-o1--the-frames-palette) | Open question | The frame's palette | — | SEED-DRAFT-visuallanguage |
+| [SEED-DRAFT-visuallanguage-O2](Survey.VisualLanguage.md#seed-draft-visuallanguage-o2--deriving-palettes) | Open question | Deriving palettes | — | SEED-DRAFT-visuallanguage |
+| [SEED-DRAFT-visuallanguage-O3](Survey.VisualLanguage.md#seed-draft-visuallanguage-o3--the-working-space-and-the-contrast-model) | Open question | The working space and the contrast model | — | SEED-DRAFT-visuallanguage |
+| [SEED-DRAFT-visuallanguage-O4](Survey.VisualLanguage.md#seed-draft-visuallanguage-o4--bulmas-role) | Open question | Bulma's role | — | SEED-DRAFT-visuallanguage |
+| [SEED-DRAFT-visuallanguage-O5](Survey.VisualLanguage.md#seed-draft-visuallanguage-o5--a-grammar-of-shape) | Open question | A grammar of shape | — | SEED-DRAFT-visuallanguage |
+| [SEED-DRAFT-visuallanguage-O6](Survey.VisualLanguage.md#seed-draft-visuallanguage-o6--segmented-strips) | Open question | Segmented strips | — | SEED-DRAFT-visuallanguage |
+| [SEED-DRAFT-visuallanguage-O7](Survey.VisualLanguage.md#seed-draft-visuallanguage-o7--the-interface-typeface) | Open question | The interface typeface | — | SEED-DRAFT-visuallanguage |
+| [SEED-DRAFT-visuallanguage-O8](Survey.VisualLanguage.md#seed-draft-visuallanguage-o8--the-monospaced-default-and-the-square-option) | Open question | The monospaced default and the square option | — | SEED-DRAFT-visuallanguage |
+| [SEED-DRAFT-visuallanguage-O9](Survey.VisualLanguage.md#seed-draft-visuallanguage-o9--icons) | Open question | Icons | — | SEED-DRAFT-visuallanguage |
+| [SEED-DRAFT-visuallanguage-O10](Survey.VisualLanguage.md#seed-draft-visuallanguage-o10--density-and-target-size) | Open question | Density and target size | — | SEED-DRAFT-visuallanguage |
+| [SEED-DRAFT-visuallanguage-O11](Survey.VisualLanguage.md#seed-draft-visuallanguage-o11--dark-variants-and-themes) | Open question | Dark variants and themes | — | SEED-DRAFT-visuallanguage |
+| [SEED-DRAFT-visuallanguage-O12](Survey.VisualLanguage.md#seed-draft-visuallanguage-o12--lexters-icons) | Open question | Lexter's icons | — | SEED-DRAFT-visuallanguage |
