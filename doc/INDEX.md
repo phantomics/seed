@@ -32,6 +32,7 @@ Table: Documents in the SEED namespace.
 | [SEED-0020](Log.LegacyCleanup.md) | Legacy Cleanup: Development Log | Log | project | Implemented | — |
 | [SEED-0021](Eval.DrawableInterfaces.md) | Drawable Interfaces: Renderers for Sheets, Charts and Drawing as Prior Art | Eval (prior-art) | project | Accepted | — |
 | [SEED-0022](Plan.Sorting.md) | Sorting: Development Plan | Plan | project | Accepted | — |
+| [SEED-DRAFT-sorting-log](Log.Sorting.md) | Sorting Development Log | Log | project | Draft | — |
 
 Table: Decision, open-question, and memo records in the SEED namespace.
 
@@ -149,13 +150,16 @@ Table: Decision, open-question, and memo records in the SEED namespace.
 | [SEED-D110](Log.ClassicCMS.md#seed-d110--the-client-builds-the-same-in-any-image) | Decision | The client builds the same in any image | Implemented | SEED-0016 |
 | [SEED-D111](Plan.Sorting.md#seed-d111--sorting-begins-with-a-draft-list-and-a-stored-region) | Decision | Sorting begins with a draft list and a stored region | Accepted | SEED-0022 |
 | [SEED-D112](Plan.Sorting.md#seed-d112--a-list-field-takes-a-move-as-a-list-edit) | Decision | A list field takes a move as a list edit | Accepted | SEED-0022 |
-| [SEED-D113](Plan.Sorting.md#seed-d113--any-other-sortable-sequence-is-named-and-its-members-are-keyed-by-name-record-or-value) | Decision | Any other sortable sequence is named, and its members are keyed by name, record or value | Draft | SEED-0022 |
+| [SEED-D113](Plan.Sorting.md#seed-d113--any-other-sortable-sequence-is-named-and-its-members-are-keyed-by-name-record-or-value) | Decision | Any other sortable sequence is named, and its members are keyed by name, record or value | Accepted | SEED-0022 |
 | [SEED-D114](Plan.Sorting.md#seed-d114--the-sorting-default-marks-the-sequence-and-gives-each-item-a-handle) | Decision | The sorting default marks the sequence and gives each item a handle | Accepted | SEED-0022 |
 | [SEED-D115](Plan.Sorting.md#seed-d115--one-drop-cursor-serves-both-paths-and-nothing-moves-until-it-is-placed) | Decision | One drop cursor serves both paths, and nothing moves until it is placed | Accepted | SEED-0022 |
 | [SEED-D116](Plan.Sorting.md#seed-d116--picking-up-is-the-secondary-triggers-meaning-on-a-sortable-item-and-carrying-is-a-local-mode) | Decision | Picking up is the secondary trigger's meaning on a sortable item, and carrying is a local mode | Accepted | SEED-0022 |
 | [SEED-D117](Plan.Sorting.md#seed-d117--one-drag-handler-binds-every-sortable-sequence) | Decision | One drag handler binds every sortable sequence | Accepted | SEED-0022 |
-| [SEED-D118](Plan.Sorting.md#seed-d118--the-point-follows-the-moved-item) | Decision | The point follows the moved item | Accepted | SEED-0022 |
+| [SEED-D118](Plan.Sorting.md#seed-d118--the-point-follows-the-moved-item) | Decision | The point follows the moved item | Draft | SEED-0022 |
 | [SEED-D119](Plan.Sorting.md#seed-d119--the-catalogs-region-is-rewritten-as-source-text) | Decision | The catalog's region is rewritten as source text | Accepted | SEED-0022 |
+| [SEED-DRAFT-sorting-log-D1](Log.Sorting.md#seed-draft-sorting-log-d1--an-item-of-a-sortable-sequence-is-a-stop-or-a-group-when-it-holds-stops) | Decision | An item of a sortable sequence is a stop, or a group when it holds stops | Proposed | SEED-DRAFT-sorting-log |
+| [SEED-DRAFT-sorting-log-D2](Log.Sorting.md#seed-draft-sorting-log-d2--a-move-that-does-not-resolve-is-answered-annotated-and-refreshed) | Decision | A move that does not resolve is answered, annotated, and refreshed | Proposed | SEED-DRAFT-sorting-log |
+| [SEED-DRAFT-sorting-log-D3](Log.Sorting.md#seed-draft-sorting-log-d3--a-sequence-laid-out-in-one-direction-is-sortable-along-it) | Decision | A sequence laid out in one direction is sortable along it | Proposed | SEED-DRAFT-sorting-log |
 | [SEED-O1](Survey.InterfaceModels.md#seed-o1--can-isasby-serve-as-a-narrow-waist-for-inter-domain-composition) | Open question | Can IS/AS/BY serve as a narrow waist for inter-domain composition? | — | SEED-0005 |
 | [SEED-O2](Survey.InterfaceModels.md#seed-o2--how-do-derived-interfaces-reach-hand-crafted-quality) | Open question | How do derived interfaces reach hand-crafted quality? | — | SEED-0005 |
 | [SEED-O3](Survey.InterfaceModels.md#seed-o3--which-media-should-be-targeted-after-the-web) | Open question | Which media should be targeted after the web? | — | SEED-0005 |

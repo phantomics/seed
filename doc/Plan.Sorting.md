@@ -329,15 +329,22 @@ already builds Pragmatic, and it is framework-free.
 ### SEED-D118 — The point follows the moved item
 
 **Status:** Draft
-**Context:** After a move the server refreshes the sequence's region. Where
-navigation keys are positions, as for a list field's items, the key at the
-point would then name a different item.
+**Context:** After a move the server refreshes the sequence's region, and
+the client restores the point by its path of navigation keys (SEED-D71).
+The moved item's key does not change with its position: a list field's
+items are keyed by their values (SEED-D112), and the members of any other
+sortable sequence by their names, records or values (SEED-D113). A path
+ending at the item still reaches it after the move, wherever it now
+stands. The point, though, is not always on the moved item when it is
+placed: an item dragged by the pointer is moved wherever the point is, and
+a move that is rejected must leave the point where it was, since its
+refresh shows the order unchanged.
 **Decision:** When an item is placed, the client sends the move and waits.
 Only once the server's response shows the move accepted does the client
-record its place at the moved item's new key, so that the refreshed region
+record its place at the moved item's key, so that the refreshed region
 restores the point to the item that was moved (SEED-D71). If the move is
-rejected, the client's place is unchanged, and the point stays on the
-item's old key.
+rejected, the client's place is unchanged, and the point stays where it
+was.
 **Alternatives:** Leaving the point where it was — rejected: the user would
 lose the item they just moved.
 
