@@ -391,6 +391,61 @@
       (is (null (search "data-seed-item=\"news\"" (rendered-view session))))
       (assert-that (test-categories 1) (contains "news")))))
 
+(defun session-categories (session)
+  "The categories the CMS's current view shows for SESSION, with its
+   drafts, in order, read from the HTML the branch renders."
+  (let ((html (rendered-view session)) (found nil))
+    (cl-ppcre:do-register-groups (item) ("data-seed-item=\"([^\"]*)\"" html)
+      (push item found))
+    (nreverse found)))
+
+(defun move-category (session item before)
+  "Move the category ITEM before BEFORE, or to the end, in the categories'
+   list field."
+  (call-cms session (envelope :list `(("field" . "keywords") ("op" . "reposition")
+                                      ("item" . ,item) ("before" . ,(or before 'null))))))
+
+(def-test categories-are-sortable ()
+  "The categories can be reordered: their list is marked sortable, and each
+   category is a group keyed by its value, holding its remove control."
+  (with-clean-blog
+    (write-test-article "Tagged" "Body" '("news" "lisp"))
+    (let ((session (make-session)))
+      (open-edit session 1)
+      (let* ((categories (categories-element (edit-view-tree session)))
+             (items (find-trees categories (lambda (n) (tree-attr n :data-seed-item)))))
+        (is (equal "keywords" (tree-attr (first-tree categories (lambda (n) (eq :ul (tree-tag n))))
+                                         :data-seed-sort)))
+        (assert-that (mapcar (lambda (n) (tree-attr n :data-nav-key)) items)
+                     (contains "item-news" "item-lisp"))
+        (is (equal "remove" (tree-attr (first-tree (first items)
+                                                   (lambda (n) (tree-attr n :data-seed-list-op)))
+                                       :data-nav-key)))))))
+
+(def-test categories-moved-as-drafts-and-saved-by-update ()
+  "Moving a category reorders the panel's draft, which the view renders,
+   without changing the article; Update saves the new order."
+  (with-clean-blog
+    (write-test-article "Tagged" "Body" '("news" "lisp" "code"))
+    (let ((session (make-session)))
+      (open-edit session 1)
+      (assert-that (move-category session "code" "news") (has-plist-entries :ok t))
+      (assert-that (session-categories session) (contains "code" "news" "lisp"))
+      (assert-that (test-categories 1) (contains "news" "lisp" "code"))
+      (update-meta session 1 (session-categories session))
+      (assert-that (test-categories 1) (contains "code" "news" "lisp")))))
+
+(def-test a-stale-category-move-is-shown ()
+  "A move naming a category no longer in the list changes nothing, and the
+   refreshed panel says the list has changed."
+  (with-clean-blog
+    (write-test-article "Tagged" "Body" '("news" "lisp"))
+    (let ((session (make-session)))
+      (open-edit session 1)
+      (assert-that (move-category session "rust" "news") (has-plist-entries :ok t))
+      (assert-that (session-categories session) (contains "news" "lisp"))
+      (is (search "The list has changed" (rendered-view session))))))
+
 (def-test update-meta-saves-the-categories-alone ()
   "Update saves the panel's categories to the article and clears the
    panel's drafts, leaving the title and its draft alone."

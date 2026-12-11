@@ -59,6 +59,13 @@
            #:report-errors
            #:field-errors
            #:collection-errors
+           ;; sorting (SEED-0022)
+           #:sorting-error
+           #:mfn-sorting
+           #:reposition
+           #:report-sequence-error
+           #:clear-sequence-errors
+           #:sequence-errors
            ;; IS vocabulary
            #:infer-data-character
            #:resolve-is

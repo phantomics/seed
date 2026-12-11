@@ -91,15 +91,18 @@
                                     :format '((:year 4) #\- (:month 2) #\- (:day 2)))
       (display-text value)))
 
-(defun slot-field (instance slot name kind writable label)
-  "The field for the slot named NAME, of KIND, of INSTANCE (or of none)."
+(defun slot-field (instance slot name kind writable label &key sorting)
+  "The field for the slot named NAME, of KIND, of INSTANCE (or of none).  A
+   writable list field whose items can be reordered, as SORTING says, is
+   :sorting too (SEED-0022)."
   (let* ((value (and instance (slot-boundp instance name) (slot-value instance name)))
          (field-name (intern (symbol-name name) :keyword))
          (identity (list :name field-name :label label)))
     (if writable
         (case kind
           (:list (seed.modulate2:construct
-                  (append '(:by :extending :reducing) identity)
+                  (append (if sorting '(:by :extending :reducing :sorting) '(:by :extending :reducing))
+                          identity)
                   (mapcar #'display-text (if (listp value) value (list value)))))
           (:text (seed.modulate2:construct (append '(:by :entering) identity)
                                            (display-text value)))
@@ -121,7 +124,8 @@
    :observing value (SEED-DRAFT-classiccms-D20).  LABELS is an alist of
    slots to their labels; a slot without one is labelled with its name made
    readable.  When INSTANCE is NIL, as when creating one, only the writable
-   slots are generated, empty.  Slots are named by symbol, as Classic's
+   slots are generated, empty.  A property's :SORTING lets a writable list
+   field's items be reordered.  Slots are named by symbol, as Classic's
    lenses name them; a property naming no slot of the lens's class signals
    a BRIDGE-ERROR."
   (let ((class (or (find-class (classic.schema.alpha:lens-class lens) nil)
@@ -139,4 +143,5 @@
             :collect (slot-field instance slot name
                                  (slot-kind slot (getf property :display))
                                  writable-p
-                                 (or (rest (assoc name labels)) (readable-name name))))))
+                                 (or (rest (assoc name labels)) (readable-name name))
+                                 :sorting (getf property :sorting)))))

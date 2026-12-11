@@ -256,7 +256,13 @@
    (%submits-to :accessor mfn-submits-to
                 :initform nil
                 :documentation "For a :submitting node, the collection it submits; set by
-                               RESOLVE-MEMBERSHIP."))
+                               RESOLVE-MEMBERSHIP.")
+   (%sorting :accessor mfn-sorting
+             :initform nil
+             :documentation "For an item of a sortable sequence, a plist: its :KEY, which
+                            a move names it by, the name of its :SEQUENCE, and whether it
+                            is a :GROUP, holding stops of its own; set by the :sorting
+                            default (SEED-D113, SEED-D114)."))
   (:documentation
    "Base class for all manifestations — objects produced by expressing fx-annotated forms
     through the IS/AS/BY taxonomy. A manifestation carries its datum along with the three
@@ -579,12 +585,80 @@
                 (setf (mfn-context control) (mfn-context member))
                 (push control (mfn-controls member)))))
 
+(define-condition sorting-error (error)
+  ((message :initarg :message :reader sorting-error-message))
+  (:report (lambda (condition stream)
+             (format stream "A sequence cannot be sorted: ~a"
+                     (sorting-error-message condition))))
+  (:documentation "Signalled when a view holds a sortable sequence whose moves
+                   could not name it or its members unambiguously, or which runs
+                   in two directions, rather than render it (SEED-D113,
+                   SEED-D115)."))
+
+(defun sorting-error (control &rest arguments)
+  (error 'sorting-error :message (apply #'format nil control arguments)))
+
+(defun sort-member-key (member)
+  "The key a move names MEMBER, an item of a sortable sequence, by
+   (SEED-D113): its name, camel-cased as navigation keys are; else its
+   record; else, for an atom, its value as text; else NIL."
+  (cond ((mfn-name member) (lisp->camel-case (mfn-name member)))
+        ((mfn-record member) (princ-to-string (mfn-record member)))
+        ((typep member 'mfn-atom) (item-value member))))
+
+(defun sort-axis (sequence)
+  "The axis along which SEQUENCE's items run, and a move's cursor seeks:
+   :horizontal for a horizontal layout, :vertical for a vertical one or
+   none; NIL for a layout in any other direction (SEED-D115)."
+  (let ((layout (mfn-layout sequence)))
+    (cond ((null layout) :vertical)
+          ((and (consp layout) (member (first layout) '(:horizontal :vertical)))
+           (first layout)))))
+
+(defun sort-hint-id (sequence-name)
+  "The id of the element instructing how to pick up an item of the sortable
+   sequence named SEQUENCE-NAME, camel-cased."
+  (format nil "seed-sort-hint-~a" sequence-name))
+
+(defun sort-hint (sequence-name)
+  "The element, hidden from view, that describes each item of the sortable
+   sequence named SEQUENCE-NAME."
+  `(:span :class "is-sr-only" :id ,(sort-hint-id sequence-name) "Press Space to pick up."))
+
+(defun make-drag-handle ()
+  "A drag handle for an item of a sortable sequence: for the pointer only,
+   so not a stop, and hidden from screen readers (SEED-D114)."
+  (make-instance 'mfn-atom :value nil :as (list :drag-handle) :by (list :bare)))
+
 (defun apply-sorting-default (medium node)
-  "Tier-1 :sorting — STUB. Items may be reordered; a drag-handle wrapper
-   should be injected per item. Not yet implemented."
-  (declare (ignore medium node))
-  ;; TODO: inject per-item drag-handle wrappers (uim-web: htmx/Alpine DnD).
-  nil)
+  "Tier-1 :sorting (SEED-D113, SEED-D114) — each member of the sequence may
+   be moved.  Mark each member with the key a move names it by, and with
+   whether it holds stops, which makes it a group rather than a stop, and
+   inject a drag handle into its header.  Signal SORTING-ERROR for a
+   sequence without a name, one that runs in two directions, or a member
+   with no key, or whose key another member shares."
+  (let ((name (mfn-name node)))
+    (unless name
+      (sorting-error "it has no name, to say which sequence a move means"))
+    (when (mfn-valence node)
+      (sorting-error "~s runs in two directions, with valence groups" name))
+    (unless (sort-axis node)
+      (sorting-error "~s has a layout in no direction a move can follow" name))
+    (let ((sequence (lisp->camel-case name))
+          (keys nil))
+      (loop :for member :in (mfn-members node)
+            :for position :from 0
+            :do (let ((key (and (typep member 'manifestation) (sort-member-key member))))
+                  (unless key
+                    (sorting-error "member ~d of ~s has neither a name nor a record" position name))
+                  (when (member key keys :test #'string=)
+                    (sorting-error "two members of ~s have the key ~s" name key))
+                  (push key keys)
+                  (let ((group (plusp (nav-stop-count medium member))))
+                    (setf (mfn-sorting member) (list :key key :sequence sequence :group group)))
+                  (let ((handle (make-drag-handle)))
+                    (setf (mfn-context handle) (mfn-context member))
+                    (push handle (mfn-controls member))))))))
 
 (defun apply-extending-default (medium node)
   "Tier-1 :extending for a sequence that is not a field — STUB.  An 'add
@@ -892,14 +966,25 @@
        (link-address (mfn-value m))
        t))
 
+(defun sort-item-p (m)
+  "True if M is an item of a sortable sequence (SEED-D114)."
+  (and (typep m 'manifestation) (mfn-sorting m) t))
+
+(defun sort-group-p (m)
+  "True if M is an item of a sortable sequence that holds stops of its own,
+   and so is a group, however few they are."
+  (and (sort-item-p m) (getf (mfn-sorting m) :group) t))
+
 (defun nav-stop-p (m)
-  "True if M is a stop: a widget, an atom whose modality is interactive, or
-   a link with an address it may lead to."
+  "True if M is a stop: a widget, an atom whose modality is interactive, a
+   link with an address it may lead to, or an item of a sortable sequence
+   that holds no stops, which is picked up as a stop is reached."
   (and (typep m 'manifestation)
        (not (list-field-p m))
        (or (and (provisioning-modality (mfn-by m)) t)
            (and (typep m 'mfn-atom) (intersection +stop-modalities+ (mfn-by m)) t)
-           (link-p m))))
+           (link-p m)
+           (and (sort-item-p m) (not (sort-group-p m))))))
 
 (defun nav-field-p (m)
   "True if M is a stop whose wrapper takes focus, a field or a widget, which
@@ -918,6 +1003,9 @@
         (t (ensure-defaults medium m)
            (cond ((list-field-p m) 2)
                  ((nav-stop-p m) 1)
+                 ;; An item holding stops is a group of its own, counted
+                 ;; as more than one, so that it is never collapsed.
+                 ((sort-group-p m) 2)
                  (t (+ (loop :for control :in (mfn-controls m)
                              :sum (nav-stop-count medium control))
                        (if (typep m '(or mfn-sequence mfn-container))
@@ -930,6 +1018,7 @@
    it holds, or NIL."
   (cond ((nav-stop-p m) :stop)
         ((list-field-p m) :group)
+        ((sort-group-p m) :group)
         (t (let ((count (nav-stop-count medium m)))
              (cond ((zerop count) nil)
                    ((or (>= count 2) (toolbar-p m) *nav-root*) :group)
@@ -942,7 +1031,8 @@
   (let ((value (mfn-value m))
         (position (and *nav-parent* (typep *nav-parent* '(or mfn-sequence mfn-container))
                        (position m (mfn-members *nav-parent*)))))
-    (cond ((mfn-name m) (lisp->camel-case (mfn-name m)))
+    (cond ((sort-item-p m) (getf (mfn-sorting m) :key))
+          ((mfn-name m) (lisp->camel-case (mfn-name m)))
           ((mfn-record m) (princ-to-string (mfn-record m)))
           ((and (typep m 'mfn-atom)
                 (intersection '(:activating :submitting) (mfn-by m))
@@ -991,10 +1081,16 @@
         (let* ((field (and (eq kind :stop) (nav-field-p m)))
                (label-id (field-label-id m))
                (hint-id (and field (nav-hint-id m)))
+               (sort-hint (and (sort-item-p m) (sort-hint-id (getf (mfn-sorting m) :sequence))))
                (added
                  (append (list :data-nav (string-downcase (string kind)))
                          (and key (list :data-nav-key key))
+                         ;; An item of a sortable sequence is an item of its
+                         ;; list, described by how to pick it up (SEED-D114).
+                         (and (sort-item-p m) (not (getf attributes :role))
+                              (list :role "listitem"))
                          (and (or (eq kind :group) field)
+                              (not (sort-item-p m))
                               (not (getf attributes :role))
                               (list :role "group"))
                          (and field (list :tabindex "-1"))
@@ -1003,7 +1099,9 @@
                                   (list :aria-labelledby label-id)
                                   (and (not (getf attributes :aria-label))
                                        (list :aria-label (field-label m)))))
-                         (and hint-id (list :aria-describedby hint-id))
+                         (and (or hint-id sort-hint)
+                              (list :aria-describedby
+                                    (format nil "~{~a~^ ~}" (remove nil (list hint-id sort-hint)))))
                          (and (eq kind :group) (mfn-label m)
                               (not (getf attributes :aria-label))
                               (not (getf attributes :aria-labelledby))
@@ -1286,9 +1384,16 @@
              ,@(loop :for hm :in header-members :collect (generate medium hm))
              ,@(loop :for c :in controls :collect (generate medium c))))))
 
+(defun drag-handle-element ()
+  "The element of a drag handle (SEED-D114): draggable, and hidden from
+   screen readers, who pick an item up from the keyboard."
+  '(:span :class "mfn-drag-handle" :aria-hidden "true" :draggable "true" "⠿"))
+
 (defmethod generate ((medium seed.modulate::uim-web) (m mfn-atom))
   "Generate HTML for an atomic manifestation, wrapping it with a header when
    it carries injected controls (e.g. a per-item remove button)."
+  (when (member :drag-handle (mfn-as m))
+    (return-from generate (drag-handle-element)))
   (let* ((value (mfn-value m))
          (by   (mfn-by m))
          (as   (mfn-as m))
@@ -1420,8 +1525,12 @@
    :reducing — and, if it is :extending, an entry and an add control.  The
    controls name list edits, not actions; the entry is not a field."
   (declare (ignore medium))
-  (let ((by (mfn-by m))
-        (label (field-label m)))
+  (let* ((by (mfn-by m))
+         (label (field-label m))
+         ;; A sortable list field's items are stops, or groups holding
+         ;; their remove controls, keyed by their values (SEED-D114).
+         (sorting (member :sorting by))
+         (sort-name (and sorting (lisp->camel-case (mfn-name m)))))
     `(:div :class ,(format nil "mfn-list-field~{ ~(~a~)~}"
                            (remove-if-not (lambda (k) (member k by)) +list-modalities+))
            :role "group"
@@ -1431,19 +1540,29 @@
            ,@(error-attributes m)
            (:span :class "mfn-label" :id ,(field-label-id m) ,label)
            (:ul :class "mfn-list-items"
+                ,@(when sorting
+                    (list :data-seed-sort sort-name :data-seed-sort-axis "vertical"))
                 ,@(loop :for item :in (list-field-items m)
                         :for index :from 0
                         :collect `(:li :class "mfn-list-item" :data-seed-item ,item
+                                       ,@(when sorting
+                                           (list :data-nav (if (member :reducing by) "group" "stop")
+                                                 :data-nav-key (format nil "item-~a" item)
+                                                 :aria-describedby (sort-hint-id sort-name)))
+                                       ,@(when sorting (list (drag-handle-element)))
                                        (:span ,item)
                                        ,@(when (member :reducing by)
                                            `((:button :type "button"
                                                       :class "button mfn-control remove"
                                                       :data-nav "stop"
-                                                      :data-nav-key ,(format nil "item-~a" item)
+                                                      :data-nav-key ,(if sorting
+                                                                         "remove"
+                                                                         (format nil "item-~a" item))
                                                       :data-seed-list-op "reduce"
                                                       :data-seed-list-index ,(princ-to-string index)
                                                       :aria-label ,(format nil "Remove ~a" item)
                                                       "×"))))))
+           ,@(when sorting (list (sort-hint sort-name)))
            ,@(when (member :extending by)
                (let ((hint-id (and (nav-hint-id m) (format nil "~a-entry" (nav-hint-id m)))))
                  `((:span :class "mfn-list-entry"
@@ -1492,7 +1611,17 @@
               ;; A collection is a form; a sequence of controls, as a control
               ;; bank is, is a toolbar.
               (role (or (collection-attributes m)
-                        (and (member :controls (mfn-as m)) (list :role "toolbar")))))
+                        (and (member :controls (mfn-as m)) (list :role "toolbar"))))
+              (sort-parts nil))
+          (when is-sorting
+            ;; A sortable sequence is a list, marked with its name and its
+            ;; axis, holding the instruction its items are described by and
+            ;; the errors reported on it (SEED-D113, SEED-D114).
+            (let ((name (lisp->camel-case (mfn-name m))))
+              (setf role (append (list :data-seed-sort name
+                                       :data-seed-sort-axis (string-downcase (string (sort-axis m))))
+                                 (or role (list :role "list")))
+                    sort-parts (append (sequence-alert m) (list (sort-hint name))))))
           (if valence
               (multiple-value-bind (header-members body-groups) (split-by-valence members valence)
                 `(:div :class ,class-string ,@role
@@ -1503,6 +1632,7 @@
                                                ,@(generate-item-list medium group layout)))))
               `(:div :class ,class-string ,@role
                      ,@(collection-alert m)
+                     ,@sort-parts
                      ,@(let ((h (emit-header medium m))) (when h (list h)))
                      ,@(generate-item-list medium members layout)))))))
 
@@ -1784,12 +1914,52 @@
                         drafts)))
     (if draft (getf draft :value) (rendered-value field))))
 
+(defun reposition (items item before &key (key #'identity))
+  "ITEMS with the one whose KEY is ITEM moved before the one whose key is
+   BEFORE, or to the end when BEFORE is NIL; ITEMS as they are when BEFORE
+   is ITEM.  Keys are compared as text.  NIL when the move does not
+   resolve: when ITEM, or BEFORE, is the key of no item, or of more than
+   one (SEED-D112, SEED-D113)."
+  (flet ((only-one-p (k)
+           (= 1 (count k items :key key :test #'string=))))
+    (when (and (stringp item) (only-one-p item)
+               (or (null before) (and (stringp before) (only-one-p before))))
+      (if (equal item before)
+          (copy-list items)
+          (let* ((moved (find item items :key key :test #'string=))
+                 (rest (remove moved items :count 1))
+                 (at (if before (position before rest :key key :test #'string=) (length rest))))
+            (append (subseq rest 0 at) (list moved) (nthcdr at rest)))))))
+
+(defparameter +unresolved-move-message+ "The list has changed; the item was not moved."
+  "The error shown with a list whose move did not resolve, which its
+   refreshed view shows as it now is.")
+
+(defun note-unresolved-move (field resolved)
+  "Record that a move in the list FIELD, a field's descriptor, did not
+   resolve, as an error on the field, or, when RESOLVED, clear that error."
+  (let ((errors (remove-if (lambda (e) (and (getf e :move)
+                                            (eq (getf field :name) (getf e :field))
+                                            (equal (getf field :record) (getf e :record))))
+                           (getf seed.generate:*reported-state* :errors))))
+    (setf (getf seed.generate:*reported-state* :errors)
+          (if resolved
+              errors
+              (cons (list :collection (getf field :collection) :record (getf field :record)
+                          :field (getf field :name) :message +unresolved-move-message+
+                          :move t)
+                    errors)))))
+
 (defun apply-list-edit (drafts fields edit)
   "DRAFTS with EDIT, an envelope's list element, applied to the draft of the
    list field it names (SEED-DRAFT-classiccms-D22): extend adds its item,
    trimmed, unless it is blank or already in the list; reduce removes the
-   item at its index.  Reject an edit naming no declared list field, an edit
-   the field does not allow, or an item or index out of place."
+   item at its index; reposition moves the item named by its value before
+   the one named by BEFORE, or to the end (SEED-D112).  A move that does not
+   resolve leaves the draft as it is, and is reported as an error on the
+   field, which the refreshed view shows.  Reject an edit naming no declared
+   list field, an edit the field does not allow, or an item or index out of
+   place."
   (let* ((name (json-value (gethash "field" edit)))
          (field (or (and (stringp name) (declared-field fields name))
                     (reject-envelope "a list edit of ~s, which the view does not declare" name)))
@@ -1817,7 +1987,16 @@
                         (unless (and (integerp index) (< -1 index (length items)))
                           (reject-envelope "no item ~s in ~s" index name))
                         (append (subseq items 0 index) (nthcdr (1+ index) items))))
-                     (t (reject-envelope "the list edit ~s, which is not extend or reduce" op)))))
+                     ((equal op "reposition")
+                      (allowed :sorting)
+                      (let ((item (json-value (gethash "item" edit)))
+                            (before (json-value (gethash "before" edit))))
+                        (unless (and (stringp item) (or (null before) (stringp before)))
+                          (reject-envelope "a move in ~s whose item or place is not a string" name))
+                        (let ((moved (reposition items item before)))
+                          (note-unresolved-move field moved)
+                          (or moved items))))
+                     (t (reject-envelope "the list edit ~s, which is not extend, reduce or reposition" op)))))
         (merge-drafts drafts fields (list (cons name edited)))))))
 
 (defun envelope-args (table)
@@ -2046,6 +2225,40 @@
                                          :field (getf error :field)
                                          :message (getf error :message)))))
       (save-reported-state))))
+
+(defun sequence-errors (sequence)
+  "The messages of the errors reported for the sortable SEQUENCE, by name."
+  (loop :for error :in (getf seed.generate:*reported-state* :errors)
+        :when (eq sequence (getf error :sequence))
+          :collect (getf error :message)))
+
+(defun report-sequence-error (sequence message)
+  "Report MESSAGE as the error of the sortable SEQUENCE, by name, replacing
+   any reported before, as a branch does for a move it cannot resolve
+   (SEED-D113); the sequence shows it until it is cleared."
+  (when seed.generate:*reported-state*
+    (setf (getf seed.generate:*reported-state* :errors)
+          (cons (list :sequence sequence :message message)
+                (remove sequence (getf seed.generate:*reported-state* :errors)
+                        :key (lambda (e) (getf e :sequence)))))
+    (save-reported-state)))
+
+(defun clear-sequence-errors (sequence)
+  "Clear the errors reported for the sortable SEQUENCE, as a branch does
+   once a move in it resolves."
+  (when seed.generate:*reported-state*
+    (setf (getf seed.generate:*reported-state* :errors)
+          (remove sequence (getf seed.generate:*reported-state* :errors)
+                  :key (lambda (e) (getf e :sequence))))
+    (save-reported-state)))
+
+(defun sequence-alert (m)
+  "For a sortable sequence M with errors, an alert holding their messages,
+   as a list of one."
+  (let ((messages (and (mfn-name m) (sequence-errors (mfn-name m)))))
+    (when messages
+      (list `(:div :role "alert" :class "notification is-danger mfn-errors"
+                   ,@(loop :for message :in messages :collect `(:p ,message)))))))
 
 (defun field-errors (field record)
   "The messages of the errors reported for FIELD, for RECORD."

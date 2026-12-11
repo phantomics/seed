@@ -89,6 +89,19 @@
                                  :writable '(subjects)))))
     (assert-that field (instance-of 'mfn-sequence (has-accessors 'mfn-by (has-item :extending))))))
 
+(def-test list-sorted-by-the-lens ()
+  "A list field whose lens property says :sorting can have its items
+   reordered, besides gaining and losing them; one whose property does not
+   cannot, and a list observed is not a field to sort."
+  (let ((article (test-article :keywords '("news" "lisp"))))
+    (assert-that (first (generated '((keywords :display :list :sorting t)) article
+                                   :writable '(keywords)))
+                 (has-accessors 'mfn-by (has-items :extending :reducing :sorting)))
+    (is (null (member :sorting (mfn-by (first (generated '((keywords :display :list)) article
+                                                         :writable '(keywords)))))))
+    (assert-that (first (generated '((keywords :display :list :sorting t)) article))
+                 (instance-of 'mfn-atom (has-accessors 'mfn-by (has-item :observing))))))
+
 (def-test date-slot ()
   "A date is observed, formatted as a date, with the AS role :date; the
    bridge has no field for writing one."

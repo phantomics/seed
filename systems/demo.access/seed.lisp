@@ -174,7 +174,9 @@
 
 (defparameter +cms-metadata-lens+
   '(:class classic.models.common:publication-article :purpose :metadata
-    :properties ((classic.schema.alpha:keywords :display :list)
+    ;; The categories can be reordered, besides gaining and losing members
+    ;; (SEED-0022).
+    :properties ((classic.schema.alpha:keywords :display :list :sorting t)
                  classic.schema.alpha:current-state
                  (classic.schema.alpha:date-created :display :date)
                  classic.schema.alpha:author))

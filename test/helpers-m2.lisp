@@ -25,6 +25,7 @@
 (def-suite m2-lists      :in modulate2 :description "List fields: rendering, values, and edits applied to drafts")
 (def-suite m2-navigation :in modulate2 :description "The navigation projection: stops, groups and their keys")
 (def-suite m2-links      :in modulate2 :description "Links: atoms whose BY is :linking, rendered as anchors to their addresses")
+(def-suite m2-sorting    :in modulate2 :description "Sorting on the server: marks, keys, handles, errors, moves and their annotations")
 
 ;;; -----------------------------------------------------------------------
 ;;; Helpers
