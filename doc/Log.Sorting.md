@@ -601,11 +601,105 @@ SEED-DRAFT-sorting-log-D3 was narrowed to match, the axis drawing the
 cursor and giving a drag its edges. The change follows in its own entry.
 
 
+## Update 2026-12-11 — Seeking among siblings
+
+Landed at `0c522aa`: the carrying mode seeks with Left and Right, as
+SEED-D116, amended after step 4's checklist, has it.
+
+### The keys
+
+The carrying mode's directions are Left, `(:seek :previous)`, and Right,
+`(:seek :next)`, and Up and Down have no cell; `:seek` takes `:previous` or
+`:next`, as the form tree's `:bank` does (`keys/standard.lisp@0c522aa`). The
+client's seek moves the cursor to the previous or next gap as the cell's
+argument says, and no longer reads the sequence's axis, which still draws
+the cursor across the sequence or down it, and gives a drag its edges
+(`platform/browser/pla.browser.maple/maple.lisp@0c522aa`). The tracked `int.js`, and `index.html`, which carries the
+manifest, were rebuilt.
+
+### Swallowed presses
+
+With Up and Down unbound in an opaque mode, the client passed them by, as it
+passes by any press an opaque mode swallows, and the browser's own meaning
+of the arrows, scrolling the page, would have run while an item was
+carried; the new test of Up and Down caught it. A swallowed press is now
+left to the browser only where the point is in a field or an editor, which
+holds the keys, as in a field's edit mode, and is taken anywhere else
+(`platform/browser/pla.browser.maple/maple.lisp:seed-nav-press@0c522aa`). A field's edit mode is as it was: its
+tests pass, and a mutant that took every swallowed press failed them.
+
+### Verification
+
+`test/test-keys.lisp@0c522aa` checks the carrying mode's Left and Right,
+and Up and Down without cells. In `test/client/client.test.js@0c522aa` the
+tests of seeking press Left and Right; a new test shows Up and Down taken,
+doing nothing, the item still carried; and the horizontal sequence's test
+shows that the layout does not change the keys. Run against five mutants —
+Up still seeking, the previous and next gaps swapped, a seek ignoring its
+argument, swallowed presses never taken, and every swallowed press taken —
+each failed the test meant for it.
+
+Table: The test systems at `0c522aa`.
+
+| Main system | Test system | Checks | Result |
+|---|---|---|---|
+| `seed.generate` | `seed.generate.test` | 65 | All pass |
+| `seed.modulate2` | `seed.modulate2.test` | 422 | All pass |
+| `seed.keys` | `seed.keys.test` | 133 | All pass |
+| `seed.bridge.classic` | `seed.bridge.classic.test` | 34 | All pass |
+| `portal.demo1` | `seed.cms.test` | 299 | All pass |
+| `pla.browser.maple` | `seed.client.test` | 74, and 78 jsdom tests | All pass |
+| `seed.contact.http` | `seed.contact.http.test` | 39 | All pass |
+
+The changed sources give no new warning. In Firefox, driven with real key
+presses: in the catalog, Right brought the cursor before Wrench; Down, Down
+and Up changed nothing, scrolled nothing, and left the item carried; a
+second Right and Enter placed Hammer before Pliers, the point on it, and a
+reload kept the order; in the CMS, Right and Space moved a category before
+another. No error was logged.
+
+### Sorting, complete
+
+SEED-0022's Roadmap is complete. Its work landed in six commits, each
+logged here: the sorting default, list moves and Categories, at `78dd3bd`;
+the catalog's tools, at `3f280ff`; sorting by keyboard, at `e24fa08`;
+sorting by pointer, at `85e5c0f`; the checklist, against it; and seeking
+among siblings, at `0c522aa`.
+
+Any sequence of the new grammar whose `:by` says `:sorting` can now be
+reordered, with no code written for it beyond its branch's handling of the
+move. A sortable list field's moves edit its draft, as its other edits do
+(SEED-D112); any other sortable sequence is named, its members keyed by
+name, record or value, and its moves reach the branch as `reposition`
+(SEED-D113). Moves name items by key, never by position, and one that no
+longer resolves changes nothing and says so, on the field or the sequence.
+From the keyboard, Space picks an item up, Left and Right seek its gap,
+Enter or Space places it and Escape puts it back, each step announced; by
+pointer, an item is dragged by its handle with Pragmatic, under the same
+highlight and cursor, and dropped with the same move. Nothing moves in the
+page until the server has made the move, and the point follows the moved
+item. The CMS's Categories and the Philo catalog's tools are the first two
+applications, a draft list and a stored region, the catalog's moves
+written back to a working copy of its file, each form keeping its text.
+
+Along the way, the keys system gained modes that are not reported, and the
+client's opaque modes now keep the browser from acting on a press they
+swallow away from a field. What the work leaves is in Outstanding Work.
+
+
 ## Outstanding Work
 
-- The change to seeking, SEED-D116 as amended: its entry, pinned to its
-  commit.
-- The trial with a screen reader, with SEED-O60's (SEED-0016).
+- The trial with a screen reader, with SEED-O60's (SEED-0016): picking up,
+  seeking, placing and putting back, as heard.
+- The decisions of this Log — SEED-DRAFT-sorting-log-D1,
+  SEED-DRAFT-sorting-log-D2 and SEED-DRAFT-sorting-log-D3 — are Proposed,
+  and SEED-D116, as amended, is Draft, for review.
+- SEED-0022's open questions: moving between sequences (SEED-O80), picking
+  up from the mode menu (SEED-O81), undoing a move (SEED-O82), sorting
+  beyond lists (SEED-O83), a move in Philo (SEED-O84), and members only
+  their positions tell apart (SEED-DRAFT-sorting-O6). Up and Down, left free
+  in carrying mode, are kept for the first of these, and for moves into and
+  out of nested sequences.
 - A development option for a portal's generator, proposed for a later
   stage, to be discussed before it is built: static files served with
   `Cache-Control: no-cache`, for a portal under active development, so that
@@ -616,3 +710,5 @@ cursor and giving a drag its edges. The change follows in its own entry.
   cursor's circle at an item's edge, and the controls built so far, likely
   as segmented controls of Bulma's buttons and fields with `has-addons`, as
   earlier versions of Seed made them.
+- The old grammar's sort, its drag handler and its view, which SEED-D117
+  leaves in place until those views migrate.
