@@ -158,6 +158,7 @@ Table: Decision, open-question, and memo records in the SEED namespace.
 | [SEED-D117](Plan.Sorting.md#seed-d117--one-drag-handler-binds-every-sortable-sequence) | Decision | One drag handler binds every sortable sequence | Accepted | SEED-0022 |
 | [SEED-D118](Plan.Sorting.md#seed-d118--the-point-follows-the-moved-item) | Decision | The point follows the moved item | Draft | SEED-0022 |
 | [SEED-D119](Plan.Sorting.md#seed-d119--the-catalogs-region-is-rewritten-as-source-text) | Decision | The catalog's region is rewritten as source text | Accepted | SEED-0022 |
+| [SEED-DRAFT-keymaps-D29](Arch.Keymaps.md#seed-draft-keymaps-d29--moves-are-named-by-intention-not-by-direction) | Decision | Moves are named by intention, not by direction | Proposed | SEED-0017 |
 | [SEED-DRAFT-sorting-log-D1](Log.Sorting.md#seed-draft-sorting-log-d1--an-item-of-a-sortable-sequence-is-a-stop-or-a-group-when-it-holds-stops) | Decision | An item of a sortable sequence is a stop, or a group when it holds stops | Proposed | SEED-DRAFT-sorting-log |
 | [SEED-DRAFT-sorting-log-D2](Log.Sorting.md#seed-draft-sorting-log-d2--a-move-that-does-not-resolve-is-answered-annotated-and-refreshed) | Decision | A move that does not resolve is answered, annotated, and refreshed | Proposed | SEED-DRAFT-sorting-log |
 | [SEED-DRAFT-sorting-log-D3](Log.Sorting.md#seed-draft-sorting-log-d3--a-sequence-laid-out-in-one-direction-is-sortable-along-it) | Decision | A sequence laid out in one direction is sortable along it | Proposed | SEED-DRAFT-sorting-log |
@@ -245,6 +246,9 @@ Table: Decision, open-question, and memo records in the SEED namespace.
 | [SEED-O82](Plan.Sorting.md#seed-o82--undoing-a-move) | Open question | Undoing a move | — | SEED-0022 |
 | [SEED-O83](Plan.Sorting.md#seed-o83--sorting-beyond-lists) | Open question | Sorting beyond lists | — | SEED-0022 |
 | [SEED-O84](Plan.Sorting.md#seed-o84--a-move-in-philo) | Open question | A move in Philo | — | SEED-0022 |
+| [SEED-DRAFT-keymaps-O14](Arch.Keymaps.md#seed-draft-keymaps-o14--depth-on-controls-of-its-own) | Open question | Depth on controls of its own | — | SEED-0017 |
+| [SEED-DRAFT-keymaps-O15](Arch.Keymaps.md#seed-draft-keymaps-o15--the-four-directions-if-depth-leaves-them) | Open question | The four directions, if depth leaves them | — | SEED-0017 |
+| [SEED-DRAFT-keymaps-O16](Arch.Keymaps.md#seed-draft-keymaps-o16--the-controls-for-in-and-out) | Open question | The controls for in and out | — | SEED-0017 |
 | [SEED-DRAFT-sorting-O6](Plan.Sorting.md#seed-draft-sorting-o6--sorting-members-only-their-positions-tell-apart) | Open question | Sorting members only their positions tell apart | — | SEED-0022 |
 | [SEED-DRAFT-visuallanguage-O1](Survey.VisualLanguage.md#seed-draft-visuallanguage-o1--the-frames-palette) | Open question | The frame's palette | — | SEED-DRAFT-visuallanguage |
 | [SEED-DRAFT-visuallanguage-O2](Survey.VisualLanguage.md#seed-draft-visuallanguage-o2--deriving-palettes) | Open question | Deriving palettes | — | SEED-DRAFT-visuallanguage |

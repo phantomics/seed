@@ -75,6 +75,7 @@ decisions:
   - SEED-D71
   - SEED-D72
   - SEED-D73
+  - SEED-DRAFT-keymaps-D29
 open-questions:
   - SEED-O57
   - SEED-O58
@@ -89,6 +90,9 @@ open-questions:
   - SEED-O67
   - SEED-O68
   - SEED-O69
+  - SEED-DRAFT-keymaps-O14
+  - SEED-DRAFT-keymaps-O15
+  - SEED-DRAFT-keymaps-O16
 ---
 
 # The Keymapping Architecture
@@ -1024,6 +1028,47 @@ edit mode.
 **Alternatives:** Choosing the roles after the trial — rejected: the
 initial implementation needs roles to try.
 
+### SEED-DRAFT-keymaps-D29 — Moves are named by intention, not by direction
+
+**Status:** Proposed
+**Context:** The form tree's table declares one operation, `:move`, whose
+argument is the direction pressed (`keys/standard.lisp:form-tree@d4b69f7`),
+and the client's walker gives each direction its meaning: Up to the
+parent, Down to a child, Left and Right sideways
+(`platform/browser/pla.browser.maple/maple.lisp:seed-nav-step@d4b69f7`).
+What a direction means is therefore fixed in the walker's code, not in the
+table, and a different scheme of movement — depth on controls of its own,
+or both axes moving among siblings, as "Depth, under trial" explores —
+would mean changing the walker. The carrying mode already names its moves
+by intention, `(:seek :previous)` and `(:seek :next)`.
+**Decision:** A mode's moves are operations named by what they do, and its
+layout assigns them to directions. In the form tree, `:move` takes an
+intention, not a direction: `:previous` and `:next` to the previous or
+next branch, and `:out` and `:in` to the parent or into a child, by
+SEED-D38's rules. The layout gives SEED-D38's scheme:
+
+```lisp
+(:directions
+ (_    :left             :right        :up          :down)
+ (()   (:move :previous) (:move :next) (:move :out) (:move :in)))
+```
+
+Description: The form tree's directions matrix under this decision. Left
+and Right are bound to moving to the previous and next branch, Up to
+moving out to the parent, and Down to moving into a child.
+
+The walker implements the four intentions and reads no direction.
+Announcements, help and any keys shown name the intention — "into",
+"out of", "next", "previous" — and take the keys from the tables, so that
+changing the scheme changes a layout and nothing else. A medium may offer
+several layouts, chosen by configuration (SEED-O61), so that schemes can
+be tried side by side. This decision changes no key; it moves the meaning
+of the keys into the tables, where SEED-D56 puts it.
+**Alternatives:** Keeping directions as `:move`'s arguments — rejected: a
+change of scheme would be a change to the walker. Four operations, one for
+each move — rejected: one operation with an argument is the factoring
+SEED-D52 chose, and the carrying mode already follows it.
+
 ## The vocabulary
 
 Table: The terms of the vocabulary, and their defaults on a keyboard.
@@ -1283,6 +1328,101 @@ The tiers do not settle every case. Branches shown within other branches
 (SEED-O65), the control banks (SEED-O66), and
 movement that is continuous or made by pointing (SEED-O67)
 remain open.
+
+## Depth, under trial
+
+SEED-D38 moves the point among branches with Left and Right and between
+levels with Up and Down, and accepts that the next item of a vertical list
+is to the right. Early use suggests a subtler problem: Up and Down for
+going deeper and climbing back out is less intuitive than it looks,
+whatever the layout. This section records the thinking on another scheme.
+It decides nothing: with only minutes of use so far, the questions below
+are for testing with people to settle (SEED-DRAFT-keymaps-O14,
+SEED-DRAFT-keymaps-O15, SEED-DRAFT-keymaps-O16). One decision is taken
+meanwhile, so that the scheme can change by editing a table
+(SEED-DRAFT-keymaps-D29).
+
+### Three kinds of input
+
+The thinking separates three kinds of input:
+
+- **Lateral movement:** the four directions, among branches and their
+  neighbours (SEED-D38).
+- **Depth:** going further in, and pulling back out. It moves the point
+  between levels and never commits anything.
+- **Commitment:** the triggers. The primary trigger confirms and the
+  anti-trigger cancels or leaves a mode (SEED-D51), and `:exit-mode` leaves
+  every local mode (SEED-D50).
+
+Its principle would be that **movement never commits.** Depth is not given
+to the triggers for that reason: Enter carries the weight of commitment —
+a command entered, a form submitted — and Escape of leaving a special mode,
+so a person who used them to move would grow wary of every press.
+
+### Depth as a third axis
+
+Depth could be a third axis of the directions, `:in` and `:out`, beside the
+four. A mode would give them its meaning, as it gives the other directions
+theirs: into and out of the form tree's levels, into and out of a nested
+sequence while carrying (SEED-O80), and, in a chart or a drawing, zoom.
+SEED-D52's directions matrix would gain two columns, and the vocabulary
+(SEED-D50) two terms.
+
+### Candidate controls
+
+Table: Controls that could carry going in and pulling back, by device.
+
+| Device | Go further in | Pull back out | Notes |
+|---|---|---|---|
+| A keyboard with a keypad | 5 | 0 | 5 at the centre of the keypad's arrows; with Num Lock off they are Begin and Insert, with it on they type digits |
+| A keyboard, an optional printable cluster | `u` | `o` | Flanking `i` in an `ijkl` cluster, as Q and E flank W in games' WASD (from general knowledge) |
+| | `n` | `/` | Below the `hjkl` cluster; `/` falls to the weaker little finger |
+| A game controller | A shoulder button | The other shoulder button | Pressed by the index and middle fingers of one hand |
+| Any device, as a fallback | A modifier with Down | A modifier with Up | As desktop file managers open a folder and go to its parent (from general knowledge); for devices lacking the controls above |
+
+On a keyboard, printable keys must remain optional, since a single-character
+shortcut must be possible to turn off (SEED-D62), so the printable clusters
+would be alias sets, off until a person turns them on, and a cluster chosen
+for its position needs keys named by where they are (SEED-O57). A modifier
+with a direction makes depth slower to reach than a universal move should
+be, so it is a fallback for the narrow cases where nothing else is
+available, not the default.
+
+### What the four directions would do
+
+If depth leaves Up and Down, two answers present themselves:
+
+- **Both axes move among branches,** Left and Up to the previous, Right and
+  Down to the next. One of the two is intuitive in any layout, and a key's
+  meaning never changes as layouts nest. But it spends all four directions,
+  the most important inputs of any mode, on one kind of move.
+- **One axis moves among branches, the other between a pane's work area
+  and its control banks,** or between panes. This keeps two directions for
+  other moves, but if the sibling axis followed each pane's layout, the
+  banks — laid out side to side in most panes — would take a different axis
+  from a vertical work area, and the special cases would compound.
+
+### Keeping the way open
+
+Until testing settles the scheme, work on Seed should keep it possible:
+
+- moves are named by intention in the tables (SEED-DRAFT-keymaps-D29);
+- the candidate controls above are not given other meanings: keypad 5 and
+  0, the `u`, `o`, `n` and `/` positions, a controller's shoulder buttons,
+  and the `:gamma` row of Up and Down;
+- no movement is added to the triggers. One exists: `:engage` on a group
+  moves the point into its last-visited child. It would change under the
+  principle above;
+- the carrying mode keeps Up and Down unbound, as it does;
+- announcements, help and documentation describe moves by intention, and
+  any keys shown are generated from the tables;
+- tests of the client assert the operations a press performs, so that they
+  survive a change of layout.
+
+A trial would compare schemes as layouts a person can switch between, on
+the tasks of the CMS's and the wiki's checklists and on sorting, observing
+errors, hesitations and preferences. Its findings would go to an evaluation,
+and only then would a decision refine SEED-D38.
 
 ## Media
 
@@ -1558,6 +1698,30 @@ controlled; how nesting depth is conveyed, perhaps by pitch rather than by
 more sounds; how a form's interface is described or spawned when the
 reader reaches it; and how a self-voicing medium coexists with a person's
 own screen reader.
+
+### SEED-DRAFT-keymaps-O14 — Depth on controls of its own
+
+Should going further in and pulling back out leave Up and Down for a pair
+of their own, `:in` and `:out`, a third axis of the directions, apart from
+the triggers, so that movement never commits? Early use suggests Up and
+Down for depth is subtly counterintuitive; only testing with people can
+show whether the pair is better ("Depth, under trial").
+
+### SEED-DRAFT-keymaps-O15 — The four directions, if depth leaves them
+
+Should all four directions move among branches, Left and Up to the
+previous and Right and Down to the next, so that one of the two suits any
+layout; or should one axis move among branches and the other between a
+pane's work area and its control banks, or between panes, at the cost of
+special cases where layouts differ?
+
+### SEED-DRAFT-keymaps-O16 — The controls for in and out
+
+Which controls carry `:in` and `:out` on each device: a keypad's 5 and 0;
+an optional printable cluster, such as `u` and `o` beside `ijkl`, or `n`
+and `/` below `hjkl`, named by position (SEED-O57) and optional
+(SEED-D62); a controller's shoulder buttons; and, where none of these is
+available, a modifier with Up and Down?
 
 ## Roadmap
 
