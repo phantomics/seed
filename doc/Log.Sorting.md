@@ -102,9 +102,147 @@ SEED-D115's "grid layout" as a layout in two directions.
 would have it — rejected: horizontal sequences, which SEED-D115 provides
 for, could not be sorted.
 
+## Update 2026-12-10 — Step 1a: the sorting default, list moves, and Categories
+
+Landed at `78dd3bd`: the first part of step 1 of SEED-0022, the server's
+side of sorting in the grammar, applied to the CMS's Categories list.
+
+### The sorting default
+
+The Tier-1 `:sorting` default is no longer a stub
+(`modulate2/modulate2.lisp:apply-sorting-default@78dd3bd`). For each member of a sortable
+sequence it records the key a move names the member by — its name,
+camel-cased as navigation keys are; else its record; else, for an atom, its
+value as text (`modulate2/modulate2.lisp:sort-member-key@78dd3bd`, SEED-D113) — and whether the
+member holds stops of its own, and it injects a drag handle into the
+member's header, as the `:reducing` default injects its remove control. The
+handle is rendered draggable and hidden from screen readers
+(`modulate2/modulate2.lisp:drag-handle-element@78dd3bd`, SEED-D114).
+
+The navigation projection reads these marks
+(`modulate2/modulate2.lisp:nav-stop-p@78dd3bd`, SEED-DRAFT-sorting-log-D1): a member that holds
+no stops is a stop, and one that holds stops is a group, counted as more
+than one stop so that it is never collapsed; each is keyed by its mark, has
+the role `listitem`, and is described by the instruction "Press Space to
+pick up.", which the sequence holds, hidden from view
+(`modulate2/modulate2.lisp:nav-annotate@78dd3bd`). The sequence is a list, marked with its name
+in `data-seed-sort` and its axis in `data-seed-sort-axis`
+(`modulate2/modulate2.lisp:sort-axis@78dd3bd`, SEED-DRAFT-sorting-log-D3).
+
+A sortable sequence without a name, with a member that has no key, with
+two members whose keys are the same, with valence groups, or with a layout
+in neither direction, signals `sorting-error` when its view is built.
+
+### Sortable list fields
+
+A list field that is `:sorting` marks its list in the same way, and each of
+its items is a stop keyed `item-` and its value, holding a handle; an item
+with a remove control is a group, and the control inside it is keyed
+`remove` (`modulate2/modulate2.lisp:generate-list-field@78dd3bd`). A list field that is not
+sortable is rendered as before.
+
+A move in such a field is a list edit, `reposition`, naming its item and
+the item it goes before by their values, or none for the end
+(`modulate2/modulate2.lisp:apply-list-edit@78dd3bd`, SEED-D112). It is resolved by
+`modulate2/modulate2.lisp:reposition@78dd3bd`, which branches can use for their own moves too:
+it compares keys as text, and refuses an item, or a place, that is in the
+list never or more than once. A move that does not resolve leaves the draft
+as it is, and is answered as one that succeeded, so that the client
+refreshes, with an error on the field, "The list has changed; the item was
+not moved.", which the next move that resolves clears
+(`modulate2/modulate2.lisp:note-unresolved-move@78dd3bd`, SEED-DRAFT-sorting-log-D2). A move in a
+field that is not `:sorting`, or of an item that is not a string, is still
+rejected.
+
+### Annotations on a sequence
+
+A branch reports an error on a sortable sequence by its name, and clears
+it, with `report-sequence-error` and `clear-sequence-errors`
+(`modulate2/modulate2.lisp:report-sequence-error@78dd3bd`); the sequence shows its errors as an
+alert (`modulate2/modulate2.lisp:sequence-alert@78dd3bd`). The catalog's `:reposition`, in 1b,
+is its first user.
+
+### Categories
+
+A lens property may say `:sorting t`, which makes a writable list field
+`:sorting` besides `:extending` and `:reducing`
+(`bridge.classic/bridge.lisp:slot-field@78dd3bd`); Classic keeps a
+property's other keys as it normalises it. The CMS's metadata lens says it
+of the categories (`systems/demo.access/seed.lisp@78dd3bd`), so that they
+can be reordered in the panel's draft, which Update or Save submits as
+before.
+
+### Verification
+
+`test/test-sorting.lisp@78dd3bd` holds the suite `m2-sorting` of
+`seed.modulate2.test`: 22 tests, 61 checks — the sequence's marks and axis;
+members keyed by name, record and value; a member holding stops a group;
+the handles and the instruction; a sequence that is not sortable
+unchanged; the four refusals; a sortable list field's marks, and its items
+with remove controls as groups; a list field that is not sortable keeping
+its keys; `reposition`, by key, and its refusals; a list move kept as a
+draft; a move that does not resolve, annotated and later cleared,
+including one of a value the draft holds twice; a move refused where the
+field is not `:sorting`; and a sequence's errors, shown, replaced, cleared
+and kept apart from others'. `test/test-bridge.lisp@78dd3bd` adds a test of
+the lens's `:sorting`, and `test/test-cms.lisp@78dd3bd` three of the
+Categories: sortable, moved as drafts and saved by Update, and a stale move
+shown. The CMS's tests read the view the branch renders, with the
+session's drafts and errors, which the edit view's own tree does not show.
+
+Run against fourteen mutants — no name required; repeated keys allowed;
+members holding stops not groups; no handles; atoms not keyed by value; a
+key found more than once accepted; a move placed one too far; moves allowed
+in fields that are not `:sorting`; stale moves not annotated, or never
+cleared; remove controls keyed as before in sortable fields; valence groups
+allowed; a sequence's errors not shown; the bridge ignoring `:sorting`; and
+the CMS's lens without it — each failed the test meant for it. Two tests
+were corrected on their first run: one expected a draft after a move that
+restored the stored order, which, like any edit that does, leaves none;
+the other built a malformed specification.
+
+Table: The test systems at `78dd3bd`.
+
+| Main system | Test system | Checks | Result |
+|---|---|---|---|
+| `seed.generate` | `seed.generate.test` | 65 | All pass |
+| `seed.modulate2` | `seed.modulate2.test` | 422 | All pass |
+| `seed.keys` | `seed.keys.test` | 117 | All pass |
+| `seed.bridge.classic` | `seed.bridge.classic.test` | 34 | All pass |
+| `portal.demo1` | `seed.cms.test` | 262 | All pass |
+| `pla.browser.maple` | `seed.client.test` | 73, and 50 jsdom tests | All pass |
+| `seed.contact.http` | `seed.contact.http.test` | 39 | All pass |
+
+No test's name repeats another's in its package. Compiled beside their
+versions before the change, the changed sources give no new warning. The
+client is unchanged.
+
+Against a running server, an article was written with three categories,
+and its edit view opened, by keyboard, in jsdom: the categories' list was
+marked sortable and vertical, each category a group with a handle,
+described by the instruction; Right and Left moved among them, Enter moved
+into one to its remove control, and Up out again; Space still announced
+that nothing is available, until step 2. A move posted over HTTP reordered
+the draft, and a stale one left it as it was and showed its error. No error
+was logged.
+
+### Files
+
+Table: Files changed in step 1a, at `78dd3bd`.
+
+| File | Action | Description |
+|---|---|---|
+| `modulate2/modulate2.lisp`, `modulate2/package.lisp` | Modified | The sorting default; keys, stops and groups; list moves; `reposition`; a sequence's errors |
+| `bridge.classic/bridge.lisp` | Modified | A lens property's `:sorting` |
+| `systems/demo.access/seed.lisp` | Modified | Categories sortable |
+| `test/test-sorting.lisp` | Created | The suite `m2-sorting` |
+| `test/helpers-m2.lisp`, `test/seed.modulate2.test.asd` | Modified | Its place in modulate2's tests |
+| `test/test-bridge.lisp` | Modified | The lens's `:sorting` |
+| `test/test-cms.lisp`, `test/seed.cms.test.asd` | Modified | Categories sorted; depends on `cl-ppcre` |
+
+
 ## Outstanding Work
 
-- Step 1a's entry, pinned to its commit.
 - Step 1b: the catalog's sortable `:tools`, read from a working copy of the
   catalog file rather than the tracked one, its envelope stage with Philo's
   demonstrations kept, its `:reposition`, and its rewriting of the region
