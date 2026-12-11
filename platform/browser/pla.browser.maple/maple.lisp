@@ -1609,7 +1609,13 @@
                                                                        (@ cell arguments)))
                                                          t false)
                                               done t))
-                                  ((@ mode opaque) (setf result false done t)))
+                                  ;; An opaque mode swallows the press: it
+                                  ;; is left to a field, or an editor, that
+                                  ;; holds the keys, and taken from the
+                                  ;; browser anywhere else, as while an item
+                                  ;; is carried (SEED-D116).
+                                  ((@ mode opaque)
+                                   (setf result (not (seed-nav-editing-p target)) done t)))
                             (decf index)))
                 (if done result (seed-nav-universal term context)))))))
 
@@ -1939,8 +1945,9 @@
 
 ;; Sorting by keyboard (SEED-0022): at an item of a sortable sequence the
 ;; secondary trigger picks the item up, pushing the local, unreported mode
-;; carrying; the directions along the sequence's axis seek with the drop
-;; cursor, drawn in the gap where the item would go, while the item is
+;; carrying; Left and Right seek with the drop cursor, as they move the
+;; point among siblings (SEED-D116), drawn in the gap where the item would
+;; go, across the sequence or down it as its axis has it, while the item is
 ;; highlighted and nothing moves (SEED-D115); placing sends one move, as a
 ;; list edit for a list field (SEED-D112) or the action reposition for any
 ;; other sequence (SEED-D113), and the server's refresh shows the new order;
@@ -2075,16 +2082,15 @@
                                   (seed-nav-record pane (seed-nav-place pane) item))
                                 (seed-refresh item data)))))))
 
+    ;; Seeking moves the cursor to the previous or next gap, as the cell's
+    ;; argument says: Left and Right, as they move the point among siblings,
+    ;; whatever the sequence's layout, whose axis only draws the cursor
+    ;; (SEED-D116).
     (setf (getprop seed-nav-operations "carrying:seek")
           (lambda (context args)
             (let ((carry (getprop seed-carrying (seed-pane-path (@ context pane)))))
               (when carry
-                (let* ((direction (aref args 0))
-                       (horizontal (= "horizontal" (@ carry sequence dataset seed-sort-axis)))
-                       (step (cond ((= direction (if horizontal "left" "up")) -1)
-                                   ((= direction (if horizontal "right" "down")) 1)
-                                   (t 0))))
-                  ;; Directions across the axis do nothing.
+                (let ((step (case (aref args 0) ("previous" -1) ("next" 1) (t 0))))
                   (unless (= step 0)
                     (let* ((gaps (seed-sort-gaps carry))
                            (index (+ step (chain gaps (index-of (@ carry gap))))))

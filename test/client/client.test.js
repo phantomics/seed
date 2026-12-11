@@ -817,28 +817,38 @@ test('Space on a sortable item picks it up: highlighted, the cursor in its place
   assert.strictEqual(page.announced(), 'Picked up Hammer, 1 of 3.');
 });
 
-test('the directions along the axis move the cursor between gaps, skipping the one that changes nothing', async (t) => {
+test('Left and Right move the cursor between gaps, as they move the point among siblings, skipping the gap that changes nothing', async (t) => {
   const page = await openPage({ views: { frame: 'sortable' } });
   t.after(page.close);
   pickUp(page, 'hammer');
-  pressKey(page, 'ArrowDown');
+  pressKey(page, 'ArrowRight');
   assert.strictEqual(cursor(page), 'before wrench');
   assert.strictEqual(page.announced(), 'Before Wrench.');
-  pressKey(page, 'ArrowDown');
+  pressKey(page, 'ArrowRight');
   assert.strictEqual(cursor(page), 'after wrench');
   assert.strictEqual(page.announced(), 'At the end.');
-  pressKey(page, 'ArrowDown');
+  pressKey(page, 'ArrowRight');
   assert.strictEqual(cursor(page), 'after wrench', 'the end is the last gap');
-  pressKey(page, 'ArrowUp');
-  pressKey(page, 'ArrowUp');
+  pressKey(page, 'ArrowLeft');
+  pressKey(page, 'ArrowLeft');
   assert.strictEqual(cursor(page), 'before hammer');
   assert.strictEqual(page.announced(), 'In its place.');
-  assert.strictEqual(pressKey(page, 'ArrowRight').defaultPrevented, true, 'across the axis is taken');
-  assert.strictEqual(cursor(page), 'before hammer', 'and does nothing');
   assert.strictEqual(focusedKey(page), 'hammer', 'the point stays on the item');
 });
 
-test('in a horizontal sequence, Left and Right seek, and Up and Down do nothing', async (t) => {
+test('Up and Down, kept for moves between levels, are taken while an item is carried, and do nothing', async (t) => {
+  const page = await openPage({ views: { frame: 'sortable' } });
+  t.after(page.close);
+  pickUp(page, 'hammer');
+  pressKey(page, 'ArrowRight');
+  assert.strictEqual(pressKey(page, 'ArrowDown').defaultPrevented, true);
+  assert.strictEqual(pressKey(page, 'ArrowUp').defaultPrevented, true);
+  assert.strictEqual(cursor(page), 'before wrench');
+  assert.deepStrictEqual(page.place().modes, ['carrying']);
+  assert.strictEqual(focusedKey(page), 'hammer');
+});
+
+test('the layout does not change the keys: in a horizontal sequence too, Left and Right seek, and Up and Down do nothing', async (t) => {
   const page = await openPage({ views: { frame: 'sortableRow' } });
   t.after(page.close);
   pickUp(page, 'hammer');
@@ -846,14 +856,16 @@ test('in a horizontal sequence, Left and Right seek, and Up and Down do nothing'
   assert.strictEqual(cursor(page), 'before hammer');
   pressKey(page, 'ArrowRight');
   assert.strictEqual(cursor(page), 'before wrench');
+  pressKey(page, 'ArrowLeft');
+  assert.strictEqual(cursor(page), 'before hammer');
 });
 
 test('Enter places the item: one move, the mode left, announced, and the view refreshed', async (t) => {
   const page = await openPage({ views: { frame: 'sortable' } });
   t.after(page.close);
   pickUp(page, 'hammer');
-  pressKey(page, 'ArrowDown');
-  pressKey(page, 'ArrowDown');
+  pressKey(page, 'ArrowRight');
+  pressKey(page, 'ArrowRight');
   assert.strictEqual(pressKey(page, 'Enter').defaultPrevented, true);
   await page.settle();
   const moves = page.envelopes();
@@ -872,7 +884,7 @@ test('Space places too, before the item at the cursor', async (t) => {
   const page = await openPage({ views: { frame: 'sortable' } });
   t.after(page.close);
   pickUp(page, 'wrench');
-  pressKey(page, 'ArrowUp');
+  pressKey(page, 'ArrowLeft');
   assert.strictEqual(cursor(page), 'before screwdriver');
   pressKey(page, ' ');
   await page.settle();
@@ -894,7 +906,7 @@ test('Escape puts the item back: nothing sent, the marks gone, the point on the 
   const page = await openPage({ views: { frame: 'sortable' } });
   t.after(page.close);
   pickUp(page, 'hammer');
-  pressKey(page, 'ArrowDown');
+  pressKey(page, 'ArrowRight');
   assert.strictEqual(pressKey(page, 'Escape').defaultPrevented, true);
   await page.settle();
   assert.strictEqual(page.envelopes().length, 0);
@@ -910,7 +922,7 @@ test('in a list field, a category is picked up by its value, and its move is a l
   t.after(page.close);
   pickUp(page, 'item-news');
   assert.strictEqual(page.announced(), 'Picked up news, 1 of 3.');
-  pressKey(page, 'ArrowDown');
+  pressKey(page, 'ArrowRight');
   assert.strictEqual(page.announced(), 'Before code.');
   pressKey(page, 'Enter');
   await page.settle();
@@ -953,7 +965,7 @@ test('a move the server rejects is reported, refreshes nothing, and leaves the p
   const page = await openPage({ views: { frame: 'sortable' }, reply: () => ({ error: 'Not moved' }) });
   t.after(page.close);
   pickUp(page, 'hammer');
-  pressKey(page, 'ArrowDown');
+  pressKey(page, 'ArrowRight');
   pressKey(page, 'Enter');
   await page.settle();
   assert.ok(page.errors.some(e => /Not moved/.test(e)));
@@ -968,7 +980,7 @@ test('no item is picked up while the last move awaits its refresh', async (t) =>
   const page = await openPage({ views: { frame: 'sortable' }, hold: true });
   t.after(page.close);
   pickUp(page, 'hammer');
-  pressKey(page, 'ArrowDown');
+  pressKey(page, 'ArrowRight');
   pressKey(page, 'Enter');
   pickUp(page, 'wrench');
   assert.deepStrictEqual(page.place().modes, []);

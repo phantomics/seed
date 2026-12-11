@@ -740,7 +740,7 @@ function seedNavPress(term, target) {
                 result = operation9 && operation9(context, cell.arguments) ? true : false;
                 done = true;
             } else if (mode.opaque) {
-                result = false;
+                result = !seedNavEditingP(target);
                 done = true;
             };
             --index;
@@ -1179,9 +1179,16 @@ function seedSortSend(pane, sequence, item, before) {
 seedNavOperations['carrying:seek'] = function (context, args) {
     var carry = seedCarrying[seedPanePath(context.pane)];
     if (carry) {
-        var direction = args[0];
-        var horizontal = 'horizontal' === carry.sequence.dataset.seedSortAxis;
-        var step = direction === (horizontal ? 'left' : 'up') ? -1 : (direction === (horizontal ? 'right' : 'down') ? 1 : 0);
+        var step = (function () {
+            switch (args[0]) {
+            case 'previous':
+                return -1;
+            case 'next':
+                return 1;
+            default:
+                return 0;
+            };
+        })();
         if (step !== 0) {
             var gaps = seedSortGaps(carry);
             var index = step + gaps.indexOf(carry.gap);

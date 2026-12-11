@@ -359,12 +359,16 @@
     (is-true (keymode-local-p m))))
 
 (def-test the-carrying-mode ()
-  "Carrying an item is opaque, local and not reported: the directions seek
-   with the drop cursor, Enter or Space places the item, Escape puts it
-   back, and Tab does nothing (SEED-D116)."
+  "Carrying an item is opaque, local and not reported: Left and Right seek
+   the previous and next gap with the drop cursor, as they move the point
+   among siblings; Up and Down, kept for moves between levels, do nothing;
+   Enter or Space places the item, Escape puts it back, and Tab does nothing
+   (SEED-D116)."
   (let ((m (find-keymode 'carrying)))
-    (is (equal '(:seek :down) (mode-operation m :down)))
-    (is (equal '(:seek :left) (mode-operation m :left)))
+    (is (equal '(:seek :previous) (mode-operation m :left)))
+    (is (equal '(:seek :next) (mode-operation m :right)))
+    (is (null (mode-operation m :up)))
+    (is (null (mode-operation m :down)))
     (is (equal '(:place) (mode-operation m :primary)))
     (is (equal '(:place) (mode-operation m :secondary)))
     (is (equal '(:cancel) (mode-operation m :anti)))

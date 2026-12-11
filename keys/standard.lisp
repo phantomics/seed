@@ -70,23 +70,25 @@
     (()   :submit   _           _       :cancel))))
 
 (defkeymode carrying
-  "Carrying an item of a sortable sequence to a new place (SEED-D116): the
-   directions seek with the drop cursor along the sequence's layout axis,
-   Enter or Space places the item, and Escape puts it back.  Opaque, pushed
-   by the client, and not reported: nothing about carrying needs the server
-   until the item is placed, and a reload ends it."
+  "Carrying an item of a sortable sequence to a new place (SEED-D116): Left
+   and Right seek the previous and next gap with the drop cursor, as they
+   move the point among siblings, whatever the sequence's layout; Up and
+   Down, kept for moves between levels, do nothing; Enter or Space places
+   the item, and Escape puts it back.  Opaque, pushed by the client, and not
+   reported: nothing about carrying needs the server until the item is
+   placed, and a reload ends it."
   (:opaque t)
   (:local t)
   (:reported nil)
   (:operations
    (:seek    "Seek"     "Move the drop cursor to the previous or next gap."
-             :arguments (:direction))
+             :arguments ((:previous :next)))
    (:place   "Place"    "Move the item to the drop cursor's gap.")
    (:cancel  "Put back" "Put the item back, and leave this mode."))
   (:layout 0
    (:directions
-    (_    :left  :right  :up  :down)
-    (()   :seek))
+    (_    :left              :right         :up  :down)
+    (()   (:seek :previous)  (:seek :next)  _    _))
    (:triggers
     (_    :primary  :secondary  :cross  :anti)
     (()   :place    :place      _       :cancel))))
