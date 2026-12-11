@@ -1286,6 +1286,10 @@
     (defvar seed-carrying (create))
     (defvar seed-sort-pending (create))
 
+    ;; The drag-and-drop bindings of the sortable sequences in the page
+    ;; (SEED-D117), each a sequence and the function that releases them.
+    (defvar seed-sort-bindings (list))
+
     ;; Make the point follow DOM focus: the marked element holding focus
     ;; becomes the point, and focus in a field's input, choice or editor
     ;; puts it in its edit mode, which focus anywhere else leaves (SEED-D69).
@@ -1425,6 +1429,7 @@
                                    (= (@ document active-element)
                                       (getprop seed-nav-stand-ins path))))
                       (seed-nav-restore pane)))))))
+      (seed-sort-bind-all)
       nil)
 
     ;; An editor that has become ready: its content leaves the tab order,
@@ -2108,6 +2113,103 @@
           (lambda (context)
             (seed-sort-end (@ context pane) "Put back.")
             t))))
+
+;; Sorting by pointer (SEED-D117): one handler binds Pragmatic drag-and-drop
+;; to each sortable sequence as it enters the page, and releases its
+;; bindings when it leaves.  Each item is draggable from its handle, and a
+;; drop target at the edges of the sequence's axis, accepting only the
+;; items of its own sequence; the closest edge of the item under the
+;; pointer gives the gap.  The highlight and cursor are the keyboard's, and
+;; a drop sends the move the keyboard's place does.
+
+(enter-js-element *misc-js* :seed-sort-drag-defs
+  (progn
+    ;; The gap an item at INDEX gives when the pointer is nearest its EDGE:
+    ;; the one before it, or, at its trailing edge, the one after.
+    (defun seed-sort-drop-gap (index edge)
+      (if (or (= edge "bottom") (= edge "right")) (+ index 1) index))
+
+    ;; Show the cursor in GAP while SOURCE is dragged in SEQUENCE: the gap
+    ;; after the item, which leaves it where it is, shown as its own.
+    (defun seed-sort-show-drag (pane sequence source gap)
+      (let* ((items (seed-sort-items sequence pane))
+             (origin (chain items (index-of source))))
+        (seed-sort-mark (create pane pane sequence sequence item source origin origin
+                                gap (if (= gap (+ origin 1)) origin gap)
+                                count (length items)))))
+
+    ;; Drop SOURCE at the EDGE of the item at INDEX: send its move, unless
+    ;; the gap leaves it where it is.
+    (defun seed-sort-dropped (pane sequence source index edge)
+      (let* ((items (seed-sort-items sequence pane))
+             (origin (chain items (index-of source)))
+             (gap (seed-sort-drop-gap index edge)))
+        (seed-sort-unmark sequence)
+        (unless (or (< origin 0) (= gap origin) (= gap (+ origin 1)))
+          (seed-announce "Placed.")
+          (seed-sort-send pane sequence source
+                          (if (< gap (length items)) (seed-sort-key (aref items gap)) nil)))))
+
+    ;; Bind SEQUENCE's items, and return the function that releases them.
+    (defun seed-sort-bind (sequence)
+      (let* ((pane (seed-pane sequence))
+             (edges (if (= "horizontal" (@ sequence dataset seed-sort-axis))
+                        (list "left" "right")
+                        (list "top" "bottom")))
+             (items (seed-sort-items sequence pane)))
+        (apply dnd-combine
+               (chain items
+                      (map (lambda (item index)
+                             (dnd-combine
+                              (draggable
+                               (create element item
+                                       drag-handle (chain item (query-selector ".mfn-drag-handle"))
+                                       can-drag (lambda ()
+                                                  (not (getprop seed-sort-pending (seed-pane-path pane))))
+                                       get-initial-data (lambda () (create seed-sort sequence))
+                                       on-drag-start (lambda ()
+                                                       ;; A drag puts back an item carried by keyboard.
+                                                       (seed-sort-end pane "Put back.")
+                                                       (seed-sort-show-drag pane sequence item index))
+                                       on-drop (lambda () (seed-sort-unmark sequence))))
+                              (drop-target-for-elements
+                               (create element item
+                                       can-drop (lambda (args)
+                                                  (= sequence (@ args source data seed-sort)))
+                                       get-data (lambda (args)
+                                                  (attach-closest-edge
+                                                   (create)
+                                                   (create input (@ args input)
+                                                           element (@ args element)
+                                                           allowed-edges edges)))
+                                       on-drag (lambda (args)
+                                                 (seed-sort-show-drag
+                                                  pane sequence (@ args source element)
+                                                  (seed-sort-drop-gap index (extract-closest-edge
+                                                                             (@ args self data)))))
+                                       on-drop (lambda (args)
+                                                 (seed-sort-dropped
+                                                  pane sequence (@ args source element) index
+                                                  (extract-closest-edge (@ args self data)))))))))))))
+
+    ;; Bind the sortable sequences that have entered the page, and release
+    ;; those that have left it, when Pragmatic is loaded.
+    (defun seed-sort-bind-all ()
+      (when (and (@ window draggable) (@ window drop-target-for-elements) (@ window dnd-combine)
+                 (@ window attach-closest-edge) (@ window extract-closest-edge))
+        (setf seed-sort-bindings
+              (chain seed-sort-bindings
+                     (filter (lambda (binding)
+                               (if (chain document body (contains (@ binding sequence)))
+                                   t
+                                   (progn (funcall (@ binding release)) false))))))
+        (chain document (query-selector-all "[data-seed-sort]")
+               (for-each (lambda (sequence)
+                           (unless (chain seed-sort-bindings
+                                          (some (lambda (binding) (= sequence (@ binding sequence)))))
+                             (chain seed-sort-bindings
+                                    (push (create sequence sequence
+                                                  release (seed-sort-bind sequence))))))))))))
 
 (enter-js-element *misc-js* :get-drop-indicator
   (defun get-drop-indicator (edge gap)

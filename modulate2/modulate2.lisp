@@ -1385,9 +1385,12 @@
              ,@(loop :for c :in controls :collect (generate medium c))))))
 
 (defun drag-handle-element ()
-  "The element of a drag handle (SEED-D114): draggable, and hidden from
-   screen readers, who pick an item up from the keyboard."
-  '(:span :class "mfn-drag-handle" :aria-hidden "true" :draggable "true" "⠿"))
+  "The element of a drag handle (SEED-D114): where a drag of its item
+   begins, hidden from screen readers, who pick an item up from the
+   keyboard.  The handle is not itself draggable: the client makes its item
+   draggable, from the handle alone (SEED-D117), and a draggable handle
+   would be dragged in its item's place."
+  '(:span :class "mfn-drag-handle" :aria-hidden "true" "⠿"))
 
 (defmethod generate ((medium seed.modulate::uim-web) (m mfn-atom))
   "Generate HTML for an atomic manifestation, wrapping it with a header when

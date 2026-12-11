@@ -60,16 +60,18 @@
     (assert-that (nav-keys (nav-children row)) (contains "edit"))))
 
 (def-test each-item-has-a-handle-hidden-from-screen-readers ()
-  "Each item holds a drag handle for the pointer, draggable and hidden from
-   screen readers."
+  "Each item holds a drag handle for the pointer, hidden from screen
+   readers, and not itself draggable: the client makes the item draggable
+   from it."
   (let* ((tree (sorted (tool-list (dx (:name :hammer) "Hammer") (dx (:name :wrench) "Wrench"))))
          (handles (mapcar (lambda (item)
                             (find-tree item (lambda (n) (search "mfn-drag-handle" (or (tree-class n) "")))))
                           (sort-items tree))))
     (is (= 2 (length (remove nil handles))))
     (assert-that (mapcar #'tree-attrs handles)
-                 (every-item (has-plist-entries :aria-hidden "true" :draggable "true")))
-    (is (null (find-if (lambda (handle) (tree-attr handle :data-nav)) handles)))))
+                 (every-item (has-plist-entries :aria-hidden "true")))
+    (is (null (find-if (lambda (handle) (or (tree-attr handle :data-nav) (tree-attr handle :draggable)))
+                       handles)))))
 
 (def-test each-item-is-described-by-the-instruction ()
   "Each item is described by the instruction to pick it up."
@@ -155,7 +157,7 @@
     (assert-that (mapcar (lambda (item)
                            (tree-attrs (find-tree item (lambda (n) (search "mfn-drag-handle" (or (tree-class n) ""))))))
                          items)
-                 (every-item (has-plist-entries :aria-hidden "true" :draggable "true")))))
+                 (every-item (has-plist-entries :aria-hidden "true")))))
 
 (def-test a-sortable-reducing-item-is-a-group-holding-its-remove-control ()
   "An item of a sortable list field that is also :reducing is a group,

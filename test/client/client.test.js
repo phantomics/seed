@@ -51,13 +51,15 @@ const sources = {
 
 const tick = (ms = 0) => new Promise(resolve => setTimeout(resolve, ms));
 
-// Open a page.  VIEWS maps the ids of the page's containers — header and
+// Open a page.  PRAGMATIC stands in for Pragmatic drag-and-drop, recording
+// its bindings in page.draggables and page.targets.  VIEWS maps the ids of
+// the page's containers — header and
 // frame inside the CMS pane, which declares the branch as the old panes do,
 // and other outside it — to the names of rendered views.  REPLY gives the
 // reply to an envelope; HOLD delays every reply until release() is called.
 // #main carries the keyboard's manifest and the Alpine data the client keeps
 // each pane's place in, as the page template gives them.
-async function openPage({ views = {}, reply, hold = false } = {}) {
+async function openPage({ views = {}, reply, hold = false, pragmatic = false } = {}) {
   // htmx's start-up uses XPath, which jsdom lacks; that one error is
   // expected, and any other is reported.
   const virtualConsole = new VirtualConsole();
@@ -114,6 +116,18 @@ async function openPage({ views = {}, reply, hold = false } = {}) {
                       state: { doc: { toString: function () { return view.text; } } } };
          target._view = view; return view; };`);
   run(sources.client);
+  // Pragmatic drag-and-drop, as the page's ext.js provides it, stood in for:
+  // jsdom has no native drag events, so each binding is recorded, for a test
+  // to call its callbacks as Pragmatic would, and its release noted.
+  page.draggables = []; page.targets = [];
+  if (pragmatic) {
+    w.dndCombine = (...cleanups) => () => cleanups.forEach(cleanup => cleanup && cleanup());
+    w.draggable = args => { page.draggables.push(args); return () => { args.released = true; }; };
+    w.dropTargetForElements = args => { page.targets.push(args); return () => { args.released = true; }; };
+    w.attachClosestEdge = (data, { input, allowedEdges }) =>
+      ({ ...data, edge: allowedEdges.includes(input.edge) ? input.edge : null, allowedEdges });
+    w.extractClosestEdge = data => data.edge;
+  }
   w.seedDraftDelay = 20;                   // the editor's pause in typing, shortened
   w.htmx.trigger = (element, event) => page.triggers.push({ element, event });
   w.console.error = (...args) => page.errors.push(args.join(' '));
@@ -973,5 +987,157 @@ test('Space at anything but a sortable item still announces that nothing else is
   pressKey(page, ' ');
   assert.strictEqual(page.announced(), 'Nothing else is available here yet.');
   assert.deepStrictEqual(page.place().modes, []);
+});
+
+// Sorting by pointer (SEED-0022, step 3): one handler binds Pragmatic to
+// every sortable sequence; a drop sends the move the keyboard's place does.
+
+const live = list => list.filter(args => !args.released);
+const bindingOf = (list, page, key) => live(list).find(args => args.element === page.$(`[data-nav-key="${key}"]`));
+
+// Drag the item KEY over the item OVER, at its EDGE, and drop it there, as
+// Pragmatic calls the bindings' callbacks.
+function dragAndDrop(page, key, over, edge, { drop = true } = {}) {
+  const source = bindingOf(page.draggables, page, key);
+  const payload = { source: { element: source.element, data: source.getInitialData() } };
+  source.onDragStart && source.onDragStart(payload);
+  const target = bindingOf(page.targets, page, over);
+  const self = { element: target.element,
+                 data: target.getData({ input: { edge }, element: target.element, source: payload.source }) };
+  const canDrop = target.canDrop(payload);
+  if (canDrop) {
+    target.onDragEnter && target.onDragEnter({ ...payload, self });
+    target.onDrag && target.onDrag({ ...payload, self });
+  }
+  if (drop) {
+    if (canDrop) target.onDrop({ ...payload, self });
+    source.onDrop && source.onDrop(payload);
+  }
+  return { source, target, self, canDrop };
+}
+
+test('every item of a sortable sequence is bound once, draggable from its handle and a drop target along its axis', async (t) => {
+  const page = await openPage({ views: { frame: 'sortable' }, pragmatic: true });
+  t.after(page.close);
+  const items = ['hammer', 'screwdriver', 'wrench'].map(key => page.$(`[data-nav-key="${key}"]`));
+  assert.deepStrictEqual(live(page.draggables).map(args => args.element), items);
+  assert.deepStrictEqual(live(page.draggables).map(args => args.dragHandle), items.map(item => item.querySelector('.mfn-drag-handle')));
+  assert.deepStrictEqual(live(page.targets).map(args => args.element), items);
+  const { self } = dragAndDrop(page, 'hammer', 'wrench', 'bottom', { drop: false });
+  assert.deepStrictEqual(plain(self.data.allowedEdges), ['top', 'bottom']);
+});
+
+test('a horizontal sequence\'s items are drop targets at their left and right edges', async (t) => {
+  const page = await openPage({ views: { frame: 'sortableRow' }, pragmatic: true });
+  t.after(page.close);
+  const { self } = dragAndDrop(page, 'hammer', 'wrench', 'right', { drop: false });
+  assert.deepStrictEqual(plain(self.data.allowedEdges), ['left', 'right']);
+});
+
+test('the bindings of a view that is replaced are released, and the new view\'s made', async (t) => {
+  const page = await openPage({ views: { frame: 'sortable' }, pragmatic: true });
+  t.after(page.close);
+  const first = [...page.draggables, ...page.targets];
+  await page.swap('frame', 'sortable');
+  assert.ok(first.every(args => args.released), 'the old bindings are released');
+  assert.strictEqual(live(page.draggables).length, 3);
+  assert.strictEqual(live(page.targets).length, 3);
+});
+
+test('dragging an item highlights it, and the cursor follows the edge it is over', async (t) => {
+  const page = await openPage({ views: { frame: 'sortable' }, pragmatic: true });
+  t.after(page.close);
+  dragAndDrop(page, 'hammer', 'wrench', 'bottom', { drop: false });
+  assert.deepStrictEqual(carried(page), ['hammer']);
+  assert.strictEqual(cursor(page), 'after wrench');
+  dragAndDrop(page, 'hammer', 'screwdriver', 'bottom', { drop: false });
+  assert.strictEqual(cursor(page), 'before wrench');
+});
+
+test('a drop sends the move the keyboard\'s place does, and clears the marks', async (t) => {
+  const page = await openPage({ views: { frame: 'sortable' }, pragmatic: true });
+  t.after(page.close);
+  dragAndDrop(page, 'hammer', 'wrench', 'bottom');
+  await page.settle();
+  assert.deepStrictEqual({ action: page.last().action, args: page.last().args },
+                         { action: 'reposition', args: { sequence: 'tools', item: 'hammer', before: null } });
+  assert.deepStrictEqual(carried(page), []);
+  assert.strictEqual(cursor(page), null);
+  assert.ok(page.triggers.length > 0, 'the view is refreshed');
+});
+
+test('a drop at an item\'s leading edge places the item before it', async (t) => {
+  const page = await openPage({ views: { frame: 'sortable' }, pragmatic: true });
+  t.after(page.close);
+  dragAndDrop(page, 'wrench', 'screwdriver', 'top');
+  await page.settle();
+  assert.deepStrictEqual(page.last().args, { sequence: 'tools', item: 'wrench', before: 'screwdriver' });
+});
+
+test('a drop that leaves the item where it is sends nothing', async (t) => {
+  const page = await openPage({ views: { frame: 'sortable' }, pragmatic: true });
+  t.after(page.close);
+  dragAndDrop(page, 'hammer', 'hammer', 'bottom');
+  dragAndDrop(page, 'hammer', 'screwdriver', 'top');
+  await page.settle();
+  assert.strictEqual(page.envelopes().length, 0);
+  assert.deepStrictEqual(carried(page), []);
+});
+
+test('an item is dropped only within its own sequence', async (t) => {
+  const page = await openPage({ views: { frame: 'sortable' }, pragmatic: true });
+  t.after(page.close);
+  const target = bindingOf(page.targets, page, 'wrench');
+  assert.strictEqual(target.canDrop({ source: { element: page.$('[data-nav-key="back"]'), data: {} } }), false);
+  assert.strictEqual(target.canDrop({ source: { element: page.$('[data-nav-key="hammer"]'),
+                                                data: bindingOf(page.draggables, page, 'hammer').getInitialData() } }), true);
+});
+
+test('in a list field, a dropped category\'s move is a list edit', async (t) => {
+  const page = await openPage({ views: { frame: 'sortableTags' }, pragmatic: true });
+  t.after(page.close);
+  dragAndDrop(page, 'item-news', 'item-code', 'bottom');
+  await page.settle();
+  assert.deepStrictEqual({ action: page.last().action, list: page.last().list },
+                         { action: null, list: { field: 'tags', op: 'reposition', item: 'news', before: null } });
+});
+
+test('the point follows an item dragged from elsewhere once its move is accepted', async (t) => {
+  const page = await openPage({ views: { frame: 'sortable' }, pragmatic: true });
+  t.after(page.close);
+  page.$('[data-nav-key="back"]').focus();
+  dragAndDrop(page, 'hammer', 'wrench', 'bottom');
+  await page.settle();
+  assert.strictEqual(page.place().focus, '@0/tools/hammer');
+});
+
+test('the point stays where it was when a dragged item\'s move is rejected', async (t) => {
+  const page = await openPage({ views: { frame: 'sortable' }, pragmatic: true, reply: () => ({ error: 'Not moved' }) });
+  t.after(page.close);
+  page.$('[data-nav-key="back"]').focus();
+  dragAndDrop(page, 'hammer', 'wrench', 'bottom');
+  await page.settle();
+  assert.strictEqual(page.place().focus, '@0/back');
+  assert.strictEqual(page.triggers.length, 0);
+});
+
+test('no item is dragged while the last move awaits its refresh', async (t) => {
+  const page = await openPage({ views: { frame: 'sortable' }, pragmatic: true, hold: true });
+  t.after(page.close);
+  dragAndDrop(page, 'hammer', 'wrench', 'bottom');
+  assert.strictEqual(bindingOf(page.draggables, page, 'wrench').canDrag(), false);
+  page.release();
+  await page.settle();
+  await page.swap('frame', 'sortable');
+  assert.strictEqual(bindingOf(page.draggables, page, 'wrench').canDrag(), true);
+});
+
+test('dragging an item puts back one carried by keyboard', async (t) => {
+  const page = await openPage({ views: { frame: 'sortable' }, pragmatic: true });
+  t.after(page.close);
+  pickUp(page, 'wrench');
+  dragAndDrop(page, 'hammer', 'wrench', 'bottom', { drop: false });
+  assert.deepStrictEqual(page.place().modes, []);
+  assert.deepStrictEqual(carried(page), ['hammer']);
 });
 

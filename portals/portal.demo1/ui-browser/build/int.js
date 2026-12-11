@@ -435,6 +435,9 @@ if ('undefined' === typeof seedCarrying) {
 if ('undefined' === typeof seedSortPending) {
     var seedSortPending = {  };
 };
+if ('undefined' === typeof seedSortBindings) {
+    var seedSortBindings = [];
+};
 function seedNavFollow(target) {
     var state = seedNavState();
     var pane = seedPane(target);
@@ -556,6 +559,7 @@ function seedNavSettle() {
         __PS_MV_REG = [];
         return path === state.active && (seedNavFocusLostP() || document.activeElement === seedNavStandIns[path]) ? seedNavRestore(pane) : null;
     });
+    seedSortBindAll();
     __PS_MV_REG = [];
     return null;
 };
@@ -1210,6 +1214,97 @@ seedNavOperations['carrying:cancel'] = function (context) {
     seedSortEnd(context.pane, 'Put back.');
     __PS_MV_REG = [];
     return true;
+};
+function seedSortDropGap(index, edge) {
+    return edge === 'bottom' || edge === 'right' ? index + 1 : index;
+};
+function seedSortShowDrag(pane, sequence, source, gap) {
+    var items = seedSortItems(sequence, pane);
+    var origin = items.indexOf(source);
+    __PS_MV_REG = [];
+    return seedSortMark({ pane : pane,
+                          sequence : sequence,
+                          item : source,
+                          origin : origin,
+                          gap : gap === origin + 1 ? origin : gap,
+                          count : items.length
+                        });
+};
+function seedSortDropped(pane, sequence, source, index, edge) {
+    var items = seedSortItems(sequence, pane);
+    var origin = items.indexOf(source);
+    var gap = seedSortDropGap(index, edge);
+    seedSortUnmark(sequence);
+    if (!(origin < 0 || gap === origin || gap === origin + 1)) {
+        seedAnnounce('Placed.');
+        __PS_MV_REG = [];
+        return seedSortSend(pane, sequence, source, gap < items.length ? seedSortKey(items[gap]) : null);
+    };
+};
+function seedSortBind(sequence) {
+    var pane = seedPane(sequence);
+    var edges = 'horizontal' === sequence.dataset.seedSortAxis ? ['left', 'right'] : ['top', 'bottom'];
+    var items = seedSortItems(sequence, pane);
+    __PS_MV_REG = [];
+    return dndCombine.apply(this, items.map(function (item, index) {
+        __PS_MV_REG = [];
+        return dndCombine(draggable({ element : item,
+                                      dragHandle : item.querySelector('.mfn-drag-handle'),
+                                      canDrag : function () {
+            __PS_MV_REG = [];
+            return !seedSortPending[seedPanePath(pane)];
+        },
+                                      getInitialData : function () {
+            return { seedSort : sequence };
+        },
+                                      onDragStart : function () {
+            seedSortEnd(pane, 'Put back.');
+            __PS_MV_REG = [];
+            return seedSortShowDrag(pane, sequence, item, index);
+        },
+                                      onDrop : function () {
+            __PS_MV_REG = [];
+            return seedSortUnmark(sequence);
+        }
+                                    }), dropTargetForElements({ element : item,
+                                                                canDrop : function (args) {
+            return sequence === args.source.data.seedSort;
+        },
+                                                                getData : function (args) {
+            __PS_MV_REG = [];
+            return attachClosestEdge({  }, { input : args.input,
+                                             element : args.element,
+                                             allowedEdges : edges
+                                           });
+        },
+                                                                onDrag : function (args) {
+            __PS_MV_REG = [];
+            return seedSortShowDrag(pane, sequence, args.source.element, seedSortDropGap(index, extractClosestEdge(args.self.data)));
+        },
+                                                                onDrop : function (args) {
+            __PS_MV_REG = [];
+            return seedSortDropped(pane, sequence, args.source.element, index, extractClosestEdge(args.self.data));
+        }
+                                                              }));
+    }));
+};
+function seedSortBindAll() {
+    if (window.draggable && window.dropTargetForElements && window.dndCombine && window.attachClosestEdge && window.extractClosestEdge) {
+        seedSortBindings = seedSortBindings.filter(function (binding) {
+            if (document.body.contains(binding.sequence)) {
+                return true;
+            } else {
+                binding.release();
+                return false;
+            };
+        });
+        return document.querySelectorAll('[data-seed-sort]').forEach(function (sequence) {
+            __PS_MV_REG = [];
+            return !seedSortBindings.some(function (binding) {
+                return sequence === binding.sequence;
+            }) ? seedSortBindings.push({ sequence : sequence, release : seedSortBind(sequence) }) : null;
+        });
+    };
 };
 function getDropIndicator(edge, gap) {
     var strokeSize = 2;
