@@ -24,7 +24,7 @@ relates-to:
   - SEED-0017
   - SEED-0021
   - SEED-0022
-  - SEED-DRAFT-formontology-priorart
+  - SEED-0024
   - VOX-DRAFT-vox
 cites:
   - title:     "Flutter architectural overview"
@@ -243,7 +243,7 @@ presentation's type, the input context and the command table in force
 Tier-1 defaults are already rules of this kind — a modality and a medium
 determine an affordance — and their results need not outlive a rendering.
 Two lessons from the prior-art evaluation
-(SEED-DRAFT-formontology-priorart) bear on this finding. JSON Forms'
+(SEED-0024) bear on this finding. JSON Forms'
 maintainers reached it independently: renderers that wrote `readonly`
 into the UI schema lost view state and showed nested renderers options no
 one wrote (issue #2630). And Apache Causeway holds an inferred facet and a
@@ -299,7 +299,7 @@ that safe by telling inputs from derived values, recording dependencies,
 and deferring effects until values are consistent — a discipline worth
 keeping with the storage beside the tree, each pass's results declared as
 its outputs and assigned by nothing else
-(SEED-DRAFT-formontology-priorart).
+(SEED-0024).
 
 ### SEED-O87 — Each axis is split across slots
 
@@ -338,7 +338,7 @@ would take in a structured AS. Causeway holds each concern as a facet in a
 map keyed by its type, and Magritte keeps a description's properties in a
 dictionary with defaults on the class; JSON Forms shows the risk of the
 untyped alternative, its `options` having become the home of every
-feature (SEED-DRAFT-formontology-priorart). An axis object holding its
+feature (SEED-0024). An axis object holding its
 sub-forms as typed entries would take the middle course.
 
 ### SEED-O88 — The ontology takes its medium and rendering from the old system
@@ -368,7 +368,7 @@ though, the choice is a closed `case` on the first modality, so a new
 modality needs a new branch in that method. JSON Forms chooses renderers
 by ranked tests over the declaration, and Causeway by a chain of
 factories; in both an application extends the choice by adding to a list
-(SEED-DRAFT-formontology-priorart). A table of renderers per medium,
+(SEED-0024). A table of renderers per medium,
 keyed by tests over the axes, would make a new modality an entry rather
 than an edit, and would give the medium classes a home once they move.
 
@@ -392,7 +392,7 @@ no slot, because the value and the modality said enough (C5).
 (SEED-O86), a feature adds a sub-form to an axis or a
 table to a pass, and the class stays as it is. Causeway's facets and
 Magritte's properties both let a feature add a concern without widening a
-class (SEED-DRAFT-formontology-priorart).
+class (SEED-0024).
 
 ### SEED-O90 — The path is written and never read
 
@@ -493,7 +493,7 @@ not be attached by default to every colour specification, the more so
 since several kinds of picker could be offered, each by its own
 processor. The refactor should keep the stage, and the Plan should place
 it among the passes as the last stage of construction. The prior art
-supports the design (SEED-DRAFT-formontology-priorart): Causeway's mixins
+supports the design (SEED-0024): Causeway's mixins
 and Magritte's extensions attach to every instance of a type or every
 user of a class, where `:adapting`, like JSON Forms' renderer list, lets a
 declaration name where a component may be attached and the application
@@ -505,7 +505,7 @@ concerns.
 
 Flutter offers a close working model of the result, and Apache Causeway
 another, its concerns held as typed facets and each interaction's results
-in a model made for it (SEED-DRAFT-formontology-priorart). Flutter's
+in a model made for it (SEED-0024). Flutter's
 widgets are
 immutable descriptions — "all their fields must be final" — and cheap to
 rebuild; its elements give each placement of a widget an identity and keep

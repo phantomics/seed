@@ -33,7 +33,7 @@ Table: Documents in the SEED namespace.
 | [SEED-0021](Eval.DrawableInterfaces.md) | Drawable Interfaces: Renderers for Sheets, Charts and Drawing as Prior Art | Eval (prior-art) | project | Accepted | — |
 | [SEED-0022](Plan.Sorting.md) | Sorting: Development Plan | Plan | project | Accepted | — |
 | [SEED-0023](Eval.Critique.FormOntology.md) | The Form Ontology: Critique | Eval (critique) | project | Accepted | modulate2 |
-| [SEED-DRAFT-formontology-priorart](Eval.PriorArt.FormOntology.md) | The Form Ontology: Prior Art | Eval (prior-art) | project | Accepted | modulate2 |
+| [SEED-0024](Eval.PriorArt.FormOntology.md) | The Form Ontology: Prior Art | Eval (prior-art) | project | Accepted | modulate2 |
 | [SEED-DRAFT-sorting-log](Log.Sorting.md) | Sorting Development Log | Log | project | Draft | — |
 | [SEED-DRAFT-visuallanguage](Survey.VisualLanguage.md) | Seed's Visual Language: Survey | Survey | project | Draft | — |
 
