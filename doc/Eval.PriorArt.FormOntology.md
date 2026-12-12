@@ -15,7 +15,7 @@ reviewed:      2026-12-12
 provenance:
   assistant:   claude-opus-5-5
 relates-to:
-  - SEED-DRAFT-formontology
+  - SEED-0023
   - SEED-0003
   - SEED-0004
   - SEED-0005
@@ -93,7 +93,7 @@ This evaluation compares the classes that carry Seed's IS/AS/BY ontology
 with five systems that model interface forms, or the values behind them:
 Magritte, JSON Forms, Apache Causeway, Cells and the dependencies and
 triggers of K. It is the companion of the critique of the form ontology
-(SEED-DRAFT-formontology), and asks of each system the questions the
+(SEED-0023), and asks of each system the questions the
 critique raised: where what is declared is kept apart from what is
 derived, how a concern is structured, how a renderer is chosen, how
 derived values propagate, and how a component the data does not imply is
@@ -312,7 +312,7 @@ own issue #2630 objects that "Toggling the enabled state produces a
 different UI schema … it destroys and re-creates the whole detail, losing
 any view state", and that "Nested and custom renderers receive a UI
 schema containing `readonly` options the user never wrote" — the
-critique's finding SEED-DRAFT-formontology-O1, reached independently. The
+critique's finding SEED-O85, reached independently. The
 issue records that "The other renderer sets never modify a given schema
 or UI schema."
 
@@ -654,18 +654,18 @@ Seed as the critique found it at `0e77066`, scored on the same rubric.
 
 **G1 — Declared apart from derived: weak.** Rendering resolves membership
 and applies the Tier-1 defaults, writing their results into the nodes
-(SEED-DRAFT-formontology-O1, SEED-DRAFT-formontology-O2). Drafts, though,
+(SEED-O85, SEED-O86). Drafts, though,
 are kept apart, as reported state owned by the server (SEED-D34), and
 errors beside them (SEED-D107).
 
 **G2 — One structured object per concern: weak.** The axes are data, not
 classes (SEED-D15), but each is spread over several slots, and features
 have widened the base class from eight slots to eighteen
-(SEED-DRAFT-formontology-O3, SEED-DRAFT-formontology-O5).
+(SEED-O87, SEED-O89).
 
 **G3 — Choice of renderer: partial.** `generate` dispatches on the medium
 and the structural class, and the medium classes come from the old system
-(SEED-DRAFT-formontology-O4). Within an atom, the method chooses by a
+(SEED-O88). Within an atom, the method chooses by a
 `case` on the first modality
 (`modulate2/modulate2.lisp:generate@0e77066`, the method on `mfn-atom`),
 so a new modality, such as `:linking` (SEED-D81), needs no slot but does
@@ -722,9 +722,9 @@ answers fit together.
 map keyed by its type, and Magritte keeps the properties of a description
 in a dictionary with defaults on the class; both let a feature add a
 concern without widening a class, which is the answer to
-SEED-DRAFT-formontology-O5. JSON Forms shows what happens when the
+SEED-O89. JSON Forms shows what happens when the
 dictionary is untyped and shared: its options became the home of every
-feature. Structured AS and BY objects (SEED-DRAFT-formontology-O3) would
+feature. Structured AS and BY objects (SEED-O87) would
 take the middle course: an object per axis, holding its sub-forms as typed
 entries, with room for entries a feature adds.
 
@@ -733,15 +733,15 @@ declared one together, ranked, and the declared one wins. The Tier-1
 defaults could be read the same way — affordances inferred from the
 modalities, ranked below what a form declares and what Tier 2 attaches —
 and `%defaults-applied` would have nothing to guard
-(SEED-DRAFT-formontology-O1).
+(SEED-O85).
 
 **Results beside the declaration.** Causeway keeps what an interaction
 derives in a model made for it; JSON Forms keeps errors beside its
 schemas, and its maintainers propose a tree of presentation nodes beside
 the declaration, keeping identity for unchanged nodes (issue #2571);
 Magritte keeps edits in mementos keyed by description. Each supports
-SEED-DRAFT-formontology-O2's direction. JSON Forms' issue #2630 is
-SEED-DRAFT-formontology-O1 found independently: renderers that wrote into
+SEED-O86's direction. JSON Forms' issue #2630 is
+SEED-O85 found independently: renderers that wrote into
 the UI schema lost view state and showed nested renderers options no one
 wrote.
 
@@ -762,7 +762,7 @@ within an atom the choice is a closed `case` on the first modality. A
 table of renderers per medium, keyed by tests over the axes, would make a
 new modality an entry rather than an edit, and would give the medium
 classes a natural home once they leave the old system
-(SEED-DRAFT-formontology-O4). Magritte's renderer names on the description
+(SEED-O88). Magritte's renderer names on the description
 are the thing to avoid.
 
 **Attaching from outside.** Seed's design holds up against the others.
@@ -810,6 +810,6 @@ named place. K's handful of attributes is the measure of how small the
 vocabulary can be.
 
 **Carried to the critique.** The lessons bearing on each finding are
-recorded in the Seeds of SEED-DRAFT-formontology-O1 to
-SEED-DRAFT-formontology-O5 and in the critique's Synthesis, so that the
+recorded in the Seeds of SEED-O85 to
+SEED-O89 and in the critique's Synthesis, so that the
 questions for the refactor Plan are kept in one place.

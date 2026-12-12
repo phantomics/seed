@@ -1,5 +1,5 @@
 ---
-id:            SEED-DRAFT-formontology
+id:            SEED-0023
 title:         "The Form Ontology: Critique"
 genre:         Eval
 subtype:       critique
@@ -70,12 +70,12 @@ cites:
     locator:   "D. Kochmański, European Lisp Symposium 2017, https://mcclim.common-lisp.dev/static/documents/mcclim-demo.pdf"
     external:  true
 open-questions:
-  - SEED-DRAFT-formontology-O1
-  - SEED-DRAFT-formontology-O2
-  - SEED-DRAFT-formontology-O3
-  - SEED-DRAFT-formontology-O4
-  - SEED-DRAFT-formontology-O5
-  - SEED-DRAFT-formontology-O6
+  - SEED-O85
+  - SEED-O86
+  - SEED-O87
+  - SEED-O88
+  - SEED-O89
+  - SEED-O90
 ---
 
 # The Form Ontology: Critique
@@ -201,7 +201,7 @@ context in which the node was built.
 
 ## Findings
 
-### SEED-DRAFT-formontology-O1 — Rendering writes into the tree, and keeps the medium's results there
+### SEED-O85 — Rendering writes into the tree, and keeps the medium's results there
 
 **Rationale:** SEED-D16 splits expression into two tiers, and the file's
 header gives the Tier-1 defaults their place: they are "injected at
@@ -252,7 +252,7 @@ wins without overwriting the other: read the same way, the Tier-1
 defaults would be inferred affordances, ranked below what a form declares
 and what Tier 2 attaches, and the flag would have nothing to guard.
 
-### SEED-DRAFT-formontology-O2 — The results of passes are kept on the nodes
+### SEED-O86 — The results of passes are kept on the nodes
 
 **Rationale:** SEED-D15 placed `controls` on the class from the start, and
 SEED-D35 decided that "manifestations gain slots for membership and the
@@ -301,7 +301,7 @@ keeping with the storage beside the tree, each pass's results declared as
 its outputs and assigned by nothing else
 (SEED-DRAFT-formontology-priorart).
 
-### SEED-DRAFT-formontology-O3 — Each axis is split across slots
+### SEED-O87 — Each axis is split across slots
 
 **Rationale:** Layout is "a structured AS sub-form" (SEED-D21), and
 membership, submission, processors and grouping are written as sub-forms of
@@ -341,7 +341,7 @@ untyped alternative, its `options` having become the home of every
 feature (SEED-DRAFT-formontology-priorart). An axis object holding its
 sub-forms as typed entries would take the middle course.
 
-### SEED-DRAFT-formontology-O4 — The ontology takes its medium and rendering from the old system
+### SEED-O88 — The ontology takes its medium and rendering from the old system
 
 **Rationale:** SEED-D17 kept the dependency between the systems acyclic —
 `modulate2` depends on `modulate`, never the reverse — with hooks through
@@ -372,7 +372,7 @@ factories; in both an application extends the choice by adding to a list
 keyed by tests over the axes, would make a new modality an entry rather
 than an edit, and would give the medium classes a home once they move.
 
-### SEED-DRAFT-formontology-O5 — Each feature has widened the base class
+### SEED-O89 — Each feature has widened the base class
 
 **Rationale:** Each slot was added for a feature that needed it: labels
 (SEED-D96), records (SEED-D102), membership and submission (SEED-D35), the
@@ -388,13 +388,13 @@ no slot, because the value and the modality said enough (C5).
 `:linking` modality in `modulate2/modulate2.lisp:generate@0e77066`.
 **Severity:** medium
 **Seed:** With declared data kept to a few slots, the axes as objects
-(SEED-DRAFT-formontology-O3) and pass results beside the tree
-(SEED-DRAFT-formontology-O2), a feature adds a sub-form to an axis or a
+(SEED-O87) and pass results beside the tree
+(SEED-O86), a feature adds a sub-form to an axis or a
 table to a pass, and the class stays as it is. Causeway's facets and
 Magritte's properties both let a feature add a concern without widening a
 class (SEED-DRAFT-formontology-priorart).
 
-### SEED-DRAFT-formontology-O6 — The path is written and never read
+### SEED-O90 — The path is written and never read
 
 **Rationale:** SEED-D40, answering the conflation SEED-O55 found in the old
 system's `:meta-path`, separated data addresses from navigation keys, and
@@ -460,8 +460,8 @@ Table: The treatment proposed for the slots, by kind.
 | Kind | Slots | Treatment |
 |---|---|---|
 | Declared | value, is, as, by, name, label, record | Stay on the class |
-| Parts of an axis | member (AS); submits, adapting (BY); layout (AS) and valence (BY) on the subclasses | Held by structured AS and BY objects (SEED-DRAFT-formontology-O3) |
-| Results of passes | collections, field-record, submits-to, controls, defaults-applied, sorting; and path | Kept in tables beside the tree, which stays free of them; controls as generated children; the flag and the path removed (SEED-DRAFT-formontology-O1, SEED-DRAFT-formontology-O2, SEED-DRAFT-formontology-O6) |
+| Parts of an axis | member (AS); submits, adapting (BY); layout (AS) and valence (BY) on the subclasses | Held by structured AS and BY objects (SEED-O87) |
+| Results of passes | collections, field-record, submits-to, controls, defaults-applied, sorting; and path | Kept in tables beside the tree, which stays free of them; controls as generated children; the flag and the path removed (SEED-O85, SEED-O86, SEED-O90) |
 | Structure | members, on the subclasses | Stays on the subclasses; Tier 2's rewrite counted as a stage of construction |
 | Environment | context | Stays on the class (SEED-D43) |
 
@@ -545,13 +545,13 @@ be small enough to check — a few kinds of thing, each with a named place.
 
 **Themes, by severity.**
 
-- **High:** rendering is not a function (SEED-DRAFT-formontology-O1). It
+- **High:** rendering is not a function (SEED-O85). It
   blocks independence of medium, which the terminal medium and Lexter
   (SEED-0021) will need.
 - **Medium:** pass results on the nodes, axes split across slots, growth by
-  slot, and the dependence on the old system (SEED-DRAFT-formontology-O2 to
-  SEED-DRAFT-formontology-O5).
-- **Low:** the dead path (SEED-DRAFT-formontology-O6).
+  slot, and the dependence on the old system (SEED-O86 to
+  SEED-O89).
+- **Low:** the dead path (SEED-O90).
 
 **Seeds for the Plan ahead.**
 
@@ -571,7 +571,7 @@ be small enough to check — a few kinds of thing, each with a named place.
   structured axes is what a Datum or Instances payload would carry; the
   passes' tables would be recomputed on arrival (SEED-O17).
 - **Retiring `modulate`.** Moving the medium classes and `render` first
-  (SEED-DRAFT-formontology-O4), then the portal's frame and the systems
+  (SEED-O88), then the portal's frame and the systems
   still in the old grammar — the portal, `abcd` and `demo.sheet` — which
   use some thirty of its symbols.
 

@@ -32,8 +32,8 @@ Table: Documents in the SEED namespace.
 | [SEED-0020](Log.LegacyCleanup.md) | Legacy Cleanup: Development Log | Log | project | Implemented | — |
 | [SEED-0021](Eval.DrawableInterfaces.md) | Drawable Interfaces: Renderers for Sheets, Charts and Drawing as Prior Art | Eval (prior-art) | project | Accepted | — |
 | [SEED-0022](Plan.Sorting.md) | Sorting: Development Plan | Plan | project | Accepted | — |
-| [SEED-DRAFT-formontology](Eval.Critique.FormOntology.md) | The Form Ontology: Critique | Eval (critique) | project | Draft | modulate2 |
-| [SEED-DRAFT-formontology-priorart](Eval.PriorArt.FormOntology.md) | The Form Ontology: Prior Art | Eval (prior-art) | project | Draft | modulate2 |
+| [SEED-0023](Eval.Critique.FormOntology.md) | The Form Ontology: Critique | Eval (critique) | project | Accepted | modulate2 |
+| [SEED-DRAFT-formontology-priorart](Eval.PriorArt.FormOntology.md) | The Form Ontology: Prior Art | Eval (prior-art) | project | Accepted | modulate2 |
 | [SEED-DRAFT-sorting-log](Log.Sorting.md) | Sorting Development Log | Log | project | Draft | — |
 | [SEED-DRAFT-visuallanguage](Survey.VisualLanguage.md) | Seed's Visual Language: Survey | Survey | project | Draft | — |
 
@@ -248,12 +248,12 @@ Table: Decision, open-question, and memo records in the SEED namespace.
 | [SEED-O82](Plan.Sorting.md#seed-o82--undoing-a-move) | Open question | Undoing a move | — | SEED-0022 |
 | [SEED-O83](Plan.Sorting.md#seed-o83--sorting-beyond-lists) | Open question | Sorting beyond lists | — | SEED-0022 |
 | [SEED-O84](Plan.Sorting.md#seed-o84--a-move-in-philo) | Open question | A move in Philo | — | SEED-0022 |
-| [SEED-DRAFT-formontology-O1](Eval.Critique.FormOntology.md#seed-draft-formontology-o1--rendering-writes-into-the-tree-and-keeps-the-mediums-results-there) | Open question | Rendering writes into the tree, and keeps the medium's results there | — | SEED-DRAFT-formontology |
-| [SEED-DRAFT-formontology-O2](Eval.Critique.FormOntology.md#seed-draft-formontology-o2--the-results-of-passes-are-kept-on-the-nodes) | Open question | The results of passes are kept on the nodes | — | SEED-DRAFT-formontology |
-| [SEED-DRAFT-formontology-O3](Eval.Critique.FormOntology.md#seed-draft-formontology-o3--each-axis-is-split-across-slots) | Open question | Each axis is split across slots | — | SEED-DRAFT-formontology |
-| [SEED-DRAFT-formontology-O4](Eval.Critique.FormOntology.md#seed-draft-formontology-o4--the-ontology-takes-its-medium-and-rendering-from-the-old-system) | Open question | The ontology takes its medium and rendering from the old system | — | SEED-DRAFT-formontology |
-| [SEED-DRAFT-formontology-O5](Eval.Critique.FormOntology.md#seed-draft-formontology-o5--each-feature-has-widened-the-base-class) | Open question | Each feature has widened the base class | — | SEED-DRAFT-formontology |
-| [SEED-DRAFT-formontology-O6](Eval.Critique.FormOntology.md#seed-draft-formontology-o6--the-path-is-written-and-never-read) | Open question | The path is written and never read | — | SEED-DRAFT-formontology |
+| [SEED-O85](Eval.Critique.FormOntology.md#seed-o85--rendering-writes-into-the-tree-and-keeps-the-mediums-results-there) | Open question | Rendering writes into the tree, and keeps the medium's results there | — | SEED-0023 |
+| [SEED-O86](Eval.Critique.FormOntology.md#seed-o86--the-results-of-passes-are-kept-on-the-nodes) | Open question | The results of passes are kept on the nodes | — | SEED-0023 |
+| [SEED-O87](Eval.Critique.FormOntology.md#seed-o87--each-axis-is-split-across-slots) | Open question | Each axis is split across slots | — | SEED-0023 |
+| [SEED-O88](Eval.Critique.FormOntology.md#seed-o88--the-ontology-takes-its-medium-and-rendering-from-the-old-system) | Open question | The ontology takes its medium and rendering from the old system | — | SEED-0023 |
+| [SEED-O89](Eval.Critique.FormOntology.md#seed-o89--each-feature-has-widened-the-base-class) | Open question | Each feature has widened the base class | — | SEED-0023 |
+| [SEED-O90](Eval.Critique.FormOntology.md#seed-o90--the-path-is-written-and-never-read) | Open question | The path is written and never read | — | SEED-0023 |
 | [SEED-DRAFT-keymaps-O14](Arch.Keymaps.md#seed-draft-keymaps-o14--depth-on-controls-of-its-own) | Open question | Depth on controls of its own | — | SEED-0017 |
 | [SEED-DRAFT-keymaps-O15](Arch.Keymaps.md#seed-draft-keymaps-o15--the-four-directions-if-depth-leaves-them) | Open question | The four directions, if depth leaves them | — | SEED-0017 |
 | [SEED-DRAFT-keymaps-O16](Arch.Keymaps.md#seed-draft-keymaps-o16--the-controls-for-in-and-out) | Open question | The controls for in and out | — | SEED-0017 |
