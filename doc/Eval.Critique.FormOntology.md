@@ -18,6 +18,7 @@ relates-to:
   - SEED-0015
   - SEED-0016
   - SEED-0017
+  - SEED-0021
   - SEED-0022
   - VOX-DRAFT-vox
 cites:
@@ -118,7 +119,7 @@ chapter 23 were confirmed against its HTML edition; those in chapters 21,
 
 **Left unexamined:** the internals of the `generate` methods beyond where
 they touch the tree's slots; the `:adapting` processors branches supply,
-of which few exist; the old grammar's views, beyond the old system's
+of which none exist yet; the old grammar's views, beyond the old system's
 classes; performance; and the browser client.
 
 ## The Shared Scenario
@@ -131,7 +132,8 @@ controls that submit (SEED-D35, SEED-D95, SEED-D96, SEED-D107).
 sortable: keys, records, drag handles (SEED-D111–SEED-D119).
 
 **S3 — One tree, rendered twice.** The same tree counted and then rendered,
-as the navigation projection does, or rendered for two media — the browser
+as the navigation projection does (SEED-D38), on which the keymapping
+architecture builds (SEED-0017), or rendered for two media — the browser
 and a terminal, for which the old system already defines a medium class.
 
 **S4 — A new modality or sub-form.** The wiki's links, a modality
@@ -165,7 +167,7 @@ Table: The slots of `manifestation` and its subclasses at `0e77066`, by what kin
 | Slot | Kind | Set by | Read by |
 |---|---|---|---|
 | `%value` | Declared | Construction | Rendering throughout |
-| `%is` | Declared | Construction, inferred when absent | `resolve-is` |
+| `%is` | Declared | Construction, via `resolve-is`, inferred when absent | `validate-submission` |
 | `%as` | Declared: the flat roles only | Construction, via `parse-as-spec` | Rendering, the projection |
 | `%by` | Declared: the flat modalities only | Construction, via `parse-by-spec` | Throughout |
 | `%name` | Declared | Construction | Throughout |
@@ -196,15 +198,18 @@ context in which the node was built.
 
 ### SEED-DRAFT-formontology-O1 — Rendering writes into the tree, and keeps the medium's results there
 
-**Rationale:** The Tier-1 defaults are "injected at generate time when the
-medium is known" (SEED-D16): what a modality affords depends on the medium,
-so the defaults are applied when the medium is in hand. Membership is
-resolved once at the root of each rendering, so that every field and
-control finds its collection before it is drawn (SEED-D35).
+**Rationale:** SEED-D16 splits expression into two tiers, and the file's
+header gives the Tier-1 defaults their place: they are "injected at
+generate time when the medium is known" (`modulate2/modulate2.lisp@0e77066`,
+its opening comment). What a modality affords depends on the medium, so
+the defaults are applied when the medium is in hand. And "the server
+resolves membership when it renders" (SEED-D35), once at the root of each
+rendering, so that every field and control finds its collection before it
+is drawn.
 **Objection:** `generate` is not a function of the tree and the medium. Its
 around-method resolves membership, writing `%collections`, `%field-record`
 and `%submits-to` into the nodes, and runs the Tier-1 defaults, which push
-controls and drag handles into `%controls` and write `%sorting`; a flag,
+controls and drag handles into `%controls` and write `%sorting` (S2); a flag,
 `%defaults-applied`, stops a second rendering from adding them again.
 Counting a node's stops for the navigation projection runs the defaults
 too. So the tree, built to be independent of the medium, holds after its
@@ -235,22 +240,25 @@ determine an affordance — and their results need not outlive a rendering.
 
 ### SEED-DRAFT-formontology-O2 — The results of passes are kept on the nodes
 
-**Rationale:** Keeping each pass's results on the node it concerns lets
-rendering read them where it already is, with no lookup, and SEED-D15
-placed `controls` on the class from the start.
+**Rationale:** SEED-D15 placed `controls` on the class from the start, and
+SEED-D35 decided that "manifestations gain slots for membership and the
+collection a control submits". Keeping each pass's results on the node it
+concerns lets rendering read them where it already is, with no lookup.
 **Objection:** Six of the base class's eighteen slots hold a pass's results
 or guard a pass, and nothing in the class says which slots are valid before
-which pass. A field's `%collections` is empty until membership has been
-resolved, a sequence's members have no `%sorting` until the defaults have
-run, and the order of the passes is fixed only by the code that calls
-them (C1, C6). Every pass added widens the base class, and every node
+which pass. In the article form (S1), a field's `%collections` and
+`%field-record` are empty, and a control's `%submits-to`, until membership
+has been resolved; a sequence's members have no `%sorting` until the
+defaults have run (S2); and the order of the passes is fixed only by the
+code that calls them (C1, C6). Every pass added widens the base class, and every node
 carries every pass's slots, though most apply to fields, submitting
 controls or sortable items alone (C5). SEED-O5's question of order among
 the Tier-2 processors is harder to answer while passes see each other's
 writes in the nodes themselves.
 **Evidence:** "The Class Today"; `modulate2/modulate2.lisp:resolve-membership@0e77066`,
 `modulate2/modulate2.lisp:apply-reducing-default@0e77066`,
-`modulate2/modulate2.lisp:apply-sorting-default@0e77066`; SEED-D15, SEED-O5.
+`modulate2/modulate2.lisp:apply-sorting-default@0e77066`; SEED-D15,
+SEED-D35, SEED-O5.
 **Severity:** medium
 **Seed:** Keep each pass's results in a table of its own, keyed by node,
 beside a tree the passes do not change. Compilers keep semantic analysis
@@ -283,7 +291,9 @@ axis is spread over `%member`, `%layout`, `%submits`, `%adapting` and
 `%valence`, two of them on the subclasses alone. An axis is therefore not
 one value: to know a node's BY, one reads four slots (C2). Each new sub-form
 has so far meant a new slot, and the parsing functions must learn each
-(C5). SEED-D15 made the axes slot data rather than classes; the data has
+(C5). Of the additions in S4, the `:linking` modality needed nothing, but
+sorting's keys brought one more slot, `%sorting`, holding what the
+default derives for each item. SEED-D15 made the axes slot data rather than classes; the data has
 become several slots per axis.
 **Evidence:** `modulate2/modulate2.lisp:parse-by-spec@0e77066` (its
 docstring: "returns four values: the modality keyword list, the valence
@@ -338,8 +348,8 @@ membership pass's results, the branch context (SEED-D43), and sorting's keys
 it to eighteen, at about one slot per feature, and every node carries every
 slot whether or not the feature applies to it. Sheets, charts and drawing
 (SEED-0021) and branches in other images (S5) are still to come. The wiki's
-links show the alternative: the `:linking` modality (SEED-D81) needed no
-slot, because the value and the modality said enough (C5).
+links (S4) show the alternative: the `:linking` modality (SEED-D81) needed
+no slot, because the value and the modality said enough (C5).
 **Evidence:** SEED-D15's list of slots against "The Class Today"; the
 `:linking` modality in `modulate2/modulate2.lisp:generate@0e77066`.
 **Severity:** medium
@@ -350,18 +360,27 @@ table to a pass, and the class stays as it is.
 
 ### SEED-DRAFT-formontology-O6 — The path is written and never read
 
-**Rationale:** Each node was to record its path from the root, "for
-addressing within a tree" (the slot's documentation).
-**Objection:** `express-new` writes `%path`, and nothing reads it. Addressing
-has since been settled elsewhere: data addresses stay on the server, apart
-from the navigation keys (SEED-D40), which answered the conflation
-SEED-O55 described in the old system's `:meta-path`. The slot is dead
+**Rationale:** SEED-D40, answering the conflation SEED-O55 found in the old
+system's `:meta-path`, separated data addresses from navigation keys, and
+decided that "`mfn-path`, the source position `express-new` records, stays
+a server-side data address for write-back and is not rendered". The slot's
+documentation agrees: a "path from root to this element, for addressing
+within a tree".
+**Objection:** `express-new` writes `%path`, and nothing reads it. The
+write-back it was kept for has come to rest on other keys: drafts are kept
+by field name and by the record a collection edits (SEED-D34, SEED-D102),
+a sortable item is named by its name, record or value (SEED-D113), and the
+catalog's moves resolve those keys against the forms they read
+(SEED-D119). A positional path goes stale after an insert or a sort, as
+SEED-O55 observed, and none of these paths uses it. The slot is dead
 weight on every node (C5).
 **Evidence:** `modulate2/modulate2.lisp:express-new@0e77066` writes it;
 `mfn-path` occurs elsewhere only in `modulate2/package.lisp@0e77066`'s
-exports; SEED-D40, SEED-O55.
+exports; SEED-D34, SEED-D40, SEED-D102, SEED-D113, SEED-D119, SEED-O55.
 **Severity:** low
-**Seed:** Remove the slot and its export.
+**Seed:** Remove the slot and its export. This would supersede SEED-D40's
+clause on `mfn-path`, keeping its separation of data addresses from
+navigation keys: the data addresses are the names and records above.
 
 ## What Held Up
 
@@ -369,14 +388,19 @@ exports; SEED-D40, SEED-O55.
   each combination of axes holds: the old system's catalogue of component
   and role classes shows the combinatorial cost it avoided, and the wiki's
   `:linking` modality (SEED-D81) was added without a class or a slot.
-- **What the data is, apart from the role it plays.** A CLIM presentation
-  type answers both at once: it says what objects belong to it, and it
+- **What the data is, apart from the role it plays.** SEED-0005 traces IS
+  to CLIM's lattice of presentation types. A presentation type, though,
+  answers two questions at once: it says what objects belong to it, and it
   distinguishes, in the Guided Tour's example, an integer 72 shown as a
   heart rate from one shown as a temperature; what an object is beyond
   that is left to its Lisp type. The specification itself leaves open "How
   do they relate to CL types and CLOS classes?" (CLIM II §23.1, cited).
   Seed's IS and AS keep the two questions apart, and neither depends on the
-  value's Lisp type alone.
+  value's Lisp type alone. The separation holds as declared but is barely
+  exercised yet: at `0e77066` only `validate-submission` reads IS, and
+  rendering never does. CLIM's types drive both how a value
+  is shown and how it is read (SEED-0005), and IS is likely to find more
+  uses in rendering — the choice of an input for a field, for one.
 - **The declared slots.** Value, IS, AS, BY, name, label and record are what
   an author writes, and they serve every pass; name and record give the
   stable keys sorting relies on (SEED-D113).
@@ -402,7 +426,24 @@ Table: The treatment proposed for the slots, by kind.
 | Declared | value, is, as, by, name, label, record | Stay on the class |
 | Parts of an axis | member (AS); submits, adapting (BY); layout (AS) and valence (BY) on the subclasses | Held by structured AS and BY objects (SEED-DRAFT-formontology-O3) |
 | Results of passes | collections, field-record, submits-to, controls, defaults-applied, sorting; and path | Kept in tables beside the tree, which stays free of them; controls as generated children; the flag and the path removed (SEED-DRAFT-formontology-O1, SEED-DRAFT-formontology-O2, SEED-DRAFT-formontology-O6) |
+| Structure | members, on the subclasses | Stays on the subclasses; Tier 2's rewrite counted as a stage of construction |
 | Environment | context | Stays on the class (SEED-D43) |
+
+Tier 2's `:adapting` processors do write into the tree: they may replace
+any node, and `map-members` sets a node's `%members` to the results
+(`modulate2/modulate2.lisp:apply-named-processors@0e77066`). This is
+taken here as the last stage of construction, not as a pass of the kind
+the findings object to. `manifest` runs it directly after `express-new`
+and returns "a tree ready to render"
+(`modulate2/modulate2.lisp:manifest@0e77066`); it is independent of the
+medium (SEED-D16), and nothing reads the tree before it finishes. C1's
+"once built" is counted from there. The tree is still built afresh for
+each request, so a user's change — a sort, say — does not rewrite
+`%members` in place: a move is applied to a draft or to the source
+(SEED-D112, SEED-D119), and the next tree is built with the members in
+their new order. No branch supplies processors at `0e77066`, and nothing
+yet calls `manifest`, not even the tests, so the stage has not been
+exercised.
 
 Flutter offers the closest working model of the result. Its widgets are
 immutable descriptions — "all their fields must be final" — and cheap to
@@ -432,8 +473,9 @@ presents its current value, as a Seed field shows what it edits.
 CLIM also gives a warning. Its specification leaves its own foundations
 open, with notes such as "Describe exactly what a presentation is" (§23.2);
 its users report a "Huge learning curve" and that "The API is huge"
-(Goldman 2009, cited), and its implementers "software complexity with
-little material" (Kochmański 2017, cited). McCLIM still does not check that
+(Goldman 2009, cited); and one of McCLIM's maintainers names, as "One of the most
+discouraging parts of using CLIM", "the software complexity with little
+material that helps to understand how to use it" (Kochmański 2017, cited). McCLIM still does not check that
 an object belongs to the type it is presented as: the check is commented
 out, lest enforcing it break existing programs
 (`Toolkits/CLIM/presentations/presentation-types.lisp` at `f2230fc6`). A
