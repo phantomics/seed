@@ -7,7 +7,11 @@ scope:         project
 project:       Seed
 component:     modulate2
 language:      en
-status:        Draft
+status:        Accepted
+authors:
+  - Andrew Sengul
+approved-by:   Andrew Sengul
+reviewed:      2026-12-12
 provenance:
   assistant:   claude-opus-5-5
 relates-to:
@@ -20,6 +24,7 @@ relates-to:
   - SEED-0017
   - SEED-0021
   - SEED-0022
+  - SEED-DRAFT-formontology-priorart
   - VOX-DRAFT-vox
 cites:
   - title:     "Flutter architectural overview"
@@ -237,6 +242,15 @@ presentation's type, the input context and the command table in force
 `Toolkits/CLIM/presentations/translators.lisp` at `f2230fc6`, cited). Seed's
 Tier-1 defaults are already rules of this kind — a modality and a medium
 determine an affordance — and their results need not outlive a rendering.
+Two lessons from the prior-art evaluation
+(SEED-DRAFT-formontology-priorart) bear on this finding. JSON Forms'
+maintainers reached it independently: renderers that wrote `readonly`
+into the UI schema lost view state and showed nested renderers options no
+one wrote (issue #2630). And Apache Causeway holds an inferred facet and a
+declared one together, ranked by precedence, so that the declared one
+wins without overwriting the other: read the same way, the Tier-1
+defaults would be inferred affordances, ranked below what a form declares
+and what Tier 2 attaches, and the flag would have nothing to guard.
 
 ### SEED-DRAFT-formontology-O2 — The results of passes are kept on the nodes
 
@@ -278,6 +292,14 @@ value, whether it has changed — is kept in updating output records in the
 output tree, never on the application's objects (CLIM II §21.2, not
 confirmed; McCLIM's `standard-updating-output-record` in
 `Toolkits/CLIM/extended-output/output-record.lisp` at `f2230fc6`).
+Causeway keeps what an interaction derives in a model made for that
+interaction, and Magritte keeps edits in mementos keyed by description;
+Cells, the counterexample, keeps derived values on the nodes and makes
+that safe by telling inputs from derived values, recording dependencies,
+and deferring effects until values are consistent — a discipline worth
+keeping with the storage beside the tree, each pass's results declared as
+its outputs and assigned by nothing else
+(SEED-DRAFT-formontology-priorart).
 
 ### SEED-DRAFT-formontology-O3 — Each axis is split across slots
 
@@ -312,7 +334,12 @@ a name, parameters and options in one value, `((name parameters…)
 options…)`, where the parameters narrow which objects belong to the type
 and the options "affect the use or appearance of the presentation, but not
 its semantic meaning" (CLIM II §23.3, cited) — the place Seed's layout
-would take in a structured AS.
+would take in a structured AS. Causeway holds each concern as a facet in a
+map keyed by its type, and Magritte keeps a description's properties in a
+dictionary with defaults on the class; JSON Forms shows the risk of the
+untyped alternative, its `options` having become the home of every
+feature (SEED-DRAFT-formontology-priorart). An axis object holding its
+sub-forms as typed entries would take the middle course.
 
 ### SEED-DRAFT-formontology-O4 — The ontology takes its medium and rendering from the old system
 
@@ -336,7 +363,14 @@ old grammar's last views are gone. In CLIM the counterpart of the medium,
 the view (`textual-view`, `gadget-view` and others), belongs to the core
 of the presentation model, and presentation methods dispatch on the
 presentation type and the view together (CLIM II §23.3.3, §23.6, cited), as
-Seed's `generate` dispatches on the medium and the class.
+Seed's `generate` dispatches on the medium and the class. Within an atom,
+though, the choice is a closed `case` on the first modality, so a new
+modality needs a new branch in that method. JSON Forms chooses renderers
+by ranked tests over the declaration, and Causeway by a chain of
+factories; in both an application extends the choice by adding to a list
+(SEED-DRAFT-formontology-priorart). A table of renderers per medium,
+keyed by tests over the axes, would make a new modality an entry rather
+than an edit, and would give the medium classes a home once they move.
 
 ### SEED-DRAFT-formontology-O5 — Each feature has widened the base class
 
@@ -356,7 +390,9 @@ no slot, because the value and the modality said enough (C5).
 **Seed:** With declared data kept to a few slots, the axes as objects
 (SEED-DRAFT-formontology-O3) and pass results beside the tree
 (SEED-DRAFT-formontology-O2), a feature adds a sub-form to an axis or a
-table to a pass, and the class stays as it is.
+table to a pass, and the class stays as it is. Causeway's facets and
+Magritte's properties both let a feature add a concern without widening a
+class (SEED-DRAFT-formontology-priorart).
 
 ### SEED-DRAFT-formontology-O6 — The path is written and never read
 
@@ -445,7 +481,32 @@ their new order. No branch supplies processors at `0e77066`, and nothing
 yet calls `manifest`, not even the tests, so the stage has not been
 exercised.
 
-Flutter offers the closest working model of the result. Its widgets are
+Its purpose, though, is one no other part of the model serves: attaching
+an ancillary component that is not a natural part of the data it
+accompanies. Its first intended use is a list of uploaded files. The data
+is a plain list of Lisp pathnames, and nothing in it implies a dialog for
+uploading another, but a branch that accepts uploads would attach one, at
+the end of the list, by a processor named in the list's `:adapting`
+hooks. A colour picker for code that generates colour specifications —
+LASS, say, compiled to CSS — is another: a complex construct that should
+not be attached by default to every colour specification, the more so
+since several kinds of picker could be offered, each by its own
+processor. The refactor should keep the stage, and the Plan should place
+it among the passes as the last stage of construction. The prior art
+supports the design (SEED-DRAFT-formontology-priorart): Causeway's mixins
+and Magritte's extensions attach to every instance of a type or every
+user of a class, where `:adapting`, like JSON Forms' renderer list, lets a
+declaration name where a component may be attached and the application
+decide what is attached. JSON Forms names that point in its UI schema,
+apart from the data's schema; Seed names it in the annotation on the data
+itself, leaving the data's value untouched. What the others add is a placement for what is attached, as
+Causeway's layout places a contributed action beside the member it
+concerns.
+
+Flutter offers a close working model of the result, and Apache Causeway
+another, its concerns held as typed facets and each interaction's results
+in a model made for it (SEED-DRAFT-formontology-priorart). Flutter's
+widgets are
 immutable descriptions — "all their fields must be final" — and cheap to
 rebuild; its elements give each placement of a widget an identity and keep
 its state; its render objects hold the geometry derived for drawing;
