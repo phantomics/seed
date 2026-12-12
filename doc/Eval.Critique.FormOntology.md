@@ -1,0 +1,477 @@
+---
+id:            SEED-DRAFT-formontology
+title:         "The Form Ontology: Critique"
+genre:         Eval
+subtype:       critique
+scope:         project
+project:       Seed
+component:     modulate2
+language:      en
+status:        Draft
+provenance:
+  assistant:   claude-opus-5-5
+relates-to:
+  - SEED-0003
+  - SEED-0004
+  - SEED-0005
+  - SEED-0009
+  - SEED-0015
+  - SEED-0016
+  - SEED-0017
+  - SEED-0022
+  - VOX-DRAFT-vox
+cites:
+  - title:     "Flutter architectural overview"
+    locator:   "https://docs.flutter.dev/resources/architectural-overview (Flutter 3.50; consulted December 2026)"
+    external:  true
+  - title:     "Inside Flutter"
+    locator:   "https://docs.flutter.dev/resources/inside-flutter (Flutter 3.50; consulted December 2026)"
+    external:  true
+  - title:     "Flutter API: Widget, Widget.canUpdate, InheritedWidget, ParentData, ParentDataWidget"
+    locator:   "https://api.flutter.dev/flutter/widgets/ and /rendering/ (consulted December 2026)"
+    external:  true
+  - title:     "Semantics of context-free languages"
+    locator:   "D. E. Knuth, Mathematical Systems Theory 2 (1968) 127–145, doi:10.1007/BF01692511 (abstract consulted)"
+    external:  true
+  - title:     "Persistence, façades and Roslyn's red-green trees"
+    locator:   "Eric Lippert, https://ericlippert.com/2012/06/08/red-green-trees/ (June 2012, with 2020 commentary)"
+    external:  true
+  - title:     "Work with the .NET Compiler Platform SDK semantic model"
+    locator:   "Microsoft Learn, https://learn.microsoft.com/en-us/dotnet/csharp/roslyn-sdk/work-with-semantics (consulted December 2026)"
+    external:  true
+  - title:     "rust-analyzer: Architecture"
+    locator:   "github.com/rust-lang/rust-analyzer, docs/book/src/contributing/architecture.md at commit faf2643b"
+    external:  true
+  - title:     "Common Lisp Interface Manager CLIM II Specification"
+    locator:   "HTML edition by Gilbert Baumann, http://bauhh.dyndns.org:8000/clim-spec/index.html (consulted December 2026); TeX source in McCLIM, Documentation/Specification/ at commit f2230fc6"
+    external:  true
+  - title:     "McCLIM"
+    locator:   "https://codeberg.org/McCLIM/McCLIM at commit f2230fc6 (2026-11-26); the GitHub mirror is frozen at c5bc6cb7 (2023-03-13)"
+    external:  true
+  - title:     "A Free Implementation of CLIM"
+    locator:   "R. Strandh and T. Moore, 2002, https://mcclim.common-lisp.dev/static/documents/clim-paper.pdf"
+    external:  true
+  - title:     "An Implementation of CLIM Presentation Types"
+    locator:   "T. Moore, Journal of Universal Computer Science 14(20), 2008, https://www.jucs.org/jucs_14_20/an_implementation_of_clim/jucs_14_20_3358_3369_moore.pdf"
+    external:  true
+  - title:     "A Guided Tour of CLIM"
+    locator:   "R. Rao, W. M. York and D. Doughty, 1991, updated by C. Fruhwirth, 2006, https://mcclim.common-lisp.dev/static/documents/guided-tour.pdf"
+    external:  true
+  - title:     "Lisp GUIs"
+    locator:   "R. P. Goldman, slides for TC Lispers, 2009-08-18, http://nklein.com/wp-content/uploads/2009/12/lisp-guis.pdf"
+    external:  true
+  - title:     "McCLIM Demonstration"
+    locator:   "D. Kochmański, European Lisp Symposium 2017, https://mcclim.common-lisp.dev/static/documents/mcclim-demo.pdf"
+    external:  true
+open-questions:
+  - SEED-DRAFT-formontology-O1
+  - SEED-DRAFT-formontology-O2
+  - SEED-DRAFT-formontology-O3
+  - SEED-DRAFT-formontology-O4
+  - SEED-DRAFT-formontology-O5
+  - SEED-DRAFT-formontology-O6
+---
+
+# The Form Ontology: Critique
+
+This critique examines the classes that carry Seed's IS/AS/BY ontology in
+`modulate2` — chiefly the `manifestation` class, whose slots have grown from
+eight to eighteen since it was introduced (SEED-D15) — and asks whether
+they can serve as Seed's one model of interface forms. That model must soon
+supplant the old `modulate` system, whose own classes give the critique its
+comparison. The critique is to inform the refactor immediately ahead and
+the continuing work on the ontology; like the other evaluations, it may
+grow as the work proceeds and as more prior art is examined.
+
+## Method
+
+**The target.** `modulate2/modulate2.lisp` at revision `0e77066`: the class
+`manifestation` and its subclasses `mfn-atom`, `mfn-sequence` and
+`mfn-container`; construction by
+`modulate2/modulate2.lisp:express-new@0e77066` and
+`modulate2/modulate2.lisp:construct@0e77066`, with the axes parsed by
+`modulate2/modulate2.lisp:parse-as-spec@0e77066` and
+`modulate2/modulate2.lisp:parse-by-spec@0e77066`; the passes over the tree;
+and rendering by `generate`. The decisions behind them are in the Logs of
+the ontology (SEED-0003, SEED-0004) and of the CMS (SEED-0016), the CMS's
+Plan (SEED-0015) and the sorting Plan (SEED-0022). The old system is
+`modulate/modulate.lisp` at the same revision.
+
+**The stance** is a pre-mortem: suppose that, as Seed grows — sheets,
+charts, drawing, a terminal medium, branches in other images — the class
+has become unmanageable; what in its present shape would have caused that?
+
+**Independence.** The critic is not independent: this critique was
+written by an assistant in conversation with the system's author, whose
+own remark that the class was "approaching god-struct status" prompted it,
+and who proposed the treatment of its slots that the Synthesis develops.
+
+**The evidence standard.** Each finding rests on pinned code references or
+decision records, and on counts of where each slot is read and written,
+made by searching the code at the target revision. Prior art is cited:
+CLIM, the Common Lisp Interface Manager, read in its specification and in
+McCLIM's source; Flutter's three trees; and the practice in compilers of
+keeping analysis beside a syntax tree rather than in it. Quotations were
+checked against the sources. Section numbers of the CLIM specification in
+chapter 23 were confirmed against its HTML edition; those in chapters 21,
+26, 27 and 28 follow the order of its TeX source and are not confirmed.
+
+**Left unexamined:** the internals of the `generate` methods beyond where
+they touch the tree's slots; the `:adapting` processors branches supply,
+of which few exist; the old grammar's views, beyond the old system's
+classes; performance; and the browser client.
+
+## The Shared Scenario
+
+**S1 — The CMS's article form.** A collection of fields with a nested
+metadata panel, list fields edited as drafts, errors annotated, labels, and
+controls that submit (SEED-D35, SEED-D95, SEED-D96, SEED-D107).
+
+**S2 — Sorting.** The catalog's tools and the Categories list made
+sortable: keys, records, drag handles (SEED-D111–SEED-D119).
+
+**S3 — One tree, rendered twice.** The same tree counted and then rendered,
+as the navigation projection does, or rendered for two media — the browser
+and a terminal, for which the old system already defines a medium class.
+
+**S4 — A new modality or sub-form.** The wiki's links, a modality
+(SEED-D81), and sorting's keys and handles, a sub-form and an affordance,
+added to the ontology.
+
+**S5 — A form sent to another image.** A form crossing between images, as
+data or as instances (SEED-O17, VOX-DRAFT-vox).
+
+**S6 — Retiring the old system.** The portal's frame and the remaining
+systems in the old grammar moved to the new one, and `modulate` removed.
+
+## The Rubric
+
+Table: The qualities the class structure is judged against, and what holding up means for each.
+
+| Code | Quality | Holding up means |
+|---|---|---|
+| C1 | Declaration apart from derivation | What the author wrote can be told from what passes derived, and the first does not change once built |
+| C2 | One value per axis | Each of IS, AS and BY is held in one place, with its sub-forms |
+| C3 | Rendering as a function | Rendering reads the tree and the medium, and writes nothing into the tree |
+| C4 | Independence of medium | The tree holds nothing that depends on the medium it is rendered for |
+| C5 | Growth without widening | A new modality, role or affordance needs no new slot on the base class |
+| C6 | Explicit passes | Each pass, its order and its results are named, and can be checked |
+| C7 | Standing alone | The ontology needs nothing from the old system |
+
+## The Class Today
+
+Table: The slots of `manifestation` and its subclasses at `0e77066`, by what kind of thing each holds, where it is set and where it is read.
+
+| Slot | Kind | Set by | Read by |
+|---|---|---|---|
+| `%value` | Declared | Construction | Rendering throughout |
+| `%is` | Declared | Construction, inferred when absent | `resolve-is` |
+| `%as` | Declared: the flat roles only | Construction, via `parse-as-spec` | Rendering, the projection |
+| `%by` | Declared: the flat modalities only | Construction, via `parse-by-spec` | Throughout |
+| `%name` | Declared | Construction | Throughout |
+| `%label` | Declared (SEED-D96) | Construction | Fields, groups |
+| `%record` | Declared (SEED-D102) | Construction | Membership, keys |
+| `%member` | Part of AS: `(:member …)` | `parse-as-spec` | `resolve-membership` |
+| `%submits` | Part of BY: `(:submitting …)` | `parse-by-spec` | `resolve-membership`, rendering |
+| `%adapting` | Part of BY: `(:adapting …)` | `parse-by-spec` | `apply-named-processors` |
+| `%valence` (sequences) | Part of BY: `(:valence …)` | `parse-by-spec` | Rendering, sorting |
+| `%layout` (sequences, containers) | Part of AS: `(:layout …)` | `parse-as-spec` | Rendering |
+| `%members` (sequences, containers) | Structure | Construction; rewritten by Tier-2 processors | Throughout |
+| `%path` | Position at construction | `express-new` | Nothing |
+| `%collections` | Result of the membership pass | `resolve-membership` | Field rendering |
+| `%field-record` | Result of the membership pass | `resolve-membership` | Field rendering, drafts |
+| `%submits-to` | Result of the membership pass | `resolve-membership` | Control rendering |
+| `%controls` | Result of the Tier-1 pass: injected children | `apply-reducing-default`, `apply-sorting-default` | Rendering, the projection |
+| `%defaults-applied` | Guard on the Tier-1 pass | `ensure-defaults` | `ensure-defaults` |
+| `%sorting` | Result of the Tier-1 pass | `apply-sorting-default` | Rendering, the projection |
+| `%context` | The branch it was built in (SEED-D43) | Construction, from `*branch-context*` | Rendering (SEED-D101) |
+
+Of the eighteen slots of the base class, seven hold what the author
+declared (value, is, as, by, name, label, record); three hold parts of an
+axis, joined on the subclasses by two more; six hold the results of passes
+or guard them; one holds a position nothing reads; and one holds the
+context in which the node was built.
+
+## Findings
+
+### SEED-DRAFT-formontology-O1 — Rendering writes into the tree, and keeps the medium's results there
+
+**Rationale:** The Tier-1 defaults are "injected at generate time when the
+medium is known" (SEED-D16): what a modality affords depends on the medium,
+so the defaults are applied when the medium is in hand. Membership is
+resolved once at the root of each rendering, so that every field and
+control finds its collection before it is drawn (SEED-D35).
+**Objection:** `generate` is not a function of the tree and the medium. Its
+around-method resolves membership, writing `%collections`, `%field-record`
+and `%submits-to` into the nodes, and runs the Tier-1 defaults, which push
+controls and drag handles into `%controls` and write `%sorting`; a flag,
+`%defaults-applied`, stops a second rendering from adding them again.
+Counting a node's stops for the navigation projection runs the defaults
+too. So the tree, built to be independent of the medium, holds after its
+first rendering what that medium's defaults made of it, and a second
+rendering for another medium — a terminal, say (S3) — would find the first
+medium's controls already in place, and the flag set (C3, C4).
+**Evidence:** `modulate2/modulate2.lisp:generate@0e77066` (the around-method
+on `manifestation`), `modulate2/modulate2.lisp:ensure-defaults@0e77066`,
+`modulate2/modulate2.lisp:nav-stop-count@0e77066`,
+`modulate2/modulate2.lisp:apply-modality-defaults@0e77066` (dispatched on
+the medium); shown by reading which slots each writes.
+**Severity:** high
+**Seed:** Derive the Tier-1 affordances in a pass for a given medium whose
+results are kept beside the tree — controls as generated children of a
+rendering, not of the tree — so that rendering reads and does not write,
+and the flag has nothing to guard. Flutter keeps what is declared in
+immutable widgets and what is derived for drawing in a separate tree of
+render objects (Inside Flutter, cited). CLIM goes further for interaction:
+what a displayed object affords is never stored, on the object or on its
+presentation. Presentation translators are defined in command tables,
+keyed by the type presented, the type wanted and the gesture, and the
+applicable ones are found anew each time input is awaited, from the
+presentation's type, the input context and the command table in force
+(CLIM II §23.5, §23.7.1, §23.7.4; McCLIM
+`Toolkits/CLIM/presentations/translators.lisp` at `f2230fc6`, cited). Seed's
+Tier-1 defaults are already rules of this kind — a modality and a medium
+determine an affordance — and their results need not outlive a rendering.
+
+### SEED-DRAFT-formontology-O2 — The results of passes are kept on the nodes
+
+**Rationale:** Keeping each pass's results on the node it concerns lets
+rendering read them where it already is, with no lookup, and SEED-D15
+placed `controls` on the class from the start.
+**Objection:** Six of the base class's eighteen slots hold a pass's results
+or guard a pass, and nothing in the class says which slots are valid before
+which pass. A field's `%collections` is empty until membership has been
+resolved, a sequence's members have no `%sorting` until the defaults have
+run, and the order of the passes is fixed only by the code that calls
+them (C1, C6). Every pass added widens the base class, and every node
+carries every pass's slots, though most apply to fields, submitting
+controls or sortable items alone (C5). SEED-O5's question of order among
+the Tier-2 processors is harder to answer while passes see each other's
+writes in the nodes themselves.
+**Evidence:** "The Class Today"; `modulate2/modulate2.lisp:resolve-membership@0e77066`,
+`modulate2/modulate2.lisp:apply-reducing-default@0e77066`,
+`modulate2/modulate2.lisp:apply-sorting-default@0e77066`; SEED-D15, SEED-O5.
+**Severity:** medium
+**Seed:** Keep each pass's results in a table of its own, keyed by node,
+beside a tree the passes do not change. Compilers keep semantic analysis
+apart from the syntax tree for the same reasons: rust-analyzer's
+architecture states that its "syntax tree is a value type … doesn't store
+semantic info", and Roslyn answers semantic questions from a separate
+semantic model (cited). Knuth's attribute grammars give a vocabulary for
+the results: inherited ones flow down, as a field's collection and record
+do; synthesized ones flow up, as a group's count of stops does. CLIM, the
+nearest prior art in Lisp, keeps the same division between the object and
+its display: a presentation is an output record created when an object is
+displayed, holding the object, its presentation type, the view and little
+else (CLIM II §23.2; McCLIM's `presentation-mixin` in
+`Toolkits/CLIM/presentations/presentation-types.lisp` at `f2230fc6`), and the
+state of incremental redisplay — each record's `unique-id`, its cached
+value, whether it has changed — is kept in updating output records in the
+output tree, never on the application's objects (CLIM II §21.2, not
+confirmed; McCLIM's `standard-updating-output-record` in
+`Toolkits/CLIM/extended-output/output-record.lisp` at `f2230fc6`).
+
+### SEED-DRAFT-formontology-O3 — Each axis is split across slots
+
+**Rationale:** Layout is "a structured AS sub-form" (SEED-D21), and
+membership, submission, processors and grouping are written as sub-forms of
+AS and BY in the forms themselves. `parse-as-spec` and `parse-by-spec`
+separate the flat keywords from the sub-forms, so that rendering can test a
+modality with `member` and reach a sub-form by its accessor.
+**Objection:** The AS and BY slots hold only flat keywords; the rest of each
+axis is spread over `%member`, `%layout`, `%submits`, `%adapting` and
+`%valence`, two of them on the subclasses alone. An axis is therefore not
+one value: to know a node's BY, one reads four slots (C2). Each new sub-form
+has so far meant a new slot, and the parsing functions must learn each
+(C5). SEED-D15 made the axes slot data rather than classes; the data has
+become several slots per axis.
+**Evidence:** `modulate2/modulate2.lisp:parse-by-spec@0e77066` (its
+docstring: "returns four values: the modality keyword list, the valence
+spec …, the list of :adapting hook keywords …, and … what it submits");
+`modulate2/modulate2.lisp:parse-as-spec@0e77066`; SEED-D15, SEED-D21.
+**Severity:** medium
+**Seed:** Make AS and BY structured objects, each holding its flat terms and
+its sub-forms — an AS holding roles, membership and layout; a BY holding
+modalities, submission, processors, valence and, in time, sorting's
+parameters — with the manifestation holding one of each. The old system
+already kept roles as objects of their own, instances of `uir-*` classes in
+a list on the component (`modulate/modulate.lisp:has-role@0e77066`), though
+as classes per role, which SEED-D15 rightly rejected as combinatorial.
+CLIM's presentation type specifiers show one shape such an object can take:
+a name, parameters and options in one value, `((name parameters…)
+options…)`, where the parameters narrow which objects belong to the type
+and the options "affect the use or appearance of the presentation, but not
+its semantic meaning" (CLIM II §23.3, cited) — the place Seed's layout
+would take in a structured AS.
+
+### SEED-DRAFT-formontology-O4 — The ontology takes its medium and rendering from the old system
+
+**Rationale:** SEED-D17 kept the dependency between the systems acyclic —
+`modulate2` depends on `modulate`, never the reverse — with hooks through
+which `modulate` delegates the new grammar, so that forms could move to the
+new grammar one at a time while both systems ran.
+**Objection:** The medium classes (`ui-medium`, `uim-web`, `uim-terminal`)
+and `render` are defined in `modulate`, and `modulate2` imports them; its
+`generate` methods are specialised on `seed.modulate::uim-web`. The
+ontology cannot stand alone, and `modulate` cannot be removed until they
+move (C7, S6).
+**Evidence:** `modulate2/package.lisp@0e77066` (its
+`shadowing-import-from #:seed.modulate #:uim-web #:render`);
+`modulate/modulate.lisp:ui-medium@0e77066`; SEED-D17.
+**Severity:** medium
+**Seed:** Move the medium classes and `render` into `modulate2`, or into a
+small system of their own that both depend on, as the first step of
+retiring `modulate`; the hooks of SEED-D17 then run the other way until the
+old grammar's last views are gone. In CLIM the counterpart of the medium,
+the view (`textual-view`, `gadget-view` and others), belongs to the core
+of the presentation model, and presentation methods dispatch on the
+presentation type and the view together (CLIM II §23.3.3, §23.6, cited), as
+Seed's `generate` dispatches on the medium and the class.
+
+### SEED-DRAFT-formontology-O5 — Each feature has widened the base class
+
+**Rationale:** Each slot was added for a feature that needed it: labels
+(SEED-D96), records (SEED-D102), membership and submission (SEED-D35), the
+membership pass's results, the branch context (SEED-D43), and sorting's keys
+(SEED-D113, SEED-D114).
+**Objection:** The base class has grown from the eight slots SEED-D15 gave
+it to eighteen, at about one slot per feature, and every node carries every
+slot whether or not the feature applies to it. Sheets, charts and drawing
+(SEED-0021) and branches in other images (S5) are still to come. The wiki's
+links show the alternative: the `:linking` modality (SEED-D81) needed no
+slot, because the value and the modality said enough (C5).
+**Evidence:** SEED-D15's list of slots against "The Class Today"; the
+`:linking` modality in `modulate2/modulate2.lisp:generate@0e77066`.
+**Severity:** medium
+**Seed:** With declared data kept to a few slots, the axes as objects
+(SEED-DRAFT-formontology-O3) and pass results beside the tree
+(SEED-DRAFT-formontology-O2), a feature adds a sub-form to an axis or a
+table to a pass, and the class stays as it is.
+
+### SEED-DRAFT-formontology-O6 — The path is written and never read
+
+**Rationale:** Each node was to record its path from the root, "for
+addressing within a tree" (the slot's documentation).
+**Objection:** `express-new` writes `%path`, and nothing reads it. Addressing
+has since been settled elsewhere: data addresses stay on the server, apart
+from the navigation keys (SEED-D40), which answered the conflation
+SEED-O55 described in the old system's `:meta-path`. The slot is dead
+weight on every node (C5).
+**Evidence:** `modulate2/modulate2.lisp:express-new@0e77066` writes it;
+`mfn-path` occurs elsewhere only in `modulate2/package.lisp@0e77066`'s
+exports; SEED-D40, SEED-O55.
+**Severity:** low
+**Seed:** Remove the slot and its export.
+
+## What Held Up
+
+- **The axes as data, not classes.** SEED-D15's choice against a class for
+  each combination of axes holds: the old system's catalogue of component
+  and role classes shows the combinatorial cost it avoided, and the wiki's
+  `:linking` modality (SEED-D81) was added without a class or a slot.
+- **What the data is, apart from the role it plays.** A CLIM presentation
+  type answers both at once: it says what objects belong to it, and it
+  distinguishes, in the Guided Tour's example, an integer 72 shown as a
+  heart rate from one shown as a temperature; what an object is beyond
+  that is left to its Lisp type. The specification itself leaves open "How
+  do they relate to CL types and CLOS classes?" (CLIM II §23.1, cited).
+  Seed's IS and AS keep the two questions apart, and neither depends on the
+  value's Lisp type alone.
+- **The declared slots.** Value, IS, AS, BY, name, label and record are what
+  an author writes, and they serve every pass; name and record give the
+  stable keys sorting relies on (SEED-D113).
+- **The context, recorded at construction.** Controls rendered after their
+  branch's call has returned need the context they were built in
+  (SEED-D43), and a manifestation declares it only where it changes
+  (SEED-D101). It belongs with the node.
+- **A small structural spine.** Three subclasses — atom, sequence,
+  container — and two entry points, `express-new` for `fx` forms and
+  `construct` for `dx` forms.
+
+## Synthesis
+
+The findings share one theme: the class holds three kinds of thing at once
+— what the author declared, how the axes are structured, and what passes
+derived — and the third has grown fastest. The system's author has proposed
+a treatment that separates them, which the findings support:
+
+Table: The treatment proposed for the slots, by kind.
+
+| Kind | Slots | Treatment |
+|---|---|---|
+| Declared | value, is, as, by, name, label, record | Stay on the class |
+| Parts of an axis | member (AS); submits, adapting (BY); layout (AS) and valence (BY) on the subclasses | Held by structured AS and BY objects (SEED-DRAFT-formontology-O3) |
+| Results of passes | collections, field-record, submits-to, controls, defaults-applied, sorting; and path | Kept in tables beside the tree, which stays free of them; controls as generated children; the flag and the path removed (SEED-DRAFT-formontology-O1, SEED-DRAFT-formontology-O2, SEED-DRAFT-formontology-O6) |
+| Environment | context | Stays on the class (SEED-D43) |
+
+Flutter offers the closest working model of the result. Its widgets are
+immutable descriptions — "all their fields must be final" — and cheap to
+rebuild; its elements give each placement of a widget an identity and keep
+its state; its render objects hold the geometry derived for drawing;
+context flows down through a table kept at each element, not through walks
+up the tree; and data a parent computes about a child is kept in
+`ParentData`, a slot the parent owns, set by an explicit step (Inside
+Flutter; Flutter API, cited). In Seed's terms: the manifestation tree would
+be the description, the passes' tables the derived layers, and a
+rendering's generated children the render tree.
+
+CLIM is the precedent in Lisp, and it puts each kind of thing in its own
+place. The application's objects carry nothing about the interface. What
+binds an object to a type and a view is a presentation, an output record
+made when the object is displayed (§23.2). What a type means and how it is
+shown or read are presentation methods, defined once per type and view
+(§23.3.3). What a presentation affords is found at interaction time, from
+translators kept in command tables (§23.7). And what redisplay must
+remember lives in the output tree (§21.2, not confirmed). Its command
+tables, which "mediate between an application frame, a set of commands,
+and the four interaction styles" (§27.2, not confirmed), gather what Seed
+spreads over control banks and branch operations; its dialogs, built by
+`accepting-values` (§26, not confirmed), are forms in which each `accept`
+presents its current value, as a Seed field shows what it edits.
+
+CLIM also gives a warning. Its specification leaves its own foundations
+open, with notes such as "Describe exactly what a presentation is" (§23.2);
+its users report a "Huge learning curve" and that "The API is huge"
+(Goldman 2009, cited), and its implementers "software complexity with
+little material" (Kochmański 2017, cited). McCLIM still does not check that
+an object belongs to the type it is presented as: the check is commented
+out, lest enforcing it break existing programs
+(`Toolkits/CLIM/presentations/presentation-types.lisp` at `f2230fc6`). A
+separation is worth only as much as its rules are kept, and Seed's should
+be small enough to check — a few kinds of thing, each with a named place.
+
+**Themes, by severity.**
+
+- **High:** rendering is not a function (SEED-DRAFT-formontology-O1). It
+  blocks independence of medium, which the terminal medium and Lexter
+  (SEED-0021) will need.
+- **Medium:** pass results on the nodes, axes split across slots, growth by
+  slot, and the dependence on the old system (SEED-DRAFT-formontology-O2 to
+  SEED-DRAFT-formontology-O5).
+- **Low:** the dead path (SEED-DRAFT-formontology-O6).
+
+**Seeds for the Plan ahead.**
+
+- **Identity for the tables.** Tables keyed by node need nodes that keep
+  their identity for as long as the tables do. A tree is built for each
+  request, so tables could live for one rendering, keyed by `eq`; keys that
+  outlast a request — for drafts, the visited memory, sorting — are already
+  names and records (SEED-D40, SEED-D113), and Flutter's rule, type and key,
+  is the same idea. CLIM's `unique-id` is the program's to supply too, and
+  is looked up first within the enclosing updating record (§21.2, not
+  confirmed; McCLIM's `standard-updating-output-record`), much as Seed's
+  navigation keys, which repeat across sequences, are told apart by the
+  sequence that holds them (SEED-D113).
+- **The order of passes.** Named passes with declared inputs and outputs
+  would make the order checkable, which bears on SEED-O5.
+- **What crosses between images.** A tree holding only declared data and
+  structured axes is what a Datum or Instances payload would carry; the
+  passes' tables would be recomputed on arrival (SEED-O17).
+- **Retiring `modulate`.** Moving the medium classes and `render` first
+  (SEED-DRAFT-formontology-O4), then the portal's frame and the systems
+  still in the old grammar — the portal, `abcd` and `demo.sheet` — which
+  use some thirty of its symbols.
+
+**Not examined:** see "Method". An inventory of the old grammar's
+constructs and their equivalents in the new, and further prior art, could
+be added as the critique grows.
