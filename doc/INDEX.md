@@ -34,6 +34,7 @@ Table: Documents in the SEED namespace.
 | [SEED-0022](Plan.Sorting.md) | Sorting: Development Plan | Plan | project | Accepted | — |
 | [SEED-0023](Eval.Critique.FormOntology.md) | The Form Ontology: Critique | Eval (critique) | project | Accepted | modulate2 |
 | [SEED-0024](Eval.PriorArt.FormOntology.md) | The Form Ontology: Prior Art | Eval (prior-art) | project | Accepted | modulate2 |
+| [SEED-DRAFT-interchange](Survey.Interchange.md) | Interchange: Seed's Boundaries and Formats | Survey | project | Draft | — |
 | [SEED-DRAFT-sorting-log](Log.Sorting.md) | Sorting Development Log | Log | project | Draft | — |
 | [SEED-DRAFT-visuallanguage](Survey.VisualLanguage.md) | Seed's Visual Language: Survey | Survey | project | Draft | — |
 
@@ -254,6 +255,17 @@ Table: Decision, open-question, and memo records in the SEED namespace.
 | [SEED-O88](Eval.Critique.FormOntology.md#seed-o88--the-ontology-takes-its-medium-and-rendering-from-the-old-system) | Open question | The ontology takes its medium and rendering from the old system | — | SEED-0023 |
 | [SEED-O89](Eval.Critique.FormOntology.md#seed-o89--each-feature-has-widened-the-base-class) | Open question | Each feature has widened the base class | — | SEED-0023 |
 | [SEED-O90](Eval.Critique.FormOntology.md#seed-o90--the-path-is-written-and-never-read) | Open question | The path is written and never read | — | SEED-0023 |
+| [SEED-DRAFT-interchange-O1](Survey.Interchange.md#seed-draft-interchange-o1--how-are-references-to-objects-in-another-image-represented-and-how-long-do-they-live) | Open question | How are references to objects in another image represented, and how long do they live? | — | SEED-DRAFT-interchange |
+| [SEED-DRAFT-interchange-O2](Survey.Interchange.md#seed-draft-interchange-o2--who-holds-a-failed-call-open-while-its-caller-chooses-a-restart) | Open question | Who holds a failed call open while its caller chooses a restart? | — | SEED-DRAFT-interchange |
+| [SEED-DRAFT-interchange-O3](Survey.Interchange.md#seed-draft-interchange-o3--how-does-a-branch-declare-whether-it-is-safe-idempotent-or-has-effects) | Open question | How does a branch declare whether it is safe, idempotent, or has effects? | — | SEED-DRAFT-interchange |
+| [SEED-DRAFT-interchange-O4](Survey.Interchange.md#seed-draft-interchange-o4--should-the-old-grammars-adapters-keep-the-rule-against-interning-before-they-are-retired) | Open question | Should the old grammar's adapters keep the rule against interning before they are retired? | — | SEED-DRAFT-interchange |
+| [SEED-DRAFT-interchange-O5](Survey.Interchange.md#seed-draft-interchange-o5--what-version-does-each-format-carry) | Open question | What version does each format carry? | — | SEED-DRAFT-interchange |
+| [SEED-DRAFT-interchange-O6](Survey.Interchange.md#seed-draft-interchange-o6--which-packages-symbols-appear-in-what-seed-sends-between-images) | Open question | Which packages' symbols appear in what Seed sends between images? | — | SEED-DRAFT-interchange |
+| [SEED-DRAFT-interchange-O7](Survey.Interchange.md#seed-draft-interchange-o7--what-should-a-reader-do-with-a-form-in-a-file-that-it-does-not-know) | Open question | What should a reader do with a form in a file that it does not know? | — | SEED-DRAFT-interchange |
+| [SEED-DRAFT-interchange-O8](Survey.Interchange.md#seed-draft-interchange-o8--should-every-description-carry-a-plain-representation) | Open question | Should every description carry a plain representation? | — | SEED-DRAFT-interchange |
+| [SEED-DRAFT-interchange-O9](Survey.Interchange.md#seed-draft-interchange-o9--does-a-branch-describe-itself-to-other-images-and-is-its-views-description-that-description) | Open question | Does a branch describe itself to other images, and is its view's description that description? | — | SEED-DRAFT-interchange |
+| [SEED-DRAFT-interchange-O10](Survey.Interchange.md#seed-draft-interchange-o10--what-bounds-a-requests-size-and-depth-at-each-boundary) | Open question | What bounds a request's size and depth at each boundary? | — | SEED-DRAFT-interchange |
+| [SEED-DRAFT-interchange-O11](Survey.Interchange.md#seed-draft-interchange-o11--what-may-a-description-received-from-another-image-make-the-receiver-render-or-run) | Open question | What may a description received from another image make the receiver render or run? | — | SEED-DRAFT-interchange |
 | [SEED-DRAFT-keymaps-O14](Arch.Keymaps.md#seed-draft-keymaps-o14--depth-on-controls-of-its-own) | Open question | Depth on controls of its own | — | SEED-0017 |
 | [SEED-DRAFT-keymaps-O15](Arch.Keymaps.md#seed-draft-keymaps-o15--the-four-directions-if-depth-leaves-them) | Open question | The four directions, if depth leaves them | — | SEED-0017 |
 | [SEED-DRAFT-keymaps-O16](Arch.Keymaps.md#seed-draft-keymaps-o16--the-controls-for-in-and-out) | Open question | The controls for in and out | — | SEED-0017 |
