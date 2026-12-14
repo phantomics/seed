@@ -572,8 +572,8 @@ attributes form a pair: format (`..f`) turns a value into the text shown,
 and validation (`..g`) is described as "essentially an inverse" to it,
 turning edited text back into a value or signalling an error. The manual's
 description of file naming refers to both Unix and Windows NT, so K 2.0
-was not tied to one platform; how its GUI was implemented on each is left
-to the K User Manual's appendices, which were not examined.
+was not tied to one platform; its GUI was implemented using different APIs
+for X11 under Unix and Windows, with minimal tutorials given in chapter 3.
 
 **The removal.** K's later generations dropped the interface. A commenter
 familiar with K4, the language under kdb+ and q (2003), wrote in 2010 that
