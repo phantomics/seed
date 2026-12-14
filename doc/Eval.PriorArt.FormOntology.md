@@ -569,16 +569,24 @@ toolkit. Cycles found only at run time, stopping everything.
 
 K 2.0, from Kx Systems, attached interfaces to variables through
 *attributes*; SEED-0005 describes the model. This rendition reads the
-mechanics of its dependencies and triggers in the K Reference Manual for
-version 2.0 (1998; page numbers below are the manual's), with the A+
-Reference Manual and the documentation of kdb+'s views for comparison.
+mechanics of its dependencies and triggers, and of the screens built on
+them, in the K Reference Manual for version 2.0 (1998; page numbers below
+are the manual's unless the K User Manual is named), with the A+ Reference
+Manual and the documentation of kdb+'s views for comparison. The K User
+Manual's guide to building screens is its third chapter, "Preparing the
+Sample Application", which builds a cash machine's list of transactions
+from buttons (pp. 29–51).
 
 **G1 — Declared apart from derived: partial.** All that is declared — a
 variable, its dependency, its trigger, its display class and the rest of
 its attributes — is on the K-tree, the one namespace of the program;
 "all screen objects… are global variables in the name space, as are all
-their attributes" (p. 15). Where the interface's own state is kept, the
-manual does not say (not confirmed). Defaults are implicit: primitive
+their attributes" (p. 15). Where the interface's own state is kept,
+neither manual says (not confirmed): the User Manual's appendices cover
+only running and configuring K — X fonts and colours on Unix, Windows NT
+natively, with a runtime for end users and an option for an HTTP port
+(pp. 77–81) — and describe nothing of how the screens were built.
+Defaults are implicit: primitive
 attributes "have implicit default values, but not explicit ones" (p. 159),
 and cannot be read back.
 
@@ -588,12 +596,35 @@ defines (p. 159), and attributes are variables, with attributes in turn.
 But they are flat: format, validation and update are three unrelated
 entries, and an attribute belongs to the name, not the value — after
 `y: x`, `y` "has not inherited the attributes of x" (User Manual, p. 45).
+Layout, though, is kept apart from what it lays out: a form's arrangement,
+`..a`, is an attribute of the dictionary, naming its entries in nested
+lists whose levels alternate between vertical and horizontal (p. 160), and
+it chooses as well as places them — "Which entries are shown and how they
+are arranged is controlled by the arrangement attribute" (User Manual,
+p. 46). Without it, every entry is shown in a vertical list, in the order
+the entries were created (p. 160). The arrangement refers to the entries
+by name, as JSON Forms' layout refers into its data and Seed's layout is
+a sub-form of AS (SEED-D21).
 
-**G3 — Choice of renderer: weak.** The display class, `..c`, is one of a
-closed list — form, data, chart, plot, button, check, radio (p. 162) — and
-the interface was bound to one medium. Presentation can be computed per
-item: colours and editability may be functions of an item, which "cannot
-modify the value of v" (pp. 161–163).
+**G3 — Choice of renderer: weak, with strong defaults.** The display
+class, `..c`, is one of a closed list — form, data, chart, plot, button,
+check, radio (p. 162) — and the interface was bound to one medium. Within
+that list, the defaults follow what the data is: "Every atomic K data
+type has a default display", functions among them, with character
+strings counted as atoms, and lists and dictionaries of them are shown as
+columns, a table in effect (pp. 230–231). A button's value is its action:
+"any character vector can be displayed as a button", holding a K
+expression "executed whenever the button is pressed" (p. 233). A
+container's class shapes the whole: a dictionary whose class is `button`
+and whose entries are buttons becomes a pulldown menu, "`button is the
+class of the dictionary, but not necessarily the class of the entries"
+(pp. 233–234), and a dictionary becomes a form once any entry's class is
+set (p. 162; User Manual, p. 46). A radio button takes its choices from
+an attribute, the option list `..o`, of which its value must be one
+(p. 233), as Seed's `:choosing` takes them from a sub-form of BY.
+Presentation can be computed per item: colours and editability may be
+functions of an item, which "cannot modify the value of v"
+(pp. 161–163).
 
 **G4 — Derived values: strong.** A dependency is "a global variable with an
 associated expression… automatically evaluated whenever the variable is
@@ -611,8 +642,9 @@ pipeline: validation, `..g`, "essentially an inverse to" the format
 (p. 165), turns text into a value or signals an error; the update
 attribute, `..u`, of the old value and the new, applies it; then,
 presumably, the trigger fires (not confirmed: the manual gives no order
-between them, nor between a trigger and the invalidation of dependents). In A+, by contrast, dependencies can be computed item by
-item, and a cyclic one "will be satisfied with the previously saved
+between them, nor between a trigger and the invalidation of dependents).
+In A+, by contrast, dependencies can be computed item by item, and a
+cyclic one "will be satisfied with the previously saved
 value", so its result depends on the order of reference. In kdb+, a view
 is recomputed only when its inputs have changed, and a loop among views is
 "checked during the view recalc".
@@ -633,7 +665,10 @@ costs are code held in strings, and whole fields recomputed for a change
 to one item.
 
 **Scenario walk-through.** S1: a form is a dictionary of variables shown
-together; no drafts or submission. S2: not supported as such. S3: a
+together, edited in place, with no drafts or submission; data of the
+wrong type typed into a widget gives the widget the title "Error", which
+the Escape key clears (User Manual, p. 81) — an error shown by the medium,
+as Seed's are (SEED-D107). S2: not supported as such. S3: a
 trigger or a click from outside, but no new component. S4: strong — a
 dependency shown beside its inputs. S5: no; one medium. Kona, an
 open-source K3, parses attributes but implements neither dependencies nor
@@ -643,7 +678,9 @@ triggers (tested at commit `ac4e4c51`).
 referenced or shown. Assignment that overrides a dependency until an input
 changes. Validation as the inverse of format, refusing by signal. An
 update hook given the old value and the new. Presentation computed per
-item and unable to change the value.
+item and unable to change the value. A layout on the container that names
+the entries it shows. Default displays chosen by what the data is — the
+use of IS in rendering that Seed has yet to make.
 
 **Reject:** Code in strings, one slot per hook. A closed list of display
 classes. Defaults that cannot be read. Identity by name alone.
@@ -709,7 +746,7 @@ Table: The five systems and Seed against the rubric, in brief.
 | JSON Forms | Strong, with exceptions | Weak: untyped options | Strong: ranked testers | Absent | Strong: the renderer list | Weak: by index | Partial |
 | Causeway | Strong: models per interaction | Strong: facets keyed by type | Strong: a chain of factories | Partial: on read | Strong for members: mixins | Strong | Weak |
 | Cells | Partial: on the node, enforced | Weak: a slot each | Weak: observers per toolkit | Strong | Partial | Partial: by key, by hand | Weak |
-| K | Partial: all on the K-tree | Partial: a flat dictionary | Weak: a closed list | Strong | Partial: one slot per hook | Weak: by name | Strong |
+| K | Partial: all on the K-tree | Partial: a flat dictionary; layout on the container | Weak: a closed list, with defaults by type of data | Strong | Partial: one slot per hook | Weak: by name | Strong |
 | Seed at `0e77066` | Weak | Weak | Partial | Absent | Strong in design: a hook named in the annotation | Strong for named members, positional for anonymous ones | Partial |
 
 ## Synthesis
