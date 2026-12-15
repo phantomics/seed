@@ -1030,7 +1030,7 @@ initial implementation needs roles to try.
 
 ### SEED-DRAFT-keymaps-D29 — Moves are named by intention, not by direction
 
-**Status:** Proposed
+**Status:** Accepted
 **Context:** The form tree's table declares one operation, `:move`, whose
 argument is the direction pressed (`keys/standard.lisp:form-tree@d4b69f7`),
 and the client's walker gives each direction its meaning: Up to the
