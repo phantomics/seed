@@ -28,6 +28,8 @@ relates-to:
   - ORIGIN-0012
   - ORIGIN-0016
   - LEXTER-0016
+  - LEXTER-0028
+  - LEXTER-0029
 open-questions:
   - SEED-DRAFT-interchange-O1
   - SEED-DRAFT-interchange-O2
@@ -250,7 +252,7 @@ Table: Kinds of boundary, by peer, trust, need for canonical bytes, and identity
 | Image and foreign system, data | Classic in an image of its own, by Vox | Limited: what its profiles admit | Yes, for logs | Classic's URIs |
 | Image and administrator, control | Origin, by Impulse | Origin's tiers (ORIGIN-D33) | No | Origin's selectors for images and processes |
 | Image and medium's endpoint | A terminal, Lexter, a desktop toolkit such as McCLIM | Its input as untrusted as the browser's; its output escaped for it | No | The endpoint's own: a terminal's cursor, Lexter's cells, a toolkit's records |
-| Image and a REPL's image | A Lisp image reached through Swank, Seed's own or another | Full, by design: it runs what it is sent | No | Swank's numbered references (SEED-DRAFT-interchange-O1) |
+| Image and a REPL's image | A Lisp image reached through Swank, Seed's own or another | Seed trusts it with what it sends, by design; its replies are read as untrusted | No | Swank's numbered references (SEED-DRAFT-interchange-O1) |
 | Branch and branch | Another branch, same image | Full | No | None needed |
 | Image and image | Another Lisp image, by Vox | Limited: what its profiles admit | Yes: for logs, hashes and replays | To be decided (SEED-DRAFT-interchange-O1) |
 
@@ -303,7 +305,6 @@ closed: each new medium, store or peer may add to it.
   key, a field's name, a record, a URI (SEED-O51). Between images, a
   reference to an object that stays in another image has no form yet
   (SEED-DRAFT-interchange-O1).
-
 - **Code.** Code crosses three boundaries, each deliberately. To the
   browser, as JavaScript Seed generates and serves. From files, as a
   system's definition, evaluated when the system is loaded
@@ -311,8 +312,9 @@ closed: each new medium, store or peer may add to it.
   system's source. And, if Seed gains a REPL, to a Lisp image through
   Swank, where whatever is sent is evaluated (see "A REPL through Swank").
   It crosses no other boundary: between images, by Vox, it is in the Never
-  profile, and the data Seed reads from files is read so that it cannot
-  run (SEED-D3, SEED-0001).
+  profile, and the data Philo reads from files is read so that it cannot
+  run (SEED-0001) — though older accessors still read with the reader's
+  defaults (see "Files" under "Starting Point").
 
 ## Vocabularies and Formats
 
@@ -414,10 +416,15 @@ exchange buffers, flat regions named by reference and never serialised,
 and on Psyche such buffers pass between endpoints with their ownership
 (VOX-DRAFT-vox, "The three things Vox carries"). A decoder could write
 straight from a request's bytes into a branch's record, with no plist
-between, as Vox writes into a buffer; the branch would borrow the record
-for the length of its call. That answers SEED-0009's question of copy
-semantics within one image ("Copy semantics within one image") in a third
-way, beside copying and immutability: the input is lent, not given.
+between, as a producer fills an exchange buffer that a Vox word then
+names; the branch would borrow the record for the length of its call.
+For input decoded at a boundary, whose only other owner is the decoder,
+that offers a third answer to SEED-0009's question of copy semantics
+within one image ("Copy semantics within one image"), beside copying and
+immutability: the input is lent, not given. Calls from one branch to
+another through `grow` are another matter: a record lent by the caller
+and reused would bring back the aliasing SEED-0009 warns of, and such
+calls still face its choice between copying and immutability.
 
 Each representation beyond the plist needs the branch to declare the
 shape of its input. That declaration is what a `describe` would report
@@ -523,7 +530,7 @@ Table: The media's endpoints, what Seed would send each, and what comes back.
 |---|---|---|---|
 | The browser | HTML, with JSON in its markup | The envelope, as JSON (SEED-D26) | Another process, over HTTP |
 | A terminal | Characters and control sequences | Sequences for keys and the mouse, decoded into the key events of the keymapping architecture (SEED-0017) | A terminal device or pseudo-terminal |
-| Lexter | Cell records — glyphs in layers and masks, colours, line attributes — written through its API, with an overlay list for cursors (LEXTER-0016) | Lexter's input events | In Seed's image, or in an image of its own |
+| Lexter | Cell records — glyphs in layers and masks, colours, line attributes — written through its API, with an overlay list for cursors (LEXTER-0016; built as LEXTER-0029 and LEXTER-0028 record) | Lexter's input events | In Seed's image, or in an image of its own |
 | A desktop toolkit, such as McCLIM | Calls on the toolkit's API: panes, output records, possibly presentations | The toolkit's events; in CLIM, commands and the objects `accept` returns | In Seed's image |
 
 **Lexter, in two placements.** Lexter in Seed's image is a library Seed
@@ -548,12 +555,12 @@ first would let CLIM's own machinery offer the interactions BY declares.
 
 **What every endpoint needs.** Each endpoint needs an encoder of its own,
 dispatched on the medium; the medium classes that would choose them are
-the subject of the critique's finding SEED-O88. Each needs a decoder that turns its input into the
-envelope's vocabulary. And each needs a rule for escaping what it
-renders: HTML's is Spinneret's, but a terminal interprets control
-sequences found in text, so that data rendered to it could set a window's
-title, write the clipboard, or worse (see "Security Considerations";
-SEED-DRAFT-interchange-O13).
+the subject of the critique's finding SEED-O88. Each needs a decoder that
+turns its input into the envelope's vocabulary. And each needs a rule for
+escaping what it renders: HTML's is Spinneret's, but a terminal
+interprets control sequences found in text, so that data rendered to it
+could set a window's title, write the clipboard, or worse (see "Security
+Considerations"; SEED-DRAFT-interchange-O13).
 
 ## A REPL through Swank
 
@@ -574,8 +581,10 @@ dimensions, not three"), and a REPL through Seed would be that tier,
 reached from the browser or a terminal. Who may open it, to which images,
 and on what authority, are questions of security first
 (SEED-DRAFT-interchange-O14). Swank's own protections are a listener on
-the loopback interface and an optional shared secret (SLIME issue #286;
-see "Prior Art").
+the loopback interface and an optional shared secret, read from
+`~/.slime-secret` (SLIME, `swank.lisp`, `authenticate-client` and
+`*loopback-interface*`); whether they are enough has been disputed (SLIME
+issue #286).
 
 What returns from Swank is printed S-expressions, which Seed would have to
 read. Emacs reads Swank's replies and then refuses all but "conses,
@@ -1030,7 +1039,9 @@ Offered for the Plans that follow, not decided here.
    readers keep, ignore or refuse what they do not understand is decided
    for each boundary.
 8. **One vocabulary over the datum; several encodings.** A branch's
-   vocabulary is its declared input, and JSON, form parameters and Vox
+   vocabulary is its input's shape — implicit today in the plist its
+   decode stages produce, declared if branches come to declare it
+   (SEED-DRAFT-interchange-O12) — and JSON, form parameters and Vox
    are encodings that decode to it, as a plist, a structure or a scratch
    record are representations that hold it; safety comes from validating
    against the vocabulary, not from the encoding.
