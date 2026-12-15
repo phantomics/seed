@@ -1,5 +1,5 @@
 ---
-id:            SEED-DRAFT-visuallanguage
+id:            SEED-0025
 title:         "Seed's Visual Language: Survey"
 genre:         Survey
 scope:         project
@@ -170,18 +170,18 @@ cites:
     locator:   "https://www.unicode.org/Public/UCD/latest/ucd/, version 18.0.0"
     external:  true
 open-questions:
-  - SEED-DRAFT-visuallanguage-O1
-  - SEED-DRAFT-visuallanguage-O2
-  - SEED-DRAFT-visuallanguage-O3
-  - SEED-DRAFT-visuallanguage-O4
-  - SEED-DRAFT-visuallanguage-O5
-  - SEED-DRAFT-visuallanguage-O6
-  - SEED-DRAFT-visuallanguage-O7
-  - SEED-DRAFT-visuallanguage-O8
-  - SEED-DRAFT-visuallanguage-O9
-  - SEED-DRAFT-visuallanguage-O10
-  - SEED-DRAFT-visuallanguage-O11
-  - SEED-DRAFT-visuallanguage-O12
+  - SEED-O95
+  - SEED-O96
+  - SEED-O97
+  - SEED-O98
+  - SEED-O99
+  - SEED-O100
+  - SEED-O101
+  - SEED-O102
+  - SEED-O103
+  - SEED-O104
+  - SEED-O105
+  - SEED-O106
 ---
 
 # Seed's Visual Language: Survey
@@ -679,7 +679,7 @@ the palette. The browser would render it as SVG; a plain terminal would
 show a single Unicode character. How Lexter itself would draw Seed's
 icons — as glyph layers, as tiles, or from pixel icons fitted to its cells
 — is a larger question, left to its own discussion
-(SEED-DRAFT-visuallanguage-O12).
+(SEED-O106).
 
 ### Duotone from the palette
 
@@ -787,74 +787,74 @@ label read instead.
 
 ## Open Questions
 
-### SEED-DRAFT-visuallanguage-O1 — The frame's palette
+### SEED-O95 — The frame's palette
 
 Which colours make Seed's frame — a warm ground, washi panes, sumi ink,
 lacquer rules, one indigo accent, or another family — and does the
 Scenario Engine's chestnut and gold belong in it?
 
-### SEED-DRAFT-visuallanguage-O2 — Deriving palettes
+### SEED-O96 — Deriving palettes
 
 Should Seed's palettes be derived from parameters in Lisp, vivid ones for
 instruments and mild ones for the frame, and are the two kinds one
 derivation with different arguments or two?
 
-### SEED-DRAFT-visuallanguage-O3 — The working space and the contrast model
+### SEED-O97 — The working space and the contrast model
 
 Should derivations work in OKLCH, in CIELAB, or in HCT; and should a
 palette be checked by WCAG 2's ratio alone, or by APCA beside it?
 
-### SEED-DRAFT-visuallanguage-O4 — Bulma's role
+### SEED-O98 — Bulma's role
 
 Should Seed keep Bulma 1.0's layout and components, drop yeti, and set
 Bulma's custom properties from its own roles; or move to design tokens,
 or to CSS of its own in LASS? Dropping yeti also drops the square corners,
 fixed heights and 15px root font it now gives every control, so this
-question and SEED-DRAFT-visuallanguage-O5 are answered together.
+question and SEED-O99 are answered together.
 
-### SEED-DRAFT-visuallanguage-O5 — A grammar of shape
+### SEED-O99 — A grammar of shape
 
 Does "square for data, rounded for actions" hold across Seed's interfaces,
 and what radius, fill and border make an action certain without
 neobrutalism's noise? Today's square corners come from yeti
-(SEED-DRAFT-visuallanguage-O4), so whatever shapes Seed keeps must be set
+(SEED-O98), so whatever shapes Seed keeps must be set
 by Seed.
 
-### SEED-DRAFT-visuallanguage-O6 — Segmented strips
+### SEED-O100 — Segmented strips
 
 How are actions, fields and titles told apart within a strip, and should
 titles stand outside it?
 
-### SEED-DRAFT-visuallanguage-O7 — The interface typeface
+### SEED-O101 — The interface typeface
 
 Should interface text be a proportional sans, Iosevka's quasi-proportional
 Aile or Etoile, or monospaced throughout?
 
-### SEED-DRAFT-visuallanguage-O8 — The monospaced default and the square option
+### SEED-O102 — The monospaced default and the square option
 
 Which narrow monospaced font is Seed's default — Iosevka, Pragmasevka or
 another — which squarer one is offered beside it, and how is Japanese text
 covered?
 
-### SEED-DRAFT-visuallanguage-O9 — Icons
+### SEED-O103 — Icons
 
 Should Seed build a small set of compound icons from its own grammar, on
 bases from Phosphor or another set, use Unicode's glyphs, or both; and how
 many duotone icons does a dense interface bear?
 
-### SEED-DRAFT-visuallanguage-O10 — Density and target size
+### SEED-O104 — Density and target size
 
 What are the compact and comfortable densities, and how does the compact
 one meet WCAG 2.2's 2.5.8? The controls' rendered height should be
 measured first: yeti's rule, not Seed's, sets it today.
 
-### SEED-DRAFT-visuallanguage-O11 — Dark variants and themes
+### SEED-O105 — Dark variants and themes
 
 Should Seed offer a dark frame, and themes people choose, and where are
 they kept (SEED-O61)? Should an instrument take the frame's polarity or
 the opposite one, and may a person choose?
 
-### SEED-DRAFT-visuallanguage-O12 — Lexter's icons
+### SEED-O106 — Lexter's icons
 
 How would Lexter draw Seed's icons — as glyph layers and masks, as tiles,
 or from pixel icons fitted to its cells — and how would that relate to
