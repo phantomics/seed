@@ -341,7 +341,7 @@ already builds Pragmatic, and it is framework-free.
 
 ### SEED-D118 — The point follows the moved item
 
-**Status:** Draft
+**Status:** Accepted
 **Context:** After a move the server refreshes the sequence's region, and
 the client restores the point by its path of navigation keys (SEED-D71).
 The moved item's key does not change with its position: a list field's
