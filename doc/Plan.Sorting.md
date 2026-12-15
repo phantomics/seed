@@ -42,7 +42,7 @@ open-questions:
   - SEED-O82
   - SEED-O83
   - SEED-O84
-  - SEED-DRAFT-sorting-O6
+  - SEED-O94
 ---
 
 # Sorting: Development Plan
@@ -204,7 +204,7 @@ printed value another member shares — is an error when its view is built.
 Keys are compared as text, and no key from the client is interned. This
 refines SEED-D41's arguments, and renames its action `:reposition`.
 Sequences whose members may be entirely identical, so that only their
-positions tell them apart, are SEED-DRAFT-sorting-O6.
+positions tell them apart, are SEED-O94.
 **Alternatives:** Identifying the sequence by its position in the view —
 rejected: positions are what SEED-D41 set out to remove. Keys unique across
 the view, such as paths — rejected: they would bring data addresses back to
@@ -218,7 +218,7 @@ through it. Positions with a lock held on the server while an item is
 carried — rejected: carrying may be abandoned, so the lock would need a
 lease; the server's own writers would wait on a person; and many pick-ups
 could hold many locks. A fingerprint of the order, checked when the item is
-placed, would give the same safety without them (SEED-DRAFT-sorting-O6).
+placed, would give the same safety without them (SEED-O94).
 Keeping the name `:move` — rejected: it would share a name with the form
 tree's operation.
 
@@ -475,7 +475,7 @@ puts the item back.
   (SEED-O83); migrating the old grammar's sorted views; the
   mode menu, which is not yet built (SEED-O81); undo
   (SEED-O82); sequences whose members only their positions tell apart
-  (SEED-DRAFT-sorting-O6).
+  (SEED-O94).
 
 ## Tensions and Risks
 
@@ -536,7 +536,7 @@ means — a sheet's rows by a column's values, a chart's figures by the order
 they are drawn in (SEED-0021). Do they share anything with this plan beyond
 the envelope's keys?
 
-### SEED-DRAFT-sorting-O6 — Sorting members only their positions tell apart
+### SEED-O94 — Sorting members only their positions tell apart
 
 A sequence may hold members that are entirely identical, such as
 `(:a :b :a)`, which no name, record or value tells apart, only their

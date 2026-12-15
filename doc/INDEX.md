@@ -159,7 +159,7 @@ Table: Decision, open-question, and memo records in the SEED namespace.
 | [SEED-D115](Plan.Sorting.md#seed-d115--one-drop-cursor-serves-both-paths-and-nothing-moves-until-it-is-placed) | Decision | One drop cursor serves both paths, and nothing moves until it is placed | Accepted | SEED-0022 |
 | [SEED-D116](Plan.Sorting.md#seed-d116--picking-up-is-the-secondary-triggers-meaning-on-a-sortable-item-and-carrying-is-a-local-mode) | Decision | Picking up is the secondary trigger's meaning on a sortable item, and carrying is a local mode | Accepted | SEED-0022 |
 | [SEED-D117](Plan.Sorting.md#seed-d117--one-drag-handler-binds-every-sortable-sequence) | Decision | One drag handler binds every sortable sequence | Accepted | SEED-0022 |
-| [SEED-D118](Plan.Sorting.md#seed-d118--the-point-follows-the-moved-item) | Decision | The point follows the moved item | Draft | SEED-0022 |
+| [SEED-D118](Plan.Sorting.md#seed-d118--the-point-follows-the-moved-item) | Decision | The point follows the moved item | Accepted | SEED-0022 |
 | [SEED-D119](Plan.Sorting.md#seed-d119--the-catalogs-region-is-rewritten-as-source-text) | Decision | The catalog's region is rewritten as source text | Accepted | SEED-0022 |
 | [SEED-D120](Arch.Keymaps.md#seed-d120--moves-are-named-by-intention-not-by-direction) | Decision | Moves are named by intention, not by direction | Accepted | SEED-0017 |
 | [SEED-DRAFT-sorting-log-D1](Log.Sorting.md#seed-draft-sorting-log-d1--an-item-of-a-sortable-sequence-is-a-stop-or-a-group-when-it-holds-stops) | Decision | An item of a sortable sequence is a stop, or a group when it holds stops | Proposed | SEED-DRAFT-sorting-log |
@@ -258,6 +258,7 @@ Table: Decision, open-question, and memo records in the SEED namespace.
 | [SEED-O91](Arch.Keymaps.md#seed-o91--depth-on-controls-of-its-own) | Open question | Depth on controls of its own | — | SEED-0017 |
 | [SEED-O92](Arch.Keymaps.md#seed-o92--the-four-directions-if-depth-leaves-them) | Open question | The four directions, if depth leaves them | — | SEED-0017 |
 | [SEED-O93](Arch.Keymaps.md#seed-o93--the-controls-for-in-and-out) | Open question | The controls for in and out | — | SEED-0017 |
+| [SEED-O94](Plan.Sorting.md#seed-o94--sorting-members-only-their-positions-tell-apart) | Open question | Sorting members only their positions tell apart | — | SEED-0022 |
 | [SEED-DRAFT-interchange-O1](Survey.Interchange.md#seed-draft-interchange-o1--how-are-references-to-objects-in-another-image-represented-and-how-long-do-they-live) | Open question | How are references to objects in another image represented, and how long do they live? | — | SEED-DRAFT-interchange |
 | [SEED-DRAFT-interchange-O2](Survey.Interchange.md#seed-draft-interchange-o2--who-holds-a-failed-call-open-while-its-caller-chooses-a-restart) | Open question | Who holds a failed call open while its caller chooses a restart? | — | SEED-DRAFT-interchange |
 | [SEED-DRAFT-interchange-O3](Survey.Interchange.md#seed-draft-interchange-o3--how-does-a-branch-declare-whether-it-is-safe-idempotent-or-has-effects) | Open question | How does a branch declare whether it is safe, idempotent, or has effects? | — | SEED-DRAFT-interchange |
@@ -272,7 +273,6 @@ Table: Decision, open-question, and memo records in the SEED namespace.
 | [SEED-DRAFT-interchange-O12](Survey.Interchange.md#seed-draft-interchange-o12--should-a-branch-declare-its-inputs-shape-so-that-it-can-be-held-as-a-structure-or-a-scratch-record) | Open question | Should a branch declare its input's shape, so that it can be held as a structure or a scratch record? | — | SEED-DRAFT-interchange |
 | [SEED-DRAFT-interchange-O13](Survey.Interchange.md#seed-draft-interchange-o13--what-must-each-mediums-endpoint-escape-and-how-is-its-input-decoded) | Open question | What must each medium's endpoint escape, and how is its input decoded? | — | SEED-DRAFT-interchange |
 | [SEED-DRAFT-interchange-O14](Survey.Interchange.md#seed-draft-interchange-o14--who-may-open-a-repl-through-seed-to-which-images-and-how-are-its-replies-read) | Open question | Who may open a REPL through Seed, to which images, and how are its replies read? | — | SEED-DRAFT-interchange |
-| [SEED-DRAFT-sorting-O6](Plan.Sorting.md#seed-draft-sorting-o6--sorting-members-only-their-positions-tell-apart) | Open question | Sorting members only their positions tell apart | — | SEED-0022 |
 | [SEED-DRAFT-visuallanguage-O1](Survey.VisualLanguage.md#seed-draft-visuallanguage-o1--the-frames-palette) | Open question | The frame's palette | — | SEED-DRAFT-visuallanguage |
 | [SEED-DRAFT-visuallanguage-O2](Survey.VisualLanguage.md#seed-draft-visuallanguage-o2--deriving-palettes) | Open question | Deriving palettes | — | SEED-DRAFT-visuallanguage |
 | [SEED-DRAFT-visuallanguage-O3](Survey.VisualLanguage.md#seed-draft-visuallanguage-o3--the-working-space-and-the-contrast-model) | Open question | The working space and the contrast model | — | SEED-DRAFT-visuallanguage |

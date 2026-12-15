@@ -697,7 +697,7 @@ swallow away from a field. What the work leaves is in Outstanding Work.
 - SEED-0022's open questions: moving between sequences (SEED-O80), picking
   up from the mode menu (SEED-O81), undoing a move (SEED-O82), sorting
   beyond lists (SEED-O83), a move in Philo (SEED-O84), and members only
-  their positions tell apart (SEED-DRAFT-sorting-O6). Up and Down, left free
+  their positions tell apart (SEED-O94). Up and Down, left free
   in carrying mode, are kept for the first of these, and for moves into and
   out of nested sequences.
 - A development option for a portal's generator, proposed for a later
