@@ -234,3 +234,7 @@
 (:id "SEED-O89" :kind :open-question :draft "SEED-DRAFT-formontology-O5" :host "SEED-0023" :date "2026-12-12" :by "Andrew Sengul")
 (:id "SEED-O90" :kind :open-question :draft "SEED-DRAFT-formontology-O6" :host "SEED-0023" :date "2026-12-12" :by "Andrew Sengul")
 (:id "SEED-0024" :kind :document :draft "SEED-DRAFT-formontology-priorart" :path "doc/Eval.PriorArt.FormOntology.md" :date "2026-12-12" :by "Andrew Sengul")
+(:id "SEED-D120" :kind :decision :draft "SEED-DRAFT-keymaps-D29" :host "SEED-0017" :date "2026-12-14" :by "Andrew Sengul")
+(:id "SEED-O91" :kind :open-question :draft "SEED-DRAFT-keymaps-O14" :host "SEED-0017" :date "2026-12-14" :by "Andrew Sengul")
+(:id "SEED-O92" :kind :open-question :draft "SEED-DRAFT-keymaps-O15" :host "SEED-0017" :date "2026-12-14" :by "Andrew Sengul")
+(:id "SEED-O93" :kind :open-question :draft "SEED-DRAFT-keymaps-O16" :host "SEED-0017" :date "2026-12-14" :by "Andrew Sengul")

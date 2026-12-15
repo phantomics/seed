@@ -75,7 +75,7 @@ decisions:
   - SEED-D71
   - SEED-D72
   - SEED-D73
-  - SEED-DRAFT-keymaps-D29
+  - SEED-D120
 open-questions:
   - SEED-O57
   - SEED-O58
@@ -90,9 +90,9 @@ open-questions:
   - SEED-O67
   - SEED-O68
   - SEED-O69
-  - SEED-DRAFT-keymaps-O14
-  - SEED-DRAFT-keymaps-O15
-  - SEED-DRAFT-keymaps-O16
+  - SEED-O91
+  - SEED-O92
+  - SEED-O93
 ---
 
 # The Keymapping Architecture
@@ -1028,7 +1028,7 @@ edit mode.
 **Alternatives:** Choosing the roles after the trial — rejected: the
 initial implementation needs roles to try.
 
-### SEED-DRAFT-keymaps-D29 — Moves are named by intention, not by direction
+### SEED-D120 — Moves are named by intention, not by direction
 
 **Status:** Accepted
 **Context:** The form tree's table declares one operation, `:move`, whose
@@ -1337,10 +1337,10 @@ is to the right. Early use suggests a subtler problem: Up and Down for
 going deeper and climbing back out is less intuitive than it looks,
 whatever the layout. This section records the thinking on another scheme.
 It decides nothing: with only minutes of use so far, the questions below
-are for testing with people to settle (SEED-DRAFT-keymaps-O14,
-SEED-DRAFT-keymaps-O15, SEED-DRAFT-keymaps-O16). One decision is taken
+are for testing with people to settle (SEED-O91,
+SEED-O92, SEED-O93). One decision is taken
 meanwhile, so that the scheme can change by editing a table
-(SEED-DRAFT-keymaps-D29).
+(SEED-D120).
 
 ### Three kinds of input
 
@@ -1406,7 +1406,7 @@ If depth leaves Up and Down, two answers present themselves:
 
 Until testing settles the scheme, work on Seed should keep it possible:
 
-- moves are named by intention in the tables (SEED-DRAFT-keymaps-D29);
+- moves are named by intention in the tables (SEED-D120);
 - the candidate controls above are not given other meanings: keypad 5 and
   0, the `u`, `o`, `n` and `/` positions, a controller's shoulder buttons,
   and the `:gamma` row of Up and Down;
@@ -1699,7 +1699,7 @@ more sounds; how a form's interface is described or spawned when the
 reader reaches it; and how a self-voicing medium coexists with a person's
 own screen reader.
 
-### SEED-DRAFT-keymaps-O14 — Depth on controls of its own
+### SEED-O91 — Depth on controls of its own
 
 Should going further in and pulling back out leave Up and Down for a pair
 of their own, `:in` and `:out`, a third axis of the directions, apart from
@@ -1707,7 +1707,7 @@ the triggers, so that movement never commits? Early use suggests Up and
 Down for depth is subtly counterintuitive; only testing with people can
 show whether the pair is better ("Depth, under trial").
 
-### SEED-DRAFT-keymaps-O15 — The four directions, if depth leaves them
+### SEED-O92 — The four directions, if depth leaves them
 
 Should all four directions move among branches, Left and Up to the
 previous and Right and Down to the next, so that one of the two suits any
@@ -1715,7 +1715,7 @@ layout; or should one axis move among branches and the other between a
 pane's work area and its control banks, or between panes, at the cost of
 special cases where layouts differ?
 
-### SEED-DRAFT-keymaps-O16 — The controls for in and out
+### SEED-O93 — The controls for in and out
 
 Which controls carry `:in` and `:out` on each device: a keypad's 5 and 0;
 an optional printable cluster, such as `u` and `o` beside `ijkl`, or `n`

@@ -769,7 +769,7 @@ label read instead.
   mode (SEED-D72), and the discovery of keys, which the controls section
   would make visible; configuration (SEED-O61), where themes and density
   would be set; and moves named by intention, with any keys shown
-  generated from the tables (SEED-DRAFT-keymaps-D29), and its section
+  generated from the tables (SEED-D120), and its section
   "Depth, under trial", whose schemes the keys shown would follow.
 - **SEED-0021:** the renderers of instruments — sheets, charts, drawing —
   whose palettes would be the vivid ones, and whose text, drawn as MSDF
