@@ -1,11 +1,15 @@
 ---
-id:            SEED-DRAFT-interchange
+id:            SEED-0026
 title:         "Interchange: Seed's Boundaries and Formats"
 genre:         Survey
 scope:         project
 project:       Seed
 language:      en
-status:        Draft
+status:        Implemented
+authors:
+  - Andrew Sengul
+approved-by:   Andrew Sengul
+reviewed:      2026-12-15
 provenance:
   assistant:   claude-opus-5-5
 relates-to:
@@ -31,20 +35,20 @@ relates-to:
   - LEXTER-0028
   - LEXTER-0029
 open-questions:
-  - SEED-DRAFT-interchange-O1
-  - SEED-DRAFT-interchange-O2
-  - SEED-DRAFT-interchange-O3
-  - SEED-DRAFT-interchange-O4
-  - SEED-DRAFT-interchange-O5
-  - SEED-DRAFT-interchange-O6
-  - SEED-DRAFT-interchange-O7
-  - SEED-DRAFT-interchange-O8
-  - SEED-DRAFT-interchange-O9
-  - SEED-DRAFT-interchange-O10
-  - SEED-DRAFT-interchange-O11
-  - SEED-DRAFT-interchange-O12
-  - SEED-DRAFT-interchange-O13
-  - SEED-DRAFT-interchange-O14
+  - SEED-O107
+  - SEED-O108
+  - SEED-O109
+  - SEED-O110
+  - SEED-O111
+  - SEED-O112
+  - SEED-O113
+  - SEED-O114
+  - SEED-O115
+  - SEED-O116
+  - SEED-O117
+  - SEED-O118
+  - SEED-O119
+  - SEED-O120
 cites:
   - title:     "Fuel"
     locator:   "https://github.com/theseion/Fuel at commit 0a6d844d (README.md, docs/); release notes for 4.0.0, https://theseion.github.io/Fuel/releases/4.0.0/ (consulted December 2026)"
@@ -252,9 +256,9 @@ Table: Kinds of boundary, by peer, trust, need for canonical bytes, and identity
 | Image and foreign system, data | Classic in an image of its own, by Vox | Limited: what its profiles admit | Yes, for logs | Classic's URIs |
 | Image and administrator, control | Origin, by Impulse | Origin's tiers (ORIGIN-D33) | No | Origin's selectors for images and processes |
 | Image and medium's endpoint | A terminal, Lexter, a desktop toolkit such as McCLIM | Its input as untrusted as the browser's; its output escaped for it | No | The endpoint's own: a terminal's cursor, Lexter's cells, a toolkit's records |
-| Image and a REPL's image | A Lisp image reached through Swank, Seed's own or another | Seed trusts it with what it sends, by design; its replies are read as untrusted | No | Swank's numbered references (SEED-DRAFT-interchange-O1) |
+| Image and a REPL's image | A Lisp image reached through Swank, Seed's own or another | Seed trusts it with what it sends, by design; its replies are read as untrusted | No | Swank's numbered references (SEED-O107) |
 | Branch and branch | Another branch, same image | Full | No | None needed |
-| Image and image | Another Lisp image, by Vox | Limited: what its profiles admit | Yes: for logs, hashes and replays | To be decided (SEED-DRAFT-interchange-O1) |
+| Image and image | Another Lisp image, by Vox | Limited: what its profiles admit | Yes: for logs, hashes and replays | To be decided (SEED-O107) |
 
 The first row is the one where trust matters most, and the last is the one
 being designed. Between them, the store needs its rewrites to preserve the
@@ -304,7 +308,7 @@ closed: each new medium, store or peer may add to it.
 - **References.** Names of things that stay where they are: a navigation
   key, a field's name, a record, a URI (SEED-O51). Between images, a
   reference to an object that stays in another image has no form yet
-  (SEED-DRAFT-interchange-O1).
+  (SEED-O107).
 - **Code.** Code crosses three boundaries, each deliberately. To the
   browser, as JavaScript Seed generates and serves. From files, as a
   system's definition, evaluated when the system is loaded
@@ -355,7 +359,7 @@ Table: Impulse's design and the browser envelope that corresponds to it.
 
 Seed reached most of Impulse's discipline independently; the old
 grammar's adapters, which keep none of it, are the exception
-(SEED-DRAFT-interchange-O4).
+(SEED-O110).
 
 **What Origin adds.** Four of Impulse's settled conclusions bear on Seed's
 interchange beyond the browser:
@@ -368,21 +372,21 @@ interchange beyond the browser:
   idempotent verbs — never effecting ones", and the effect class maps onto
   permission tiers (ORIGIN-0003, "The verb space: two dimensions, not
   three"). Seed's branches and the browser's messages can be placed on the
-  same ladder (SEED-DRAFT-interchange-O3).
+  same ladder (SEED-O109).
 - **Self-description.** Impulse's `describe` is "mandatory, free, and
   queried like everything else", reporting for each leaf its type, its
   effect class and its access (ORIGIN-0003, "What the survey settled").
   A manifestation tree says much the same of a view: IS gives a value's
   type, BY its access and modality, and each control names an action
-  (SEED-DRAFT-interchange-O9; SEED-O18).
+  (SEED-O115; SEED-O18).
 - **Errors as data.** Impulse answers every request with a datum,
   success or structured error, and never signals across its boundary
   (ORIGIN-D24); Vox delivers a failure as a condition with restarts. The
-  two can meet in more than one way (SEED-DRAFT-interchange-O2).
+  two can meet in more than one way (SEED-O108).
 - **Symbols.** Impulse sends keywords only, converting other symbols on
   sending and refusing them on receipt, so that it needs no registry of
   packages (ORIGIN-D31); Vox resolves symbols of registered packages
-  (SEED-DRAFT-interchange-O6).
+  (SEED-O112).
 
 **Validating what arrives from another image.** A form received from
 another image can be checked as the envelope is. The ontology's
@@ -428,10 +432,10 @@ calls still face its choice between copying and immutability.
 
 Each representation beyond the plist needs the branch to declare the
 shape of its input. That declaration is what a `describe` would report
-(SEED-DRAFT-interchange-O9), and what validation checks; the vocabulary
+(SEED-O115), and what validation checks; the vocabulary
 then has one definition and several representations, as it has one
 definition and several encodings ("Vocabularies and Formats";
-SEED-DRAFT-interchange-O12).
+SEED-O118).
 
 ## Between Images: Vox
 
@@ -450,13 +454,13 @@ What Seed would ask of Vox, in the order it would need it:
    the Classic class a lens describes, for one
    (`systems/demo.access/seed.lisp@4cbf770`). Which
    packages Seed would register, and how, is a question for both projects
-   (SEED-DRAFT-interchange-O6; VOX-DRAFT-vox-O3).
+   (SEED-O112; VOX-DRAFT-vox-O3).
 4. **Completions as conditions.** A remote failure delivered as a condition
    with restarts (VOX-DRAFT-vox, "Completions"). Whose restarts they are is
    a choice: the failing image's, held open while the caller chooses, as
    Swank's debugger holds them; or the caller's own, offered on a failure
    that crossed as data, as Impulse's answers cross
-   (SEED-DRAFT-interchange-O2).
+   (SEED-O108).
 5. **Arrays, for charts,** when a chart's data first crosses between
    images.
 6. **Instances, if ever,** for manifestations or Classic's objects, through
@@ -476,7 +480,7 @@ logged only if the caller knows what a branch does: whether it only reads,
 whether repeating it changes nothing further, or whether it has effects.
 Restful Objects marks each action safe, idempotent or neither, and its
 servers enforce it (see "Prior Art"); Seed's branches declare nothing of
-the kind (SEED-DRAFT-interchange-O3).
+the kind (SEED-O109).
 
 ## The Browser
 
@@ -508,7 +512,7 @@ paths into the same service do not keep it:
 All of these belong to the old grammar, which is to be retired; until
 then they are the boundary's weakest points, and a retirement that carried
 them over into the new grammar would carry their exposure with them
-(SEED-DRAFT-interchange-O4).
+(SEED-O110).
 
 **A second client.** A terminal medium would be another client, rendered
 for on the server as the browser is. It would need its own format for
@@ -560,7 +564,7 @@ turns its input into the envelope's vocabulary. And each needs a rule for
 escaping what it renders: HTML's is Spinneret's, but a terminal
 interprets control sequences found in text, so that data rendered to it
 could set a window's title, write the clipboard, or worse (see "Security
-Considerations"; SEED-DRAFT-interchange-O13).
+Considerations"; SEED-O119).
 
 ## A REPL through Swank
 
@@ -580,7 +584,7 @@ separate, privileged break-glass tier" (ORIGIN-0003, "The verb space: two
 dimensions, not three"), and a REPL through Seed would be that tier,
 reached from the browser or a terminal. Who may open it, to which images,
 and on what authority, are questions of security first
-(SEED-DRAFT-interchange-O14). Swank's own protections are a listener on
+(SEED-O120). Swank's own protections are a listener on
 the loopback interface and an optional shared secret, read from
 `~/.slime-secret` (SLIME, `swank.lisp`, `authenticate-client` and
 `*loopback-interface*`); whether they are enough has been disputed (SLIME
@@ -600,7 +604,7 @@ the frames as lists of strings. Expressed into manifestations, these
 could be rendered in any of Seed's media — an inspector in the manner of
 Glamorous Toolkit's, built from Swank's protocol. The numbers by which
 Swank refers to inspected parts and presented objects, each with its own
-lifetime, are references of the kind SEED-DRAFT-interchange-O1 asks
+lifetime, are references of the kind SEED-O107 asks
 about.
 
 ## Files
@@ -614,7 +618,7 @@ keeps a snippet of an unknown kind as the JSON it was, so that it is
 written back unchanged; Jupyter's notebooks validate against a JSON Schema
 per minor version (see "Prior Art"). Seed's files carry no version, and
 what a reader does with a form it does not know is not settled
-(SEED-DRAFT-interchange-O7).
+(SEED-O113).
 
 ## Adding a Format
 
@@ -627,8 +631,8 @@ not know, as Jupyter's messages and MIME types allow; a version carried
 with the format, apart from the versions of what it carries, as Fuel
 checks its format's version apart from the shapes of the classes it
 loads; and a plain representation that any receiver can show, as Jupyter
-requires `text/plain` (SEED-DRAFT-interchange-O5,
-SEED-DRAFT-interchange-O8).
+requires `text/plain` (SEED-O111,
+SEED-O114).
 
 ## Security Considerations
 
@@ -670,7 +674,7 @@ refuses non-keyword symbols (ORIGIN-D31), and Vox would carry other
 symbols as descriptors, never interned automatically. Size is the other
 exhaustion: Vox bounds a Datum payload's depth, length and total size,
 but Seed's HTTP service sets no bound of its own on a request
-(SEED-DRAFT-interchange-O10).
+(SEED-O116).
 
 **3. Names that select code.** Requests name systems, branches and
 actions, and in the old portal an ASDF system to load
@@ -682,7 +686,7 @@ control types (ORIGIN-D23) — and greatest where it reaches a package,
 hooks already work the first way: the data names a hook, and the branch
 supplies the code that answers it (SEED-D16). A REPL is the deliberate
 exception, a channel whose purpose is to run what it is sent, and so a
-tier of authority of its own (SEED-DRAFT-interchange-O14).
+tier of authority of its own (SEED-O120).
 
 **4. Rebuilding runs code.** Making an instance runs its initialisation
 methods. Fuel's materialisation can send a message the stream names to a
@@ -690,7 +694,7 @@ global it names, and STON instantiates any class whose name it reads;
 Vox's Instances profile admits only decoders the receiver registers, for
 that reason (see "Prior Art"). A `dx` form received from another image
 would be built through `construct`, and what building it may invoke is
-part of what the receiver trusts (SEED-DRAFT-interchange-O11).
+part of what the receiver trusts (SEED-O117).
 
 **5. Validation against the vocabulary.** The view's description
 validates what the browser sends: a draft for an undeclared field, or a
@@ -711,7 +715,7 @@ branch, not the route.
 Origin maps its ladder of effects onto permission tiers, with a ceiling
 pinned by the listener and lowered by the client (ORIGIN-0003,
 ORIGIN-D33); Seed's branches could be placed on the same ladder
-(SEED-DRAFT-interchange-O3). Between images, authentication belongs to
+(SEED-O109). Between images, authentication belongs to
 Vox's carriers (VOX-DRAFT-vox-O9).
 
 **7. What is rendered.** Views are rendered as trees interpreted by
@@ -729,10 +733,10 @@ packages part of what Seed trusts. Other endpoints have escaping rules of
 their own: a terminal acts on control sequences wherever they appear in
 what it is sent, so text rendered to it unescaped could set its window's
 title, write to its clipboard, or move and rewrite what it shows
-("Media as Endpoints"; SEED-DRAFT-interchange-O13). Jupyter's lesson
+("Media as Endpoints"; SEED-O119). Jupyter's lesson
 applies once descriptions cross between images: trust moves to the
 description, and what a received description can make the receiver render
-is part of what the receiver trusts (SEED-DRAFT-interchange-O11).
+is part of what the receiver trusts (SEED-O117).
 
 **8. Integrity of stores and logs.** Philo's atomic rename makes each write
 all or nothing, but concurrent writers are "last-writer-wins" (SEED-0001,
@@ -746,7 +750,7 @@ another image grants access to it, and its safety rests on its being hard
 to guess, limited to the session or peer it was given to, and revocable. Restful Objects allows
 an instance's identifier to be encrypted; Seamless never released what it
 referred to, and so held every transferred object for good (see "Prior
-Art"; SEED-DRAFT-interchange-O1).
+Art"; SEED-O107).
 
 **10. Failures and disclosure.** An error that crosses a boundary can
 reveal what lies behind it: Swank sends printed conditions, Restful
@@ -754,13 +758,13 @@ Objects an optional stack trace, LanguageLink a frame's variables. What a
 failure may safely report depends on who receives it. A callee that holds
 a failed call open for its caller's choice of restart holds resources
 while it waits, for as long as nothing limits the wait
-(SEED-DRAFT-interchange-O2).
+(SEED-O108).
 
 **11. Versions and tolerance.** Ignoring what is not understood —
 Jupyter's rule — keeps old readers working, but lets a peer send what the
 receiver will not check. Seed's envelope is strict: it refuses drafts for
 fields the view does not declare. Which boundaries tolerate and which
-refuse is a choice for each boundary (SEED-DRAFT-interchange-O5).
+refuse is a choice for each boundary (SEED-O111).
 
 **12. Personal data.** The event log would record users' input, and
 sessions hold their drafts. How long either is kept, and whether either
@@ -773,7 +777,7 @@ the Image") holds one request's data until the next overwrites it. A
 record not cleared between calls can show one caller's data to another,
 and a branch that keeps a reference to its record past the call sees it
 change beneath it. Bounded concurrency, a record for each worker, and
-clearing on return are what keep reuse safe (SEED-DRAFT-interchange-O12).
+clearing on return are what keep reuse safe (SEED-O118).
 
 Table: The security topics, by the boundaries each bears on most.
 
@@ -922,7 +926,7 @@ couples clients to it (Öberg, 2010).
 **For Seed.** Send what depends on the instance and the user with the
 data, and only the type-level description apart. Choose one scheme. Mark
 each branch's semantics — safe, idempotent, or neither — so that a caller
-in another image knows whether it may retry (SEED-DRAFT-interchange-O3).
+in another image knows whether it may retry (SEED-O109).
 Keep a reference distinct from a copy.
 
 ### Swank
@@ -959,14 +963,14 @@ until the history is cleared.
 `find-symbol`, and so interns nothing; how Seed's symbols should cross
 between images — as keywords, as symbols of registered packages, or as
 descriptors of package and name — is weighed in
-SEED-DRAFT-interchange-O6. Swank's reading of its peer's messages with the
+SEED-O112. Swank's reading of its peer's messages with the
 full reader is the practice to avoid, and Emacs's check of what it reads
 the one to follow. Swank's debugger is one answer to where a remote
 failure's restarts live: in the failing image, held open while the caller
 chooses, with a check that refuses a stale choice; Impulse's structured
-errors are the other (SEED-DRAFT-interchange-O2). Its three kinds of
+errors are the other (SEED-O108). Its three kinds of
 numbered reference show that each kind of reference needs a stated
-lifetime (SEED-DRAFT-interchange-O1). And Swank is more than prior art: it
+lifetime (SEED-O107). And Swank is more than prior art: it
 is the protocol a REPL in Seed would speak ("A REPL through Swank").
 
 ### Jupyter
@@ -1005,7 +1009,7 @@ results" (Pimentel et al., MSR 2019).
 **For Seed.** Seed sends one description and renders it for the medium,
 rather than every representation for the receiver to choose; but
 Jupyter's plain fallback, and its rule of ignoring what is not understood,
-are worth having (SEED-DRAFT-interchange-O8). Seed's server, which owns the
+are worth having (SEED-O114). Seed's server, which owns the
 state the browser reports, avoids the two copies Jupyter's widgets must
 reconcile. Identity for a live view and identity for what is stored are
 different things, and Jupyter keeps them apart.
@@ -1019,7 +1023,7 @@ Offered for the Plans that follow, not decided here.
 2. **Names resolved, never interned.** A symbol from outside the image is
    found, never created — whether it crosses as a keyword or as a package
    and a name resolved against what the receiver registered
-   (SEED-DRAFT-interchange-O6); no boundary reads a peer's input with the
+   (SEED-O112); no boundary reads a peer's input with the
    Lisp reader.
 3. **Descriptions cross; renderings do not.** Between images, interfaces
    travel as `fx` and `dx` forms, or as declared manifestations, and are
@@ -1032,7 +1036,7 @@ Offered for the Plans that follow, not decided here.
 6. **Failures carry their choices.** A remote failure arrives with what
    can be done about it — as restarts the failing image holds open for a
    stated time, or as a structured error on which the caller offers its
-   own (SEED-DRAFT-interchange-O2) — and reveals no more than its
+   own (SEED-O108) — and reveals no more than its
    receiver should see.
 7. **Formats are versioned, and tolerance is chosen.** A format carries
    its version, apart from the version of what it carries; whether its
@@ -1041,7 +1045,7 @@ Offered for the Plans that follow, not decided here.
 8. **One vocabulary over the datum; several encodings.** A branch's
    vocabulary is its input's shape — implicit today in the plist its
    decode stages produce, declared if branches come to declare it
-   (SEED-DRAFT-interchange-O12) — and JSON, form parameters and Vox
+   (SEED-O118) — and JSON, form parameters and Vox
    are encodings that decode to it, as a plist, a structure or a scratch
    record are representations that hold it; safety comes from validating
    against the vocabulary, not from the encoding.
@@ -1094,7 +1098,7 @@ Offered for the Plans that follow, not decided here.
   prior-art evaluation (ORIGIN-0003) settled the effect ladder, the
   mandatory `describe`, errors as data and the separation of vocabulary
   from carrier that "Vocabularies and Formats" draws on; its rule of
-  keyword-only symbols is one of the options SEED-DRAFT-interchange-O6
+  keyword-only symbols is one of the options SEED-O112
   weighs; and its handoff (ORIGIN-0012) is the model for carrying Seed's
   state across a restart.
 - **Origin's Survey of the browser as an orbital (ORIGIN-0016)** records
@@ -1121,7 +1125,7 @@ Offered for the Plans that follow, not decided here.
 
 ## Open Questions
 
-### SEED-DRAFT-interchange-O1 — How are references to objects in another image represented, and how long do they live?
+### SEED-O107 — How are references to objects in another image represented, and how long do they live?
 
 A reference to something that stays in another image — a record being
 edited, an object being inspected, a data source paged on request — needs
@@ -1132,7 +1136,7 @@ between sessions. Is a reference a Vox profile of its own, apart from a
 copy? What does it name — an image, a branch, a key — and when is it
 released?
 
-### SEED-DRAFT-interchange-O2 — Who holds a failed call open while its caller chooses a restart?
+### SEED-O108 — Who holds a failed call open while its caller chooses a restart?
 
 Vox delivers a failure as a condition with restarts (VOX-DRAFT-vox,
 "Completions"). Two designs answer the question, and both have
@@ -1155,7 +1159,7 @@ precedent:
 Which should Vox's completions and Seed's calls between images follow,
 and if both, which failures take which?
 
-### SEED-DRAFT-interchange-O3 — How does a branch declare whether it is safe, idempotent, or has effects?
+### SEED-O109 — How does a branch declare whether it is safe, idempotent, or has effects?
 
 A caller in another image can retry, cache or replay a call only if it
 knows what the branch does. Origin settled the classes for Impulse's
@@ -1177,19 +1181,19 @@ Table: The browser's messages on Origin's ladder of effects, as this Survey read
 | A submission | Effecting, as a rule | It writes a record; a submission that writes the same values again may be idempotent |
 
 Should a branch, and each of its actions, declare its class — reported
-by a `describe` (SEED-DRAFT-interchange-O9) — and should Seed enforce it,
+by a `describe` (SEED-O115) — and should Seed enforce it,
 for instance by refusing effects from a branch declared safe (SEED-0009,
 "Effects and Transactions"), and by letting the client retry, and the log
 replay, only what is safe or idempotent?
 
-### SEED-DRAFT-interchange-O4 — Should the old grammar's adapters keep the rule against interning before they are retired?
+### SEED-O110 — Should the old grammar's adapters keep the rule against interning before they are retired?
 
 The envelope never interns a client's names, but the old adapters, the
 portal's view branch, and two old systems intern names or read values with
 the Lisp reader ("The Browser"). They are to be retired with the old
 grammar. Should they be made safe now, or is their retirement the fix?
 
-### SEED-DRAFT-interchange-O5 — What version does each format carry?
+### SEED-O111 — What version does each format carry?
 
 Seed's envelope, its JSON, its files and, in time, its descriptions sent
 between images carry no version. Jupyter versions its messages, its
@@ -1198,7 +1202,7 @@ from the classes'; Glamorous Toolkit's view specifications carry none.
 Which of Seed's formats need a version, and does a description name the
 version of the vocabulary it uses?
 
-### SEED-DRAFT-interchange-O6 — Which packages' symbols appear in what Seed sends between images?
+### SEED-O112 — Which packages' symbols appear in what Seed sends between images?
 
 Seed's forms carry keywords, but also, in places, symbols of other
 packages, such as the Classic classes lenses describe
@@ -1230,21 +1234,21 @@ Which should Seed use for what it sends between images — and does the
 answer differ for the vocabulary of its forms, where keywords suffice, and
 for names of classes and functions, where they may not?
 
-### SEED-DRAFT-interchange-O7 — What should a reader do with a form in a file that it does not know?
+### SEED-O113 — What should a reader do with a form in a file that it does not know?
 
 Lepiter keeps an unknown snippet as it was and writes it back unchanged;
 nbformat preserves fields a version does not recognise. Seed's files hold
 forms that Philo rewrites in ranges. Should a file carry a version, and
 should a reader keep a form it does not understand, or refuse the file?
 
-### SEED-DRAFT-interchange-O8 — Should every description carry a plain representation?
+### SEED-O114 — Should every description carry a plain representation?
 
 Jupyter requires `text/plain` in every bundle, so that any front end can
 show something. A Seed description rendered for a medium that cannot show
 it — a chart in a terminal — has no fallback. Should every manifestation
 have a plain rendering, and is it the description's or the medium's?
 
-### SEED-DRAFT-interchange-O9 — Does a branch describe itself to other images, and is its view's description that description?
+### SEED-O115 — Does a branch describe itself to other images, and is its view's description that description?
 
 Impulse's `describe` reports each leaf's type, effect class and access,
 and is mandatory and free (ORIGIN-0003). A manifestation tree already says
@@ -1252,10 +1256,10 @@ much of this about a view: IS gives a value's type, BY its access and
 modality, and each control names an action. Should a branch offer a
 `describe` to callers in other images, and should it be its view's
 declared description without the rendering, with the effect classes of
-its actions added (SEED-DRAFT-interchange-O3)? This bears on how
+its actions added (SEED-O109)? This bears on how
 `describe` relates to IS/AS/BY (SEED-O18).
 
-### SEED-DRAFT-interchange-O10 — What bounds a request's size and depth at each boundary?
+### SEED-O116 — What bounds a request's size and depth at each boundary?
 
 Vox bounds a Datum payload's depth, length and total size. Seed's HTTP
 service sets no bound of its own on a request or an envelope, and whether
@@ -1263,7 +1267,7 @@ the server beneath it does was not examined; a JSON envelope's nesting is
 bounded only by its parser. What limits should each boundary set, and
 where — in the carrier, the decoder, or the vocabulary?
 
-### SEED-DRAFT-interchange-O11 — What may a description received from another image make the receiver render or run?
+### SEED-O117 — What may a description received from another image make the receiver render or run?
 
 A `dx` form from another image is built through `construct` and rendered
 by the receiver, which so extends its trust to the sender's description.
@@ -1273,18 +1277,18 @@ should a description be validated against the ontology's vocabulary,
 before it is expressed, as Impulse validates each request against its
 grammar (ORIGIN-D30)?
 
-### SEED-DRAFT-interchange-O12 — Should a branch declare its input's shape, so that it can be held as a structure or a scratch record?
+### SEED-O118 — Should a branch declare its input's shape, so that it can be held as a structure or a scratch record?
 
 Every call to a branch now conses a fresh plist. A branch called at a
 high rate could hold its input in a structure, or in a record allocated
 once and reused, with no allocation at all ("Inside the Image"). Both need
 the branch's input to be declared. Should a branch declare its input's
 shape — the same declaration a `describe` would report
-(SEED-DRAFT-interchange-O9) — and may it then choose its representation?
+(SEED-O115) — and may it then choose its representation?
 For a scratch record: what bounds the branch's concurrency, who clears the
 record, and what stops its contents from outliving the call?
 
-### SEED-DRAFT-interchange-O13 — What must each medium's endpoint escape, and how is its input decoded?
+### SEED-O119 — What must each medium's endpoint escape, and how is its input decoded?
 
 A terminal acts on control sequences in what it is sent, Lexter's API
 takes cell records, and a desktop toolkit takes calls ("Media as
@@ -1295,7 +1299,7 @@ encoders and decoders live — with the medium classes the critique would
 move (SEED-O88) — and which of them must be written before a second
 medium is?
 
-### SEED-DRAFT-interchange-O14 — Who may open a REPL through Seed, to which images, and how are its replies read?
+### SEED-O120 — Who may open a REPL through Seed, to which images, and how are its replies read?
 
 A REPL through Swank runs whatever it is sent, in Seed's own image or
 another ("A REPL through Swank"). It is the tier of authority Origin keeps
