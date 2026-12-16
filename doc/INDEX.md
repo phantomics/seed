@@ -37,7 +37,7 @@ Table: Documents in the SEED namespace.
 | [SEED-0025](Survey.VisualLanguage.md) | Seed's Visual Language: Survey | Survey | project | Accepted | — |
 | [SEED-0026](Survey.Interchange.md) | Interchange: Seed's Boundaries and Formats | Survey | project | Implemented | — |
 | [SEED-0027](Log.Sorting.md) | Sorting Development Log | Log | project | Implemented | — |
-| [SEED-DRAFT-formontology-refactor](Plan.FormOntology.md) | The Form Ontology Refactor: Development Plan | Plan | project | Draft | modulate2 |
+| [SEED-0028](Plan.FormOntology.md) | The Form Ontology Refactor: Development Plan | Plan | project | Implemented | modulate2 |
 
 Table: Decision, open-question, and memo records in the SEED namespace.
 
@@ -166,13 +166,13 @@ Table: Decision, open-question, and memo records in the SEED namespace.
 | [SEED-D121](Log.Sorting.md#seed-d121--an-item-of-a-sortable-sequence-is-a-stop-or-a-group-when-it-holds-stops) | Decision | An item of a sortable sequence is a stop, or a group when it holds stops | Implemented | SEED-0027 |
 | [SEED-D122](Log.Sorting.md#seed-d122--a-move-that-does-not-resolve-is-answered-annotated-and-refreshed) | Decision | A move that does not resolve is answered, annotated, and refreshed | Implemented | SEED-0027 |
 | [SEED-D123](Log.Sorting.md#seed-d123--a-sequence-laid-out-in-one-direction-is-sortable-along-it) | Decision | A sequence laid out in one direction is sortable along it | Implemented | SEED-0027 |
-| [SEED-DRAFT-formontology-refactor-D1](Plan.FormOntology.md#seed-draft-formontology-refactor-d1--a-rendering-keeps-the-results-of-its-passes-in-tables-beside-the-tree) | Decision | A rendering keeps the results of its passes in tables beside the tree | Accepted | SEED-DRAFT-formontology-refactor |
-| [SEED-DRAFT-formontology-refactor-D2](Plan.FormOntology.md#seed-draft-formontology-refactor-d2--a-rendering-runs-its-passes-in-a-declared-order-and-generation-only-reads) | Decision | A rendering runs its passes in a declared order, and generation only reads | Proposed | SEED-DRAFT-formontology-refactor |
-| [SEED-DRAFT-formontology-refactor-D3](Plan.FormOntology.md#seed-draft-formontology-refactor-d3--controls-the-defaults-generate-belong-to-the-rendering-not-the-tree) | Decision | Controls the defaults generate belong to the rendering, not the tree | Proposed | SEED-DRAFT-formontology-refactor |
-| [SEED-DRAFT-formontology-refactor-D4](Plan.FormOntology.md#seed-draft-formontology-refactor-d4--the-path-is-removed-and-data-addresses-are-names-and-records) | Decision | The path is removed, and data addresses are names and records | Proposed | SEED-DRAFT-formontology-refactor |
-| [SEED-DRAFT-formontology-refactor-D5](Plan.FormOntology.md#seed-draft-formontology-refactor-d5--the-second-tier-is-put-under-test-before-anything-restructures-it) | Decision | The second tier is put under test before anything restructures it | Proposed | SEED-DRAFT-formontology-refactor |
-| [SEED-DRAFT-formontology-refactor-D6](Plan.FormOntology.md#seed-draft-formontology-refactor-d6--phase-a-changes-no-rendered-output-and-the-tests-prove-it) | Decision | Phase A changes no rendered output, and the tests prove it | Proposed | SEED-DRAFT-formontology-refactor |
-| [SEED-DRAFT-formontology-refactor-D7](Plan.FormOntology.md#seed-draft-formontology-refactor-d7--one-plan-for-both-phases-with-phase-b-revised-at-a-checkpoint-after-charting) | Decision | One Plan for both phases, with Phase B revised at a checkpoint after charting | Proposed | SEED-DRAFT-formontology-refactor |
+| [SEED-D124](Plan.FormOntology.md#seed-d124--a-rendering-keeps-the-results-of-its-passes-in-tables-beside-the-tree) | Decision | A rendering keeps the results of its passes in tables beside the tree | Accepted | SEED-0028 |
+| [SEED-D125](Plan.FormOntology.md#seed-d125--a-rendering-runs-its-passes-in-a-declared-order-and-generation-only-reads) | Decision | A rendering runs its passes in a declared order, and generation only reads | Accepted | SEED-0028 |
+| [SEED-D126](Plan.FormOntology.md#seed-d126--controls-the-defaults-generate-belong-to-the-rendering-not-the-tree) | Decision | Controls the defaults generate belong to the rendering, not the tree | Accepted | SEED-0028 |
+| [SEED-D127](Plan.FormOntology.md#seed-d127--the-path-is-removed-and-data-addresses-are-names-and-records) | Decision | The path is removed, and data addresses are names and records | Accepted | SEED-0028 |
+| [SEED-D128](Plan.FormOntology.md#seed-d128--the-second-tier-is-put-under-test-before-anything-restructures-it) | Decision | The second tier is put under test before anything restructures it | Accepted | SEED-0028 |
+| [SEED-D129](Plan.FormOntology.md#seed-d129--phase-a-changes-no-rendered-output-and-the-tests-prove-it) | Decision | Phase A changes no rendered output, and the tests prove it | Accepted | SEED-0028 |
+| [SEED-D130](Plan.FormOntology.md#seed-d130--one-plan-for-both-phases-with-phase-b-revised-at-a-checkpoint-after-charting) | Decision | One Plan for both phases, with Phase B revised at a checkpoint after charting | Accepted | SEED-0028 |
 | [SEED-O1](Survey.InterfaceModels.md#seed-o1--can-isasby-serve-as-a-narrow-waist-for-inter-domain-composition) | Open question | Can IS/AS/BY serve as a narrow waist for inter-domain composition? | — | SEED-0005 |
 | [SEED-O2](Survey.InterfaceModels.md#seed-o2--how-do-derived-interfaces-reach-hand-crafted-quality) | Open question | How do derived interfaces reach hand-crafted quality? | — | SEED-0005 |
 | [SEED-O3](Survey.InterfaceModels.md#seed-o3--which-media-should-be-targeted-after-the-web) | Open question | Which media should be targeted after the web? | — | SEED-0005 |
@@ -293,6 +293,6 @@ Table: Decision, open-question, and memo records in the SEED namespace.
 | [SEED-O118](Survey.Interchange.md#seed-o118--should-a-branch-declare-its-inputs-shape-so-that-it-can-be-held-as-a-structure-or-a-scratch-record) | Open question | Should a branch declare its input's shape, so that it can be held as a structure or a scratch record? | — | SEED-0026 |
 | [SEED-O119](Survey.Interchange.md#seed-o119--what-must-each-mediums-endpoint-escape-and-how-is-its-input-decoded) | Open question | What must each medium's endpoint escape, and how is its input decoded? | — | SEED-0026 |
 | [SEED-O120](Survey.Interchange.md#seed-o120--who-may-open-a-repl-through-seed-to-which-images-and-how-are-its-replies-read) | Open question | Who may open a REPL through Seed, to which images, and how are its replies read? | — | SEED-0026 |
-| [SEED-DRAFT-formontology-refactor-O1](Plan.FormOntology.md#seed-draft-formontology-refactor-o1--should-a-request-keep-the-rendering-of-its-view) | Open question | Should a request keep the rendering of its view? | — | SEED-DRAFT-formontology-refactor |
-| [SEED-DRAFT-formontology-refactor-O2](Plan.FormOntology.md#seed-draft-formontology-refactor-o2--should-a-rendering-pass-through-old-grammar-components) | Open question | Should a rendering pass through old-grammar components? | — | SEED-DRAFT-formontology-refactor |
-| [SEED-DRAFT-formontology-refactor-O3](Plan.FormOntology.md#seed-draft-formontology-refactor-o3--what-must-the-checkpoint-learn-from-charting) | Open question | What must the checkpoint learn from charting? | — | SEED-DRAFT-formontology-refactor |
+| [SEED-O121](Plan.FormOntology.md#seed-o121--should-a-request-keep-the-rendering-of-its-view) | Open question | Should a request keep the rendering of its view? | — | SEED-0028 |
+| [SEED-O122](Plan.FormOntology.md#seed-o122--should-a-rendering-pass-through-old-grammar-components) | Open question | Should a rendering pass through old-grammar components? | — | SEED-0028 |
+| [SEED-O123](Plan.FormOntology.md#seed-o123--what-must-the-checkpoint-learn-from-charting) | Open question | What must the checkpoint learn from charting? | — | SEED-0028 |

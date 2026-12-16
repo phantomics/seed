@@ -1,12 +1,16 @@
 ---
-id:            SEED-DRAFT-formontology-refactor
+id:            SEED-0028
 title:         "The Form Ontology Refactor: Development Plan"
 genre:         Plan
 scope:         project
 project:       Seed
 component:     modulate2
 language:      en
-status:        Draft
+status:        Implemented
+authors:
+  - Andrew Sengul
+approved-by:   Andrew Sengul
+reviewed:      2026-12-15
 provenance:
   assistant:   claude-opus-5-5
 relates-to:
@@ -23,17 +27,17 @@ relates-to:
   - SEED-0021
   - SEED-0022
 decisions:
-  - SEED-DRAFT-formontology-refactor-D1
-  - SEED-DRAFT-formontology-refactor-D2
-  - SEED-DRAFT-formontology-refactor-D3
-  - SEED-DRAFT-formontology-refactor-D4
-  - SEED-DRAFT-formontology-refactor-D5
-  - SEED-DRAFT-formontology-refactor-D6
-  - SEED-DRAFT-formontology-refactor-D7
+  - SEED-D124
+  - SEED-D125
+  - SEED-D126
+  - SEED-D127
+  - SEED-D128
+  - SEED-D129
+  - SEED-D130
 open-questions:
-  - SEED-DRAFT-formontology-refactor-O1
-  - SEED-DRAFT-formontology-refactor-O2
-  - SEED-DRAFT-formontology-refactor-O3
+  - SEED-O121
+  - SEED-O122
+  - SEED-O123
 ---
 
 # The Form Ontology Refactor: Development Plan
@@ -128,7 +132,7 @@ So the work is staged:
 
 ## Settled Decisions
 
-### SEED-DRAFT-formontology-refactor-D1 — A rendering keeps the results of its passes in tables beside the tree
+### SEED-D124 — A rendering keeps the results of its passes in tables beside the tree
 
 **Status:** Accepted
 **Context:** Six slots of `manifestation` hold the results of passes or
@@ -170,7 +174,7 @@ rendering of its own, as it now resolves its own membership.
   "Synthesis"). Not now: tables answer the findings with a smaller
   change, and Phase B may revisit the shape of what renderings keep.
 
-### SEED-DRAFT-formontology-refactor-D2 — A rendering runs its passes in a declared order, and generation only reads
+### SEED-D125 — A rendering runs its passes in a declared order, and generation only reads
 
 **Status:** Accepted
 **Context:** Today the order of the passes is fixed only by the code that
@@ -224,7 +228,7 @@ view's membership without rendering it, is unchanged.
 - Count stops on demand, as now. Rejected: each node's count recurses
   through its descendants, and the count is asked for at every level.
 
-### SEED-DRAFT-formontology-refactor-D3 — Controls the defaults generate belong to the rendering, not the tree
+### SEED-D126 — Controls the defaults generate belong to the rendering, not the tree
 
 **Status:** Accepted
 **Context:** The Tier-1 defaults build controls — a remove control for
@@ -248,7 +252,7 @@ a member of the node, and the next rendering builds its own.
   the copy's identity would differ from the tree's, which the tables
   key on.
 
-### SEED-DRAFT-formontology-refactor-D4 — The path is removed, and data addresses are names and records
+### SEED-D127 — The path is removed, and data addresses are names and records
 
 **Status:** Accepted
 **Context:** SEED-D40 decided that "`mfn-path`, the source position
@@ -272,7 +276,7 @@ are the names and records above.
   built since SEED-D40 has used names and records, which survive inserts
   and sorts as a path does not.
 
-### SEED-DRAFT-formontology-refactor-D5 — The second tier is put under test before anything restructures it
+### SEED-D128 — The second tier is put under test before anything restructures it
 
 **Status:** Accepted
 **Context:** The second tier — processors a branch supplies, answering
@@ -295,7 +299,7 @@ rendered as any other member.
   the class the processors receive, and Phase B the axes they read; code
   that has never run would be restructured twice without a witness.
 
-### SEED-DRAFT-formontology-refactor-D6 — Phase A changes no rendered output, and the tests prove it
+### SEED-D129 — Phase A changes no rendered output, and the tests prove it
 
 **Status:** Accepted
 **Context:** Phase A is a change of structure. The forms, the CMS, the
@@ -331,7 +335,7 @@ rendering's controls shows none of them in the next.
   harder to verify, and the clients in the browser, which read the
   markup's attributes, would need checking too.
 
-### SEED-DRAFT-formontology-refactor-D7 — One Plan for both phases, with Phase B revised at a checkpoint after charting
+### SEED-D130 — One Plan for both phases, with Phase B revised at a checkpoint after charting
 
 **Status:** Accepted
 **Context:** The refactor is split around charting so that its deeper
@@ -369,7 +373,7 @@ shows a node's controls; whether a node is an item of a sortable
 sequence, and its key; the kind of a node in the navigation projection.
 Their callers within the rendering code do not change; the defaults
 themselves change their contract, from mutating nodes to returning what
-they make (SEED-DRAFT-formontology-refactor-D2). Outside a rendering, as when a submission is
+they make (SEED-D125). Outside a rendering, as when a submission is
 validated, membership is resolved and returned without one.
 
 **How passes run.** The membership pass is the present
@@ -397,8 +401,8 @@ take their place where tests or other systems need them.
 ## Phase B: The Axes (Provisional)
 
 These steps are provisional, and will be revised at the checkpoint after
-charting (SEED-DRAFT-formontology-refactor-D7;
-SEED-DRAFT-formontology-refactor-O3). Each draws on the critique's
+charting (SEED-D130;
+SEED-O123). Each draws on the critique's
 findings and the prior art's lessons.
 
 - **B1 — AS and BY as structured objects (SEED-O87).** Each axis one
@@ -457,13 +461,13 @@ declared input shape, which the interchange Survey asks about
 - **Embedded old-grammar components.** A manifestation inside an
   old-grammar component begins a rendering of its own, as it now resolves
   its own membership; its stops and collections are those of its own
-  subtree (SEED-DRAFT-formontology-refactor-O2).
+  subtree (SEED-O122).
 - **Tests rewritten.** Tests that read removed slots must change; the
   risk is that a rewritten test proves less than the one it replaces. Each
   keeps the invariant its docstring states, and is reviewed against it.
 - **A node the passes missed.** Generation builds no manifestations of
   its own, so every node it reaches has entries in the tables
-  (SEED-DRAFT-formontology-refactor-D2). A missed node signals an error:
+  (SEED-D125). A missed node signals an error:
   if a future generate method builds a manifestation, the error shows at
   once that it must be built in a pass instead.
 - **Cost.** Lookups in tables replace slot reads, and stops are counted
@@ -472,7 +476,7 @@ declared input shape, which the interchange Survey asks about
 
 ## Open Questions
 
-### SEED-DRAFT-formontology-refactor-O1 — Should a request keep the rendering of its view?
+### SEED-O121 — Should a request keep the rendering of its view?
 
 A branch's envelope stage rebuilds the view and resolves its membership to
 validate a submission (SEED-D28), and the view is then rendered, which
@@ -480,7 +484,7 @@ resolves it again. A rendering kept for the request could serve both. Is
 the saving worth binding a rendering's life to a request's rather than a
 call's, and would anything then see a rendering's results that should not?
 
-### SEED-DRAFT-formontology-refactor-O2 — Should a rendering pass through old-grammar components?
+### SEED-O122 — Should a rendering pass through old-grammar components?
 
 A manifestation inside an old-grammar component now begins a rendering of
 its own, so that its membership and stops are those of its subtree. The
@@ -488,7 +492,7 @@ frame stage will move the components that enclose manifestations into
 `modulate2`. Until then, should the enclosing rendering pass through
 them, so that a field inside one could belong to a collection outside it?
 
-### SEED-DRAFT-formontology-refactor-O3 — What must the checkpoint learn from charting?
+### SEED-O123 — What must the checkpoint learn from charting?
 
 Phase B's steps are provisional. The checkpoint should know, from
 charting's Log: which sub-forms charting added to AS and BY, and whether
@@ -527,28 +531,28 @@ each finding a step answers once it is built.
 
 1. **Step A1 — The second tier under test.** Tests of
    `apply-named-processors` and `manifest`: order, skipping, replacement,
-   and the upload dialog (SEED-DRAFT-formontology-refactor-D5). No change
+   and the upload dialog (SEED-D128). No change
    to the code under test.
 2. **Step A2 — The path removed.** The slot, its accessor, its export and
    the `path` arguments, with the hook ignoring the path it is given
-   (SEED-DRAFT-formontology-refactor-D4); `reducing-targets-navigation-keys`
+   (SEED-D127); `reducing-targets-navigation-keys`
    no longer builds its atoms with a path
-   (SEED-DRAFT-formontology-refactor-D6). Answers SEED-O90.
+   (SEED-D129). Answers SEED-O90.
 3. **Step A3 — Renderings and their passes.** The rendering and its
    tables; membership returned rather than written; the affordance pass,
    with stops counted from the leaves; generated controls kept by the
    rendering; the six slots and the flag removed; the tests that read
    them rewritten; the new tests of rendering's invariants
-   (SEED-DRAFT-formontology-refactor-D1 to
-   SEED-DRAFT-formontology-refactor-D3,
-   SEED-DRAFT-formontology-refactor-D6). Answers SEED-O85 and SEED-O86.
+   (SEED-D124 to
+   SEED-D126,
+   SEED-D129). Answers SEED-O85 and SEED-O86.
 
 **Charting** — in its own Plan, on the classes as Phase A leaves them.
 
 **Checkpoint**
 
 4. **Step C — Phase B revised.** From charting's Log, Phase B's steps are
-   revised in this Plan, and SEED-DRAFT-formontology-refactor-O3
+   revised in this Plan, and SEED-O123
    answered, before any of them is built.
 
 **Phase B** (provisional)
