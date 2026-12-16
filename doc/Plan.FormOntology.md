@@ -198,16 +198,28 @@ sequence's members must have run before its own.
    own — a remove control is a stop, a drag handle is not — since
    generation marks each of them for the navigation projection as it does
    any node. Stop counts are synthesised: they flow up, and each is
-   computed once.
+   computed once, then revised at most once, by the node's parent. A
+   sequence's sorting default marks its members as sortable items, and
+   the mark changes what a member counts: an item that holds no stops
+   becomes a stop, counted as one, and an item that holds stops but is
+   not itself a stop or a list field becomes a group, counted as two, so
+   that it is never collapsed. The mark records whether an item is a
+   group from its count before it is marked; the sequence's default then
+   revises each marked member's count, before the sequence's own count is
+   summed from them. Every count is final once its parent's defaults have
+   run.
 3. **Generation,** which reads the tree, the medium and the two passes'
    tables, and writes nothing but markup.
 
 Every manifestation generation reaches has been visited by the passes:
 generation builds no manifestations of its own, the defaults' controls
 being the only ones made after construction, and those the second pass
-makes and records. A lookup that finds no entry therefore means a pass
-skipped a node, and signals an error rather than computing the entry on
-demand, which would hide the skip.
+makes and records. Every node the passes visit therefore has a stop
+count, even of zero, while only fields, collections, submitting nodes and
+the items of sortable sequences have entries of membership or marks. A
+node with no stop count means a pass skipped it, and looking one up
+signals an error rather than computing the count on demand, which would
+hide the skip; the other tables answer NIL for a node with no entry.
 
 The Tier-1 defaults keep their dispatch on the medium
 (`modulate2/modulate2.lisp:apply-modality-defaults@678cd08`), but return
@@ -280,10 +292,15 @@ are the names and records above.
 
 **Status:** Accepted
 **Context:** The second tier — processors a branch supplies, answering
-the `:adapting` hooks a form names (SEED-D16) — has never run: no branch
-supplies a processor, and nothing calls
-`modulate2/modulate2.lisp:manifest@678cd08`, not even the tests
-(SEED-0023, "Synthesis"). Its purpose is real: attaching a component the
+the `:adapting` hooks a form names (SEED-D16) — has never run. Its
+entry point is reached: `modulate/modulate.lisp:express@678cd08` hands a
+new-grammar `fx` form to `modulate2/modulate2.lisp:manifest@678cd08`
+through the `*express-foreign*` hook, as the catalog's view does
+(`systems/demo.access/seed.lisp:catalog-view@678cd08`). But the hook passes
+on the processors it is given, and no caller gives any: no branch supplies
+a processor, and no test calls `manifest`. SEED-0023's "Synthesis" says
+that nothing calls `manifest`; what holds is that nothing has run a
+processor through it. Its purpose is real: attaching a component the
 data does not imply, such as a dialog for uploading a file at the end of
 a list of pathnames, or one of several colour pickers for a colour
 specification. Phase B will restructure the axes it reads.
@@ -380,9 +397,10 @@ validated, membership is resolved and returned without one.
 `resolve-membership`, returning its results instead of setting slots. The
 affordance pass walks the tree from its leaves, calling
 `apply-modality-defaults` for each node and recording what it returns,
-with a stop count for each control it generates, then recording the
-node's count of stops from its own kind, its generated controls' counts
-and its members' counts. Generation is the
+with a stop count for each control it generates, revising the counts of
+the members a sorting default marks, then recording the node's count of
+stops from its own kind, its generated controls' counts and its members'
+counts (SEED-D125). Generation is the
 present `generate` methods, with the around-method reduced to beginning a
 rendering at a root and marking each node for the navigation projection
 from the tables.
@@ -466,8 +484,8 @@ declared input shape, which the interchange Survey asks about
   risk is that a rewritten test proves less than the one it replaces. Each
   keeps the invariant its docstring states, and is reviewed against it.
 - **A node the passes missed.** Generation builds no manifestations of
-  its own, so every node it reaches has entries in the tables
-  (SEED-D125). A missed node signals an error:
+  its own, so every node it reaches has a stop count (SEED-D125). A
+  missed node signals an error when its count is looked up:
   if a future generate method builds a manifestation, the error shows at
   once that it must be built in a pass instead.
 - **Cost.** Lookups in tables replace slot reads, and stops are counted
