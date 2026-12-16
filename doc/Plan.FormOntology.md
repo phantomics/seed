@@ -73,6 +73,11 @@ weaknesses (SEED-0023):
   (SEED-O88).**
 - **The path is written and never read (SEED-O90).**
 
+The decisions this Plan revisits are recorded in the ontology's Logs
+(SEED-0003, SEED-0004), the CMS's Plan and Log (SEED-0015, SEED-0016),
+the branch Survey, for the second tier's place among a branch's stages
+(SEED-0009), and the sorting Plan (SEED-0022).
+
 These findings do not all wait on the same evidence. SEED-O85, SEED-O86
 and SEED-O90 concern how the classes are used, not what they describe;
 the critique's evidence and four systems of prior art agree on their
@@ -125,7 +130,7 @@ So the work is staged:
 
 ### SEED-DRAFT-formontology-refactor-D1 — A rendering keeps the results of its passes in tables beside the tree
 
-**Status:** Proposed
+**Status:** Accepted
 **Context:** Six slots of `manifestation` hold the results of passes or
 guard them: `%collections`, `%field-record` and `%submits-to`, written by
 `modulate2/modulate2.lisp:resolve-membership@678cd08`; `%controls` and
@@ -167,7 +172,7 @@ rendering of its own, as it now resolves its own membership.
 
 ### SEED-DRAFT-formontology-refactor-D2 — A rendering runs its passes in a declared order, and generation only reads
 
-**Status:** Proposed
+**Status:** Accepted
 **Context:** Today the order of the passes is fixed only by the code that
 calls them (SEED-O86): membership is resolved when the around-method on
 `generate` first meets a root; the Tier-1 defaults run when generation,
@@ -184,16 +189,28 @@ sequence's members must have run before its own.
    "Synthesis"): they flow down.
 2. **Affordances and stops,** from the leaves up, for the rendering's
    medium: each node's Tier-1 controls and sorting marks, then the number
-   of stops it holds, counting its controls and its members'. Stop counts
-   are synthesised: they flow up, and each is computed once.
+   of stops it holds, counting its controls and its members'. The
+   controls the pass generates are recorded too, with stop counts of their
+   own — a remove control is a stop, a drag handle is not — since
+   generation marks each of them for the navigation projection as it does
+   any node. Stop counts are synthesised: they flow up, and each is
+   computed once.
 3. **Generation,** which reads the tree, the medium and the two passes'
    tables, and writes nothing but markup.
 
+Every manifestation generation reaches has been visited by the passes:
+generation builds no manifestations of its own, the defaults' controls
+being the only ones made after construction, and those the second pass
+makes and records. A lookup that finds no entry therefore means a pass
+skipped a node, and signals an error rather than computing the entry on
+demand, which would hide the skip.
+
 The Tier-1 defaults keep their dispatch on the medium
 (`modulate2/modulate2.lisp:apply-modality-defaults@678cd08`), but return
-what they make rather than pushing it into nodes. The flag that guarded
-them is removed: a rendering runs each pass once, and has nothing to
-guard against. `modulate2/modulate2.lisp:resolve-membership@678cd08`
+what they make rather than pushing it into nodes, and their docstrings,
+which now say they mutate the node, change with them. The flag that
+guarded them is removed: a rendering runs each pass once, and has nothing
+to guard against. `modulate2/modulate2.lisp:resolve-membership@678cd08`
 returns its results as well as the field descriptors it already returns,
 so that the validation of a submission
 (`modulate2/modulate2.lisp:view-fields@678cd08`,
@@ -209,7 +226,7 @@ view's membership without rendering it, is unchanged.
 
 ### SEED-DRAFT-formontology-refactor-D3 — Controls the defaults generate belong to the rendering, not the tree
 
-**Status:** Proposed
+**Status:** Accepted
 **Context:** The Tier-1 defaults build controls — a remove control for
 each member of a reducing sequence, a drag handle for each item of a
 sortable one — and push them into the member's `%controls`, setting each
@@ -233,7 +250,7 @@ a member of the node, and the next rendering builds its own.
 
 ### SEED-DRAFT-formontology-refactor-D4 — The path is removed, and data addresses are names and records
 
-**Status:** Proposed
+**Status:** Accepted
 **Context:** SEED-D40 decided that "`mfn-path`, the source position
 `express-new` records, stays a server-side data address for write-back
 and is not rendered". `modulate2/modulate2.lisp:express-new@678cd08`
@@ -257,7 +274,7 @@ are the names and records above.
 
 ### SEED-DRAFT-formontology-refactor-D5 — The second tier is put under test before anything restructures it
 
-**Status:** Proposed
+**Status:** Accepted
 **Context:** The second tier — processors a branch supplies, answering
 the `:adapting` hooks a form names (SEED-D16) — has never run: no branch
 supplies a processor, and nothing calls
@@ -280,14 +297,30 @@ rendered as any other member.
 
 ### SEED-DRAFT-formontology-refactor-D6 — Phase A changes no rendered output, and the tests prove it
 
-**Status:** Proposed
+**Status:** Accepted
 **Context:** Phase A is a change of structure. The forms, the CMS, the
 wiki, sorting and the keyboard's projection all render through the code
 it changes, and their test systems guard the markup they produce.
-**Decision:** Every existing test passes after Phase A. Tests that read a
-removed slot — the reducing default's tests in `test-modulate2.lisp`, the
-submission tests in `test-collections.lisp` — are rewritten to read the
-rendering's tables, keeping the invariants their docstrings state. New
+**Decision:** Every existing test passes after Phase A. Tests that depend
+on what Phase A removes are rewritten, keeping the invariants their
+docstrings state:
+
+- in `test-collections.lisp`, the submission tests, which read
+  `mfn-submits-to` after resolving membership, read what the membership
+  pass returns;
+- in `test-modulate2.lisp`, the tests of the reducing default and of
+  `:bare` (`reducing-injects-controls`, `reducing-targets-navigation-keys`,
+  `bare-suppresses-defaults`), which call `apply-modality-defaults` and
+  read the members' `mfn-controls`, read what the defaults return;
+- `render-with-controls`, which pushes a control onto `mfn-controls`
+  before generating, gives the control to a rendering instead;
+- `context-injected-controls-take-member-context`, which reads a member's
+  controls after rendering, captures them within the rendering, since they
+  no longer outlast it;
+- `reducing-targets-navigation-keys` also builds its atoms with the `:path`
+  initarg, which Step A2 removes; the invariant it states, that a control
+  targets its member by navigation key and never by path, then holds by
+  construction, and the test keeps the first half. New
 tests prove the goals: a tree is unchanged by rendering it; two
 renderings of one tree produce the same markup; a tree whose stops have
 been counted renders as one that has not; and a tree rendered with one
@@ -300,7 +333,7 @@ rendering's controls shows none of them in the next.
 
 ### SEED-DRAFT-formontology-refactor-D7 — One Plan for both phases, with Phase B revised at a checkpoint after charting
 
-**Status:** Proposed
+**Status:** Accepted
 **Context:** The refactor is split around charting so that its deeper
 phase is designed from two use cases. Splitting it across two Plans would
 separate Phase B from the reasoning and evidence that place it.
@@ -334,15 +367,18 @@ current rendering instead: a field's attributes and draft, its error
 messages and its collection's alert; a control's target; the header that
 shows a node's controls; whether a node is an item of a sortable
 sequence, and its key; the kind of a node in the navigation projection.
-Their callers do not change. Outside a rendering, as when a submission is
+Their callers within the rendering code do not change; the defaults
+themselves change their contract, from mutating nodes to returning what
+they make (SEED-DRAFT-formontology-refactor-D2). Outside a rendering, as when a submission is
 validated, membership is resolved and returned without one.
 
 **How passes run.** The membership pass is the present
 `resolve-membership`, returning its results instead of setting slots. The
 affordance pass walks the tree from its leaves, calling
 `apply-modality-defaults` for each node and recording what it returns,
-then recording the node's count of stops from its own kind, its
-generated controls' counts and its members' counts. Generation is the
+with a stop count for each control it generates, then recording the
+node's count of stops from its own kind, its generated controls' counts
+and its members' counts. Generation is the
 present `generate` methods, with the around-method reduced to beginning a
 rendering at a root and marking each node for the navigation projection
 from the tables.
@@ -397,7 +433,8 @@ declared input shape, which the interchange Survey asks about
 
 ## Scope and Non-Goals
 
-- **In Phase A:** the seven slots and the flag's machinery; the passes;
+- **In Phase A:** the seven slots, the flag among them, and the code that
+  sets them; the passes;
   the tests of the second tier and of rendering's invariants.
 - **Not in Phase A:** any change to the `fx` and `dx` grammars, to
   rendered markup, or to the client; the axes' structure (Phase B); the
@@ -424,6 +461,11 @@ declared input shape, which the interchange Survey asks about
 - **Tests rewritten.** Tests that read removed slots must change; the
   risk is that a rewritten test proves less than the one it replaces. Each
   keeps the invariant its docstring states, and is reviewed against it.
+- **A node the passes missed.** Generation builds no manifestations of
+  its own, so every node it reaches has entries in the tables
+  (SEED-DRAFT-formontology-refactor-D2). A missed node signals an error:
+  if a future generate method builds a manifestation, the error shows at
+  once that it must be built in a pass instead.
 - **Cost.** Lookups in tables replace slot reads, and stops are counted
   once rather than at every level; the second should outweigh the
   first, but neither has been measured.
@@ -489,7 +531,9 @@ each finding a step answers once it is built.
    to the code under test.
 2. **Step A2 — The path removed.** The slot, its accessor, its export and
    the `path` arguments, with the hook ignoring the path it is given
-   (SEED-DRAFT-formontology-refactor-D4). Answers SEED-O90.
+   (SEED-DRAFT-formontology-refactor-D4); `reducing-targets-navigation-keys`
+   no longer builds its atoms with a path
+   (SEED-DRAFT-formontology-refactor-D6). Answers SEED-O90.
 3. **Step A3 — Renderings and their passes.** The rendering and its
    tables; membership returned rather than written; the affordance pass,
    with stops counted from the leaves; generated controls kept by the
