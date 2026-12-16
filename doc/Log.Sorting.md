@@ -1,5 +1,5 @@
 ---
-id:            SEED-DRAFT-sorting-log
+id:            SEED-0027
 title:         "Sorting Development Log"
 genre:         Log
 scope:         project
@@ -17,9 +17,9 @@ relates-to:
   - SEED-0016
   - SEED-0017
 decisions:
-  - SEED-DRAFT-sorting-log-D1
-  - SEED-DRAFT-sorting-log-D2
-  - SEED-DRAFT-sorting-log-D3
+  - SEED-D121
+  - SEED-D122
+  - SEED-D123
 ---
 
 # Sorting Development Log
@@ -44,7 +44,7 @@ settled three questions the plan left open, recorded below.
 
 ## Design Decisions
 
-### SEED-DRAFT-sorting-log-D1 — An item of a sortable sequence is a stop, or a group when it holds stops
+### SEED-D121 — An item of a sortable sequence is a stop, or a group when it holds stops
 
 **Status:** Implemented
 **Context:** Picking an item up from the keyboard needs the point on the
@@ -64,7 +64,7 @@ field that is not sortable keeps its keys.
 item's remove control — rejected: Space on a remove control would pick up
 rather than act on it, and the catalog's items have no stop at all.
 
-### SEED-DRAFT-sorting-log-D2 — A move that does not resolve is answered, annotated, and refreshed
+### SEED-D122 — A move that does not resolve is answered, annotated, and refreshed
 
 **Status:** Implemented
 **Context:** SEED-D113 rejects a move that cannot be resolved with a
@@ -87,7 +87,7 @@ an item that is not a string — is still rejected.
 rejected: the view would stay stale, and its next move would fail the same
 way.
 
-### SEED-DRAFT-sorting-log-D3 — A sequence laid out in one direction is sortable along it
+### SEED-D123 — A sequence laid out in one direction is sortable along it
 
 **Status:** Implemented
 **Context:** SEED-D115 refuses a sequence that runs in two directions,
@@ -126,14 +126,14 @@ handle is rendered draggable and hidden from screen readers
 (`modulate2/modulate2.lisp:drag-handle-element@78dd3bd`, SEED-D114).
 
 The navigation projection reads these marks
-(`modulate2/modulate2.lisp:nav-stop-p@78dd3bd`, SEED-DRAFT-sorting-log-D1): a member that holds
+(`modulate2/modulate2.lisp:nav-stop-p@78dd3bd`, SEED-D121): a member that holds
 no stops is a stop, and one that holds stops is a group, counted as more
 than one stop so that it is never collapsed; each is keyed by its mark, has
 the role `listitem`, and is described by the instruction "Press Space to
 pick up.", which the sequence holds, hidden from view
 (`modulate2/modulate2.lisp:nav-annotate@78dd3bd`). The sequence is a list, marked with its name
 in `data-seed-sort` and its axis in `data-seed-sort-axis`
-(`modulate2/modulate2.lisp:sort-axis@78dd3bd`, SEED-DRAFT-sorting-log-D3).
+(`modulate2/modulate2.lisp:sort-axis@78dd3bd`, SEED-D123).
 
 A sortable sequence without a name, with a member that has no key, with
 two members whose keys are the same, with valence groups, or with a layout
@@ -156,7 +156,7 @@ list never or more than once. A move that does not resolve leaves the draft
 as it is, and is answered as one that succeeded, so that the client
 refreshes, with an error on the field, "The list has changed; the item was
 not moved.", which the next move that resolves clears
-(`modulate2/modulate2.lisp:note-unresolved-move@78dd3bd`, SEED-DRAFT-sorting-log-D2). A move in a
+(`modulate2/modulate2.lisp:note-unresolved-move@78dd3bd`, SEED-D122). A move in a
 field that is not `:sorting`, or of an item that is not a string, is still
 rejected.
 
@@ -272,7 +272,7 @@ tool a stop keyed by its name, `tool1` to `tool4`
 a closed set of actions, `:reposition` alone, whose handler refuses a move
 of another sequence, or one whose keys are not strings, and reports a move
 that does not resolve on the sequence, clearing that report when one does
-(`systems/demo.access/seed.lisp:catalog-reposition@3f280ff`, SEED-DRAFT-sorting-log-D2).
+(`systems/demo.access/seed.lisp:catalog-reposition@3f280ff`, SEED-D122).
 
 The move reads the region as data, and resolves its keys against those the
 view gives its members, through `sort-member-key`, which `modulate2` now
@@ -601,7 +601,7 @@ moves the point through the projection's tree, Left and Right among
 siblings and Up and Down between levels (SEED-D38), and seeking is a move
 among siblings. SEED-D116 was amended so that Left and Right seek, whatever
 the layout, and Up and Down, kept for moves between levels, do nothing;
-SEED-DRAFT-sorting-log-D3 was narrowed to match, the axis drawing the
+SEED-D123 was narrowed to match, the axis drawing the
 cursor and giving a drag its edges. The change follows in its own entry.
 
 
@@ -695,8 +695,8 @@ swallow away from a field. What the work leaves is in Outstanding Work.
 
 - The trial with a screen reader, with SEED-O60's (SEED-0016): picking up,
   seeking, placing and putting back, as heard.
-- The decisions of this Log — SEED-DRAFT-sorting-log-D1,
-  SEED-DRAFT-sorting-log-D2 and SEED-DRAFT-sorting-log-D3 — are Proposed,
+- The decisions of this Log — SEED-D121,
+  SEED-D122 and SEED-D123 — are Proposed,
   and SEED-D116, as amended, is Draft, for review.
 - SEED-0022's open questions: moving between sequences (SEED-O80), picking
   up from the mode menu (SEED-O81), undoing a move (SEED-O82), sorting

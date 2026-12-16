@@ -267,3 +267,7 @@
 (:id "SEED-O118" :kind :open-question :draft "SEED-DRAFT-interchange-O12" :host "SEED-0026" :date "2026-12-15" :by "Andrew Sengul")
 (:id "SEED-O119" :kind :open-question :draft "SEED-DRAFT-interchange-O13" :host "SEED-0026" :date "2026-12-15" :by "Andrew Sengul")
 (:id "SEED-O120" :kind :open-question :draft "SEED-DRAFT-interchange-O14" :host "SEED-0026" :date "2026-12-15" :by "Andrew Sengul")
+(:id "SEED-0027" :kind :document :draft "SEED-DRAFT-sorting-log" :path "doc/Log.Sorting.md" :date "2026-12-15" :by "Andrew Sengul")
+(:id "SEED-D121" :kind :decision :draft "SEED-DRAFT-sorting-log-D1" :host "SEED-0027" :date "2026-12-15" :by "Andrew Sengul")
+(:id "SEED-D122" :kind :decision :draft "SEED-DRAFT-sorting-log-D2" :host "SEED-0027" :date "2026-12-15" :by "Andrew Sengul")
+(:id "SEED-D123" :kind :decision :draft "SEED-DRAFT-sorting-log-D3" :host "SEED-0027" :date "2026-12-15" :by "Andrew Sengul")
