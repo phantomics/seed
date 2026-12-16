@@ -6,7 +6,7 @@ scope:         project
 project:       Seed
 component:     modulate2
 language:      en
-status:        Implemented
+status:        Accepted
 authors:
   - Andrew Sengul
 approved-by:   Andrew Sengul

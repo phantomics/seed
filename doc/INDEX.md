@@ -38,6 +38,7 @@ Table: Documents in the SEED namespace.
 | [SEED-0026](Survey.Interchange.md) | Interchange: Seed's Boundaries and Formats | Survey | project | Implemented | — |
 | [SEED-0027](Log.Sorting.md) | Sorting Development Log | Log | project | Implemented | — |
 | [SEED-0028](Plan.FormOntology.md) | The Form Ontology Refactor: Development Plan | Plan | project | Implemented | modulate2 |
+| [SEED-DRAFT-finchart](Plan.FinChart.md) | Financial Charts with KLineChart: Development Plan | Plan | project | Draft | fin-chart |
 
 Table: Decision, open-question, and memo records in the SEED namespace.
 
@@ -173,6 +174,15 @@ Table: Decision, open-question, and memo records in the SEED namespace.
 | [SEED-D128](Plan.FormOntology.md#seed-d128--the-second-tier-is-put-under-test-before-anything-restructures-it) | Decision | The second tier is put under test before anything restructures it | Accepted | SEED-0028 |
 | [SEED-D129](Plan.FormOntology.md#seed-d129--phase-a-changes-no-rendered-output-and-the-tests-prove-it) | Decision | Phase A changes no rendered output, and the tests prove it | Accepted | SEED-0028 |
 | [SEED-D130](Plan.FormOntology.md#seed-d130--one-plan-for-both-phases-with-phase-b-revised-at-a-checkpoint-after-charting) | Decision | One Plan for both phases, with Phase B revised at a checkpoint after charting | Accepted | SEED-0028 |
+| [SEED-DRAFT-finchart-D1](Plan.FinChart.md#seed-draft-finchart-d1--add-ons-live-in-mod-named-by-the-layer-they-extend) | Decision | Add-ons live in mod/, named by the layer they extend | Proposed | SEED-DRAFT-finchart |
+| [SEED-DRAFT-finchart-D2](Plan.FinChart.md#seed-draft-finchart-d2--figure-definitions-are-a-datatype-on-the-server-evaluated-in-lisp-and-compiled-for-each-provider) | Decision | Figure definitions are a datatype on the server, evaluated in Lisp and compiled for each provider | Proposed | SEED-DRAFT-finchart |
+| [SEED-DRAFT-finchart-D3](Plan.FinChart.md#seed-draft-finchart-d3--the-vocabulary-holds-what-five-presets-need) | Decision | The vocabulary holds what five presets need | Proposed | SEED-DRAFT-finchart |
+| [SEED-DRAFT-finchart-D4](Plan.FinChart.md#seed-draft-finchart-d4--figures-are-stored-by-time-and-value) | Decision | Figures are stored by time and value | Proposed | SEED-DRAFT-finchart |
+| [SEED-DRAFT-finchart-D5](Plan.FinChart.md#seed-draft-finchart-d5--an-analysis-is-a-file-of-data-read-and-written-by-philo) | Decision | An analysis is a file of data, read and written by Philo | Proposed | SEED-DRAFT-finchart |
+| [SEED-DRAFT-finchart-D6](Plan.FinChart.md#seed-draft-finchart-d6--an-edit-on-the-canvas-is-a-draft-of-the-figures-fields) | Decision | An edit on the canvas is a draft of the figure's fields | Proposed | SEED-DRAFT-finchart |
+| [SEED-DRAFT-finchart-D7](Plan.FinChart.md#seed-draft-finchart-d7--the-properties-form-is-derived-from-the-figures-definition) | Decision | The properties form is derived from the figure's definition | Proposed | SEED-DRAFT-finchart |
+| [SEED-DRAFT-finchart-D8](Plan.FinChart.md#seed-draft-finchart-d8--the-chart-is-a-registered-component-that-loads-its-bars-from-its-branch) | Decision | The chart is a registered component that loads its bars from its branch | Proposed | SEED-DRAFT-finchart |
+| [SEED-DRAFT-finchart-D9](Plan.FinChart.md#seed-draft-finchart-d9--abcd-moves-to-klinechart-outright-one-layer-at-a-time) | Decision | abcd moves to KLineChart outright, one layer at a time | Proposed | SEED-DRAFT-finchart |
 | [SEED-O1](Survey.InterfaceModels.md#seed-o1--can-isasby-serve-as-a-narrow-waist-for-inter-domain-composition) | Open question | Can IS/AS/BY serve as a narrow waist for inter-domain composition? | — | SEED-0005 |
 | [SEED-O2](Survey.InterfaceModels.md#seed-o2--how-do-derived-interfaces-reach-hand-crafted-quality) | Open question | How do derived interfaces reach hand-crafted quality? | — | SEED-0005 |
 | [SEED-O3](Survey.InterfaceModels.md#seed-o3--which-media-should-be-targeted-after-the-web) | Open question | Which media should be targeted after the web? | — | SEED-0005 |
@@ -296,3 +306,7 @@ Table: Decision, open-question, and memo records in the SEED namespace.
 | [SEED-O121](Plan.FormOntology.md#seed-o121--should-a-request-keep-the-rendering-of-its-view) | Open question | Should a request keep the rendering of its view? | — | SEED-0028 |
 | [SEED-O122](Plan.FormOntology.md#seed-o122--should-a-rendering-pass-through-old-grammar-components) | Open question | Should a rendering pass through old-grammar components? | — | SEED-0028 |
 | [SEED-O123](Plan.FormOntology.md#seed-o123--what-must-the-checkpoint-learn-from-charting) | Open question | What must the checkpoint learn from charting? | — | SEED-0028 |
+| [SEED-DRAFT-finchart-O1](Plan.FinChart.md#seed-draft-finchart-o1--should-save-write-every-figures-drafts-or-only-the-selected-figures) | Open question | Should Save write every figure's drafts, or only the selected figure's? | — | SEED-DRAFT-finchart |
+| [SEED-DRAFT-finchart-O2](Plan.FinChart.md#seed-draft-finchart-o2--how-do-a-selection-and-its-drafts-arrive-in-order) | Open question | How do a selection and its drafts arrive in order? | — | SEED-DRAFT-finchart |
+| [SEED-DRAFT-finchart-O3](Plan.FinChart.md#seed-draft-finchart-o3--which-keys-drive-the-chart) | Open question | Which keys drive the chart? | — | SEED-DRAFT-finchart |
+| [SEED-DRAFT-finchart-O4](Plan.FinChart.md#seed-draft-finchart-o4--how-does-a-portal-gather-the-add-ons-client-assets) | Open question | How does a portal gather the add-ons' client assets? | — | SEED-DRAFT-finchart |

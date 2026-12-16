@@ -1,0 +1,517 @@
+---
+id:            SEED-DRAFT-finchart
+title:         "Financial Charts with KLineChart: Development Plan"
+genre:         Plan
+scope:         project
+project:       Seed
+component:     fin-chart
+language:      en
+status:        Accepted
+authors:
+  - Andrew Sengul
+approved-by:   Andrew Sengul
+reviewed:      2026-12-15
+provenance:
+  assistant:   claude-opus-5-5
+relates-to:
+  - SEED-0012
+  - SEED-0013
+  - SEED-0021
+  - SEED-0028
+  - SEED-0023
+  - SEED-0024
+  - SEED-0009
+  - SEED-0015
+  - SEED-0017
+  - SEED-0001
+  - SEED-0026
+decisions:
+  - SEED-DRAFT-finchart-D1
+  - SEED-DRAFT-finchart-D2
+  - SEED-DRAFT-finchart-D3
+  - SEED-DRAFT-finchart-D4
+  - SEED-DRAFT-finchart-D5
+  - SEED-DRAFT-finchart-D6
+  - SEED-DRAFT-finchart-D7
+  - SEED-DRAFT-finchart-D8
+  - SEED-DRAFT-finchart-D9
+open-questions:
+  - SEED-DRAFT-finchart-O1
+  - SEED-DRAFT-finchart-O2
+  - SEED-DRAFT-finchart-O3
+  - SEED-DRAFT-finchart-O4
+---
+
+# Financial Charts with KLineChart: Development Plan
+
+This Plan builds Seed's charting of financial series, following the chart
+editing Survey (SEED-0012) and the choice of KLineChart as its first
+provider (SEED-0021). Figures — trend lines, retracements, channels, notes
+— are declared once in Lisp, as definitions the server evaluates and
+compiles for the chart library; they are stored as plain data in each
+analysis's file; and each is edited two ways, by dragging it on the chart
+and through a properties form derived from its definition, with both
+edits reported as drafts of the same fields. The `abcd` system's chart,
+its figure editor and its list of analyses move from the old grammar to
+`modulate2` and to KLineChart. The work comes between the two phases of
+the form ontology's refactor (SEED-0028), on the classes its Phase A
+leaves, and its Log is the evidence that Plan's checkpoint awaits.
+
+## Problem
+
+`abcd`, Seed's financial chart tool, is built entirely in the old grammar,
+and the chart editing Survey found its figures in four representations
+with converters between them (SEED-0012, "Starting Point"):
+
+- **Analysis files are code.** Each analysis's `chart.lisp` holds its
+  figures as old-grammar `fx` forms of positional fields, and is `load`ed
+  under the priority reader to build `app.chart` objects
+  (`systems/abcd/seed.lisp:init-chart-entities@df8d4d0`), so opening an
+  analysis runs whatever its file holds.
+- **Figures are stored as bar indices,** not times, and the series' dates
+  are rewritten into row indices with regular expressions on every load,
+  because dygraphs' axis does not suit bars with gaps.
+- **Conversions lose information.** A retracement read from a file arrives
+  in the session as a plain line
+  (`systems/abcd/seed.lisp:point-from-template@df8d4d0`), and the
+  retracement ratios are stated only in the client.
+- **Interaction is written by hand** against dygraphs' private internals:
+  a mode machine, hit-testing, snapping and a candle plotter, all in the
+  client.
+- **The figure editor is hand-built.** The `:chentity` branch presents each
+  figure's fields as an old-grammar form beside the chart.
+- **In `modulate2`, `:provision-chart` is a stub**
+  (`modulate2/modulate2.lisp:generate-provisioned@df8d4d0`).
+
+The Survey's answer is a joint between what a figure is and how a library
+draws it: figures as geometry in data space, declared in a small Lisp
+vocabulary whose universals are anchors, derived geometry and families;
+providers that draw series and supply handles, dragging and snapping; and
+persistence and editing as Seed's own (SEED-0012, "Finding the Joints",
+"The Universals"). KLineChart's overlays are the closest existing match
+to that vocabulary (SEED-0012, "Providers"; SEED-0021, "The Expedient
+Stack").
+
+Charting is wanted soon, as a product. It also comes at a chosen point in
+the form ontology's refactor: after Phase A has made rendering a function
+of the tree and the medium, and before Phase B restructures the axes from
+what a second use case shows (SEED-0028). A figure edited both on the
+canvas and in a form is the same data rendered twice — the critique's
+scenario S3 (SEED-0023) — which Phase A makes safe.
+
+## Goals
+
+- `abcd` charts its analyses with KLineChart, and dygraphs leaves it.
+- Each figure type is declared once, in Lisp, and from that declaration
+  come its drawing, its persistence, its checking, its properties form and
+  its evaluation on the server (SEED-0012, "One description, many uses").
+- No figure is described in hand-written JavaScript.
+- Analyses are data, read and written without running code.
+- Figures are stored in time and value, never in pixels or bar indices.
+- The properties form is derived, not hand-built, and is an accessible way
+  to reach every figure the chart shows.
+- The charting work records, for the refactor's checkpoint, what it asked
+  of `modulate2`'s classes (SEED-0028, its open question
+  SEED-O123).
+
+## Settled Decisions
+
+### SEED-DRAFT-finchart-D1 — Add-ons live in `mod/`, named by the layer they extend
+
+**Status:** Accepted
+**Context:** Seed's systems sit in directories at the top of the
+repository — `modulate`, `modulate2`, `generate`, `keys`, `platform`,
+`application` — with no convention for add-ons. Seed's sibling projects
+keep their add-ons in a `mod/` directory, named with the project's prefix:
+Classic's `mod/classic.models.common`, Origin's `mod/origin.tether.nginx`.
+The charting work adds two systems, one of server-side analysis and one
+of interface, which should be distributable apart from Seed and should
+show by their names what they extend. `portal.demo1` is one portal among
+many, so assets the add-ons need should not live in it.
+**Decision:** Add-ons live in `mod/`, each a self-contained system named
+by the layer it extends:
+
+- **`seed.app.*`** — functionality on the server for building Seed
+  applications, used through branches and described by forms, as
+  `app.chart` was meant to be;
+- **`seed.mod.*`** — extensions to the classes of Seed's self-describing
+  forms (`modulate2`) and their rendering;
+- **`seed.gen.*`** — extensions to the classes and methods that implement
+  branches (`generate`), for later work.
+
+Charting adds `mod/seed.app.fin-chart` and `mod/seed.mod.fin-chart`, named
+for financial charts: a general-purpose charting module would be a
+different concern. Each add-on carries its own tests, as a sibling system
+with `.test` in its own `test/` directory, and its own client assets: the
+KLineChart interface and the compiled figure templates belong to
+`seed.mod.fin-chart`, and a portal's build draws on them. A system that
+could fit more than one prefix is named by what it extends. Moving Seed's
+existing directories into this layout is left to a Plan of its own.
+**Alternatives:**
+- `seed.chart` beside `modulate2` at the top of the repository. Rejected:
+  it would be moved again when the repository is reorganised, and its
+  name would not say what it extends.
+- One system holding the vocabulary, the evaluator and the interface.
+  Rejected: the evaluator is analysis, not interface; a watcher, or code
+  in another image, should evaluate figures without loading the form
+  system.
+- Tests in the shared `test/` directory, as Seed's other systems keep
+  them. Rejected for add-ons: an add-on distributed alone must bring its
+  tests with it.
+
+### SEED-DRAFT-finchart-D2 — Figure definitions are a datatype on the server, evaluated in Lisp and compiled for each provider
+
+**Status:** Accepted
+**Context:** A figure's geometry must run in the browser while the figure
+is dragged, since a drag cannot make a round trip for each frame
+(SEED-0012, "What is already right"); KLineChart redraws an overlay
+through its template's `createPointFigures`, given the anchors as pixels
+(SEED-0021, "A Drawable Layer as a Chart Provider"). The Survey left open
+whether figures should be compiled to JavaScript or interpreted by an
+evaluator on the client (SEED-O31). The server has far better tools for
+writing and testing such logic than the client.
+**Decision:** `define-chart-figure` builds a figure definition, an
+instance of a Lisp class in `seed.app.fin-chart`: its anchors, its derived
+geometry in a small expression language, its family and ratios, its
+labels, its magnet, and its parameters. The definition has two back ends:
+
+- **an evaluator in Lisp**, in `seed.app.fin-chart`, computing a figure's
+  geometry from its anchors, for the server's own use and for tests;
+- **compilers for providers**, in `seed.mod.fin-chart`: a generic
+  function dispatched on the provider, whose method for KLineChart emits
+  an overlay template for each definition, generated with Parenscript,
+  with the few geometric helpers the templates share generated the same
+  way.
+
+A compiled template turns its anchors back into data coordinates through
+the chart's axes, computes as the definition states, and converts the
+results to pixels, so that a figure means the same in Lisp and in the
+browser on any axis. Tests evaluate each preset in Lisp and through its
+compiled template, in Node, for the same anchors, and compare the results.
+A second provider is a second method. This answers SEED-O31, and for now
+SEED-O29: one provider.
+**Alternatives:**
+- An evaluator on the client, interpreting definitions sent as data.
+  Rejected: it puts the vocabulary's semantics in hand-written
+  JavaScript, a second implementation of the evaluator to keep in step.
+- Templates written by hand for each figure type. Rejected: the figures
+  would be described twice, as now.
+- Computing in pixels, as KLineChart's own templates do. Rejected:
+  interpolation in pixels agrees with interpolation in data only while
+  both axes are linear in the same terms as the definition.
+
+### SEED-DRAFT-finchart-D3 — The vocabulary holds what five presets need
+
+**Status:** Accepted
+**Context:** The geometry language's size was left open (SEED-O30), as was
+whether the ruler is a figure (SEED-O34). Its universals are anchors,
+derived geometry and families of a base, a transform and ratios
+(SEED-0012, "The Universals").
+**Decision:** The first vocabulary holds anchors; the primitives segment
+(with extension to the left, the right or both), level (on the value or
+the time axis), parallel, circle, text and label; and families, with
+ratios written as traders write them, as percentages. The presets are
+trend line, price retracement, time retracement, channel and note. The
+price retracement's default levels are 0, 23.6, 38.2, 50, 61.8, 78.6 and
+100, as SEED-0012's sketch gives them; 76.4, which the present client
+uses, is a one-number change. The ruler is left out, and with it the
+question of whether it is a figure.
+**Alternatives:**
+- The full sketch of SEED-0012 at once, ruler included. Rejected: each
+  primitive is a compiler and an evaluator case, and five presets test
+  the universals enough to show whether they hold.
+
+### SEED-DRAFT-finchart-D4 — Figures are stored by time and value
+
+**Status:** Accepted
+**Context:** Anchors could record time, bar index, or both (SEED-O32).
+Time is what traders read and what survives a change of data range;
+KLineChart reports both. The present files hold bar indices into data
+files that are not part of the repository.
+**Decision:** An anchor is stored as a time and a value. A time is written
+as ISO 8601 text, a date for daily bars and a date and time otherwise, in
+UTC. The bar index is derived when a series is loaded and never stored.
+**Alternatives:**
+- Bar indices, as now. Rejected: they go stale when data is added before
+  the first bar, and mean nothing without the file they index.
+- Both, as KLineChart keeps them. Rejected: two records of one position
+  can disagree.
+
+### SEED-DRAFT-finchart-D5 — An analysis is a file of data, read and written by Philo
+
+**Status:** Accepted
+**Context:** Analyses are `load`ed as code (SEED-0012, "Honest Limits"),
+and their figures are old-grammar forms. Philo reads a file's forms as
+data with `*read-eval*` false and rewrites ranges of it in place
+(SEED-0001; `generate/philo.lisp:philo-parse-segments@df8d4d0`). The
+interchange Survey's security considerations name reading files as data
+as Philo reads them (SEED-0026, "Security Considerations").
+**Decision:** An analysis's file holds keyed forms of plain data: its
+properties (name, description), its series (the path of its bars, relative
+to the analysis), and its figures, each a list of the definition's name,
+an identifier, its anchors and its parameters — for instance
+`(:trend-line :id "f1" :anchors (("2011-12-06" 392.54) ("2012-01-17" 401.2)) :extend :right)`.
+`seed.app.fin-chart` validates a figure read from a file against its
+definition — the number of anchors, the types of the parameters — and
+reports errors in the figure's terms. `abcd` reads and writes the file
+through Philo; nothing is `load`ed. The two prototype analyses are
+rewritten, not converted, since their figures index bars of data files
+kept outside the repository; the template for new analyses is rewritten
+in the same form, and `sheet.lisp`'s loading of every analysis as code
+goes.
+**Alternatives:**
+- Keep `fx` forms of fields as the stored form. Rejected: the stored form
+  is the figure; its fields are derived from the definition (SEED-0012,
+  "One description, many uses").
+- Convert the prototypes. Rejected: their data is not in the repository.
+
+### SEED-DRAFT-finchart-D6 — An edit on the canvas is a draft of the figure's fields
+
+**Status:** Accepted
+**Context:** A figure is edited geometrically on the canvas and
+numerically in the form. Seed's forms keep unsaved edits as drafts, owned
+by the server, keyed by field name and record (SEED-D34), and a
+submission is validated against what the view declares (SEED-D28). Field
+names must be unique within a branch's view (SEED-D35).
+**Decision:** The figure selected on the chart is the record of the
+view's figure collection, keyed by its identifier, and the form declares
+that figure's fields. When a drag of the selected figure ends, the chart
+reports its new anchors as drafts of those fields, through the envelope,
+as a field reports its draft; the form, re-rendered, shows them. The chart
+draws each figure from its drafted anchors where it has drafts, so that a
+figure dragged and then deselected stays where it was left. Save submits
+the figure's collection: the branch validates it and writes the figure
+into the analysis's file through Philo. Creating a figure, when its
+drawing ends, and removing one are actions, written at once.
+**Alternatives:**
+- Commit a drag to a working copy held in the session, and let the form
+  keep drafts beside it, as `abcd` does now. Rejected: two stores of one
+  figure's unsaved state, which can disagree.
+- Commit a drag straight to the file. Rejected: every adjustment would be
+  written, and there would be nothing to cancel.
+
+### SEED-DRAFT-finchart-D7 — The properties form is derived from the figure's definition
+
+**Status:** Accepted
+**Context:** The `:chentity` branch is a hand-built form of each figure's
+fields. A figure's parameters fit the ontology directly (SEED-0012,
+"Figures in IS/AS/BY"). KLineChart renders no ARIA, so the chart itself
+is not accessible (SEED-0021, "The Expedient Stack").
+**Decision:** `seed.mod.fin-chart` derives, from a figure's definition and
+instance, a collection of fields:
+
+- each anchor's time and value, entered;
+- a family's ratios, as a list field that can be extended and reduced;
+- a segment's extension, chosen from its options;
+- a note's text, entered.
+
+Beside it, a list of the analysis's figures selects the figure the form
+edits, so that every figure is reached without the chart. IS gains a
+specializer for times, and the validation of a submission checks values
+whose IS is `:float` and times as it now checks integers
+(`modulate2/modulate2.lisp:validate-submission@df8d4d0`). The derived form
+replaces `:chentity`.
+**Alternatives:**
+- Port `:chentity`'s form to `modulate2` as written. Rejected: it would be
+  hand-built again, and would drift from the definitions.
+
+### SEED-DRAFT-finchart-D8 — The chart is a registered component that loads its bars from its branch
+
+**Status:** Accepted
+**Context:** Widgets in the browser are registered components given data
+parameters (SEED-D32), and the editor loads its content from the branch
+its parameters name, through that branch's text protocol. The chart
+branch's operations — `describe`, `series`, `figures`, `commit`, `create`,
+`remove`, `save` — are proposed for the branch-object model (SEED-0012,
+"The Chart as Branch Operations"), which is to come after Vox's in-image
+stage.
+**Decision:** `:provision-chart` renders a registered component whose
+parameters name its system and branch. The component loads the bars and
+the figures from the branch by request, as the editor loads its text,
+with the figures' drafts applied; registers the compiled templates;
+creates an overlay for each figure; and reports edits as SEED-DRAFT-finchart-D6 describes. The
+branch answers these requests in its present form, with its operations
+named as SEED-0012 names them, so that moving it to the branch-object
+model is a change of form, not of meaning. KLineChart supplies the
+handles, the dragging and the magnet.
+**Alternatives:**
+- The bars and figures in the page, as data parameters. Rejected: a series
+  of thousands of bars would be sent with every rendering of the pane.
+- The branch-object model now. Rejected: it is not built, and SEED-0012
+  placed the chart's move to it after the branch model settles.
+
+### SEED-DRAFT-finchart-D9 — `abcd` moves to KLineChart outright, one layer at a time
+
+**Status:** Accepted
+**Context:** SEED-0012 proposed keeping dygraphs selectable beside the new
+provider until it proved itself. `abcd`'s analyses are prototypes. The
+CMS moved the contents of its panes to `modulate2` while its pane layout
+stayed in the old grammar.
+**Decision:** `abcd` switches to KLineChart, and its dygraphs code is
+retired; dygraphs stays in the client for `demo.sheet` alone. The contents
+of `abcd`'s `:chart`, `:chentity` and `:nav` branches move to `modulate2`,
+as the CMS's did; its `:summary` layout and `:view` stay in the old grammar
+until the frame stage (SEED-0028, "Problem"). `abcd` no longer depends on
+`app.chart`, which stays for `demo.sheet` and the chart template until
+they are retired: the new vocabulary does not build on it (SEED-O36).
+**Alternatives:**
+- Both providers, selectable per analysis. Rejected: twice the client
+  code for prototypes, and the old path's internals are the problem.
+
+## The Two Systems
+
+Table: The fin-chart systems, what each holds, and what each depends on.
+
+| System | Holds | Depends on |
+|---|---|---|
+| `seed.app.fin-chart` | `define-chart-figure` and the definition class; the geometry language and its Lisp evaluator; the five presets; validation of figures read as data; reading a series of bars from CSV | Nothing of Seed's interface or branch system |
+| `seed.mod.fin-chart` | The properties form derived from a figure; the renderer of `:provision-chart`; the compiler to KLineChart and its shared helpers; the KLineChart interface and its build | `seed.app.fin-chart`, `seed.modulate2`, Parenscript |
+| `abcd` (in `systems/`) | Its branches: analyses read and written through Philo, the figure collection and its drafts, Save, creation and removal, the list of analyses | Both, and `seed.generate` |
+
+Each add-on's test system sits in its own `test/` directory:
+`seed.app.fin-chart.test` and `seed.mod.fin-chart.test`. The second runs
+the agreement tests in Node, as `seed.client.test` runs the client's
+tests. `abcd`'s branches are tested through `portal.demo1` in a test
+system of their own beside `seed.cms.test`. `AGENTS.md`'s list of test
+systems gains all three.
+
+## A Figure's Life
+
+1. **Declared** once in `seed.app.fin-chart`, by `define-chart-figure`.
+2. **Stored** in an analysis's file as its definition's name, its
+   identifier, its anchors in time and value, and its parameters (SEED-DRAFT-finchart-D5).
+3. **Read** through Philo, and validated against its definition.
+4. **Drawn** by the chart component, from the template compiled for its
+   definition, with any drafted anchors in place of the stored ones (SEED-DRAFT-finchart-D2,
+   SEED-DRAFT-finchart-D8).
+5. **Edited** by dragging, which reports drafts of its anchors, or in the
+   derived form, which edits drafts of any of its fields (SEED-DRAFT-finchart-D6, SEED-DRAFT-finchart-D7).
+6. **Saved** when its collection is submitted: validated, and written
+   into the file through Philo (SEED-DRAFT-finchart-D6).
+7. **Evaluated** on the server whenever Lisp asks what it derives — later,
+   by watchers (SEED-0013).
+
+## Scope and Non-Goals
+
+- **In scope:** the two systems; the five presets; analyses as data; the
+  KLineChart provider; editing by drafts; the derived form; `abcd`'s chart,
+  figure editor and list of analyses in `modulate2`.
+- **Not in scope:**
+  - a second provider (SEED-0012's step C6; SEED-0021's sequence);
+  - charts of general series, a different module;
+  - markup with KLineChart's `brush` overlay, and the ruler;
+  - watchers and alerts, which come after branch objects (SEED-0013);
+  - the chart branch in the branch-object model (SEED-0009);
+  - `abcd`'s `:summary` and `:view`, and its pane layout (the frame stage);
+  - styling of figures beyond each preset's defaults;
+  - moving Seed's existing directories into the layout of SEED-DRAFT-finchart-D1.
+
+## Tensions and Risks
+
+- **Two back ends can diverge.** The evaluator and the compiled templates
+  implement one language twice; the agreement tests are what keeps them
+  one (SEED-DRAFT-finchart-D2).
+- **Positions between bars.** KLineChart's public conversion from pixels
+  snaps to whole bars, and positions within a bar use helpers the package
+  does not export (SEED-0021). A time retracement's levels fall between
+  bars; how a compiled template converts them is to be tried early.
+- **Selection and drafts in order.** A drag on a figure not yet selected
+  must select it before its drafts are validated against the view's
+  fields (SEED-DRAFT-finchart-O2).
+- **Keys.** KLineChart's hotkeys listen on the whole document, and would
+  compete with Seed's binder (SEED-D59; SEED-DRAFT-finchart-O3).
+- **Accessibility.** The chart reaches no screen reader; the list of
+  figures and the derived form are the accessible path, and should be
+  tried as such.
+- **The refactor's Phase A comes first.** The chart and the form render
+  one figure twice; before Phase A, the first rendering's results would be
+  found by the second (SEED-0023, its finding SEED-O85).
+- **KLineChart's version.** The Plan relies on the overlay API of version
+  10.1, read at 10.1.1 (SEED-0021); the interface pins it.
+
+## Open Questions
+
+### SEED-DRAFT-finchart-O1 — Should Save write every figure's drafts, or only the selected figure's?
+
+Save submits the selected figure's collection. Drafts of figures dragged
+and then deselected stay drafts, drawn where they were left. Should Save
+also write them — a Save of the analysis — and if so, is that a
+submission of an enclosing collection of every figure, which would declare
+every figure's fields in one view and so need names unique across figures
+(SEED-D35)?
+
+### SEED-DRAFT-finchart-O2 — How do a selection and its drafts arrive in order?
+
+Dragging a figure that is not selected selects it and drafts its anchors.
+The drafts are accepted only for fields the view declares (SEED-D28), and
+the view declares the selected figure's fields. Should the client send the
+selection and the drafts in one envelope, applying the selection first, or
+send the selection and wait for the view before sending the drafts?
+
+### SEED-DRAFT-finchart-O3 — Which keys drive the chart?
+
+KLineChart handles hotkeys with a listener on the whole document
+(SEED-0021). Can they be turned off, and which of the chart's actions —
+panning, zooming, choosing a preset to draw, removing a figure — should
+Seed's binder drive through the chart's methods (SEED-D59), and with which
+bindings in the keymapping architecture (SEED-0017)?
+
+### SEED-DRAFT-finchart-O4 — How does a portal gather the add-ons' client assets?
+
+`seed.mod.fin-chart` carries the KLineChart interface and the compiled
+templates, and a portal's build must include them. `portal.demo1` lists
+its client's sources by hand. Should add-ons declare their assets, and
+portals gather what the add-ons they load declare — or should a portal
+name each add-on's asset, as it names its other sources now?
+
+## Prior Art
+
+Table: Prior systems and what this Plan draws from each.
+
+| System | What to draw from |
+|---|---|
+| KLineChart | Overlay templates given points, with handles, dragging and magnets supplied; actions reporting points by timestamp and value (SEED-0012; SEED-0021) |
+| Highcharts Stock | Retracements and channels as annotation types with control points: the same shape of definition, behind a licence Seed cannot assume (SEED-0012) |
+| Plotly.js | Editable shapes reported by coordinates, and the adapter a family would need: the shape of a second provider (SEED-0012) |
+| MotiveWave and TradingView | The breadth of figures analysts draw, and server-side evaluation of conditions on them (SEED-0013) |
+| Exact's principles | Universals over presets; one description with many uses; checks implied by the description (SEED-0012) |
+| `app.chart` | `enspan-retrace` pairs an axis with a list of ratios (`application/app.chart/chart.lisp:enspan-retrace@df8d4d0`): the seed of families |
+
+## Roadmap
+
+Each step ends with its test systems passing, is committed on its own, and
+is recorded in a Log accompanying this Plan; from step 4, it also ends
+with a check in a browser.
+
+0. **Prerequisite — the refactor's Phase A** (SEED-0028, steps A1 to A3).
+1. **Step 1 — The systems.** `mod/seed.app.fin-chart` and
+   `mod/seed.mod.fin-chart`, each with its test system in its own `test/`
+   directory; `AGENTS.md`'s list of test systems updated (SEED-DRAFT-finchart-D1).
+2. **Step 2 — The vocabulary.** `define-chart-figure`, the geometry
+   language, the evaluator, the five presets, validation of figures read
+   as data, and the reading of bars (SEED-DRAFT-finchart-D2, SEED-DRAFT-finchart-D3, SEED-DRAFT-finchart-D4; SEED-0012's step C1).
+3. **Step 3 — Analyses as data.** The analysis file's new form, read and
+   written through Philo; the prototypes and the template rewritten;
+   `sheet.lisp`'s loading of analyses removed (SEED-DRAFT-finchart-D5; C2).
+4. **Step 4 — The provider.** The KLineChart interface in
+   `seed.mod.fin-chart`; the compiler to overlay templates and its
+   agreement tests; the renderer of `:provision-chart` and the component;
+   the portal's build drawing on the add-on's assets
+   (SEED-DRAFT-finchart-O4). The chart shows an analysis's bars and saved
+   figures (SEED-DRAFT-finchart-D2, SEED-DRAFT-finchart-D8; C3).
+5. **Step 5 — Editing.** Drawing a figure from a preset, which creates it;
+   dragging, with the magnet, which drafts its anchors; selection; Save;
+   removal (SEED-DRAFT-finchart-D6; the interaction half of C4;
+   SEED-DRAFT-finchart-O1, SEED-DRAFT-finchart-O2,
+   SEED-DRAFT-finchart-O3).
+6. **Step 6 — The properties form.** The form derived from each figure,
+   the list of figures, the IS specializer for times and the validation of
+   floats and times; `:chentity` replaced (SEED-DRAFT-finchart-D7; C7).
+7. **Step 7 — The list of analyses.** `:nav`'s list and creation of
+   analyses as `modulate2` forms (SEED-DRAFT-finchart-D9).
+8. **Step 8 — Retirement and the Log.** `abcd`'s dygraphs code and its
+   conversion of dates into indices removed; its dependency on
+   `app.chart` dropped; a checklist in the browser; and the Log's answers
+   to what the refactor's checkpoint asks
+   (SEED-O123), after which SEED-0028's step C
+   begins.
