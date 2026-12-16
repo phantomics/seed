@@ -495,7 +495,9 @@ them, so that a field inside one could belong to a collection outside it?
 ### SEED-O123 — What must the checkpoint learn from charting?
 
 Phase B's steps are provisional. The checkpoint should know, from
-charting's Log: which sub-forms charting added to AS and BY, and whether
+charting's Log: what charting added to IS, such as a specializer for times
+and the validation of floats and times (SEED-D137); which sub-forms it
+added to AS and BY, and whether
 a modality for positioning anchors was needed (SEED-O33); whether derived
 geometry became a pass with results of its own (SEED-O79); how the chart
 and its properties form shared one tree; whether `:provision-chart`'s

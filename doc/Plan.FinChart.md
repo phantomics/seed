@@ -188,7 +188,11 @@ the chart's axes, computes as the definition states, and converts the
 results to pixels, so that a figure means the same in Lisp and in the
 browser on any axis. Tests evaluate each preset in Lisp and through its
 compiled template, in Node, for the same anchors, and compare the results.
-A second provider is a second method. This answers SEED-O31, and for now
+KLineChart draws on a canvas, which the client's tests in Node do not
+have, so these tests run the compiled templates against stub axes —
+objects converting between data and pixels by a linear rule, standing in
+for the chart's — without loading KLineChart itself. A second provider is
+a second method. This answers SEED-O31, and for now
 SEED-O29: one provider.
 **Alternatives:**
 - An evaluator on the client, interpreting definitions sent as data.
@@ -277,7 +281,16 @@ names must be unique within a branch's view (SEED-D35).
 view's figure collection, keyed by its identifier, and the form declares
 that figure's fields. When a drag of the selected figure ends, the chart
 reports its new anchors as drafts of those fields, through the envelope,
-as a field reports its draft; the form, re-rendered, shows them. The chart
+as a field reports its draft; the form, re-rendered, shows them. Each
+draft the chart reports names the record it belongs to, the figure's
+identifier. The envelope now reports a draft by field name alone, and
+takes its record from the field the view declares under that name
+(`modulate2/modulate2.lisp:merge-drafts@df8d4d0`); since every figure of a
+preset has fields of the same names, a draft for a figure the view does
+not declare would be stored as a draft of the selected one. So a draft
+may carry its record, the envelope checks it against the declared
+field's, and a draft whose record differs is refused, never attributed to
+another figure. The chart
 draws each figure from its drafted anchors where it has drafts, so that a
 figure dragged and then deselected stays where it was left. Save submits
 the figure's collection: the branch validates it and writes the figure
@@ -417,7 +430,11 @@ systems gains all three.
   bars; how a compiled template converts them is to be tried early.
 - **Selection and drafts in order.** A drag on a figure not yet selected
   must select it before its drafts are validated against the view's
-  fields (SEED-O125).
+  fields. Because each draft names its record
+  (SEED-D136), drafts that arrive before the selection is
+  applied are refused rather than attached to the wrong figure; the order
+  decides only whether they are accepted (SEED-O125). Step 5's tests
+  include dragging a figure that is not selected.
 - **Keys.** KLineChart's hotkeys listen on the whole document, and would
   compete with Seed's binder (SEED-D59; SEED-O126).
 - **Accessibility.** The chart reaches no screen reader; the list of
@@ -444,7 +461,8 @@ every figure's fields in one view and so need names unique across figures
 
 Dragging a figure that is not selected selects it and drafts its anchors.
 The drafts are accepted only for fields the view declares (SEED-D28), and
-the view declares the selected figure's fields. Should the client send the
+the view declares the selected figure's fields; a draft naming another
+figure's record is refused (SEED-D136). Should the client send the
 selection and the drafts in one envelope, applying the selection first, or
 send the selection and wait for the view before sending the drafts?
 
@@ -476,6 +494,8 @@ Table: Prior systems and what this Plan draws from each.
 | MotiveWave and TradingView | The breadth of figures analysts draw, and server-side evaluation of conditions on them (SEED-0013) |
 | Exact's principles | Universals over presets; one description with many uses; checks implied by the description (SEED-0012) |
 | `app.chart` | `enspan-retrace` pairs an axis with a list of ratios (`application/app.chart/chart.lisp:enspan-retrace@df8d4d0`): the seed of families |
+| Seed's CMS | Drafts owned by the server and keyed by field and record, submissions validated against the view, and a panel whose Update and Save submit collections (SEED-0015; SEED-D28, SEED-D34, SEED-D35): the model SEED-D136's drafts follow |
+| JSON Forms | Renderers registered as a list each application extends, rather than named by hand in one place (SEED-0024): a model for how add-ons could declare their client assets for a portal to gather (SEED-O127) |
 
 ## Roadmap
 
@@ -483,7 +503,10 @@ Each step ends with its test systems passing, is committed on its own, and
 is recorded in a Log accompanying this Plan; from step 4, it also ends
 with a check in a browser.
 
-0. **Prerequisite — the refactor's Phase A** (SEED-0028, steps A1 to A3).
+0. **Prerequisite — the refactor's Phase A** (SEED-0028, steps A1 to A3),
+   before step 4. Steps 1 to 3 do not touch `modulate2`'s rendering, and
+   may proceed before Phase A or alongside it; from step 4, the chart and
+   the form render one figure twice, which Phase A makes safe.
 1. **Step 1 — The systems.** `mod/seed.app.fin-chart` and
    `mod/seed.mod.fin-chart`, each with its test system in its own `test/`
    directory; `AGENTS.md`'s list of test systems updated (SEED-D131).
@@ -512,6 +535,7 @@ with a check in a browser.
 8. **Step 8 — Retirement and the Log.** `abcd`'s dygraphs code and its
    conversion of dates into indices removed; its dependency on
    `app.chart` dropped; a checklist in the browser; and the Log's answers
-   to what the refactor's checkpoint asks
-   (SEED-O123), after which SEED-0028's step C
-   begins.
+   to what the refactor's checkpoint asks (SEED-O123), among them what
+   charting added to IS — the specializer for times, and the validation of
+   floats and times (SEED-D137) — as well as to AS and BY, after which
+   SEED-0028's step C begins.
