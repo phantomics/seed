@@ -5,7 +5,11 @@ genre:         Log
 scope:         project
 project:       Seed
 language:      en
-status:        Draft
+status:        Implemented
+authors:
+  - Andrew Sengul
+approved-by:   Andrew Sengul
+reviewed:      2026-12-15
 provenance:
   assistant:   claude-opus-5-5
 relates-to:
@@ -42,7 +46,7 @@ settled three questions the plan left open, recorded below.
 
 ### SEED-DRAFT-sorting-log-D1 — An item of a sortable sequence is a stop, or a group when it holds stops
 
-**Status:** Proposed
+**Status:** Implemented
 **Context:** Picking an item up from the keyboard needs the point on the
 item (SEED-D116). Neither first application's items were stops: a list
 field's item was not, only its remove control, keyed `item-` and its value;
@@ -62,7 +66,7 @@ rather than act on it, and the catalog's items have no stop at all.
 
 ### SEED-DRAFT-sorting-log-D2 — A move that does not resolve is answered, annotated, and refreshed
 
-**Status:** Proposed
+**Status:** Implemented
 **Context:** SEED-D113 rejects a move that cannot be resolved with a
 refresh and an error annotation on the sequence. A list edit that cannot
 be applied was rejected as malformed, with an error reply and no refresh,
@@ -85,7 +89,7 @@ way.
 
 ### SEED-DRAFT-sorting-log-D3 — A sequence laid out in one direction is sortable along it
 
-**Status:** Proposed
+**Status:** Implemented
 **Context:** SEED-D115 refuses a sequence that runs in two directions,
 naming valence groups and "a grid layout", identified by the class
 `grid-layout`. `modulate2` gives that class to every sequence with a
