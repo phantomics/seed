@@ -20,6 +20,8 @@ decisions:
   - SEED-DRAFT-fin-chart-log-D3
   - SEED-DRAFT-fin-chart-log-D4
   - SEED-DRAFT-fin-chart-log-D5
+  - SEED-DRAFT-fin-chart-log-D6
+  - SEED-DRAFT-fin-chart-log-D7
 ---
 
 # Financial Charts with KLineChart: Development Log
@@ -205,6 +207,51 @@ with the portal.
 branches the portal loads nor the tests could reach them. The functions in
 `seed.app.fin-chart` — rejected: it would depend on Philo, in
 `seed.generate`, Seed's branch system, which SEED-D131 keeps it apart from.
+
+### SEED-DRAFT-fin-chart-log-D6 — A template places a time between bars by interpolation, and extends a segment by the order of its ends in time
+
+**Status:** Proposed
+**Context:** A compiled template turns shapes in data space into pixels
+through the chart's axes (SEED-D132). KLineChart's public conversion of a
+time, `convertTimestampToPixel`, snaps it to a whole bar, while a time
+retracement's levels, and a figure's anchors between sessions, fall
+between bars (SEED-0029, "Tensions and Risks"). Its x axis also converts a
+bar index, fractional or not, to pixels, and the chart gives the times of
+its bars. SEED-D133 gives a segment an extension to the left, the right or
+both, without saying which end is which.
+**Decision:** A template places a time at a fractional bar index: between
+two bars, interpolated by time, so that a time in a gap between sessions
+falls in the gap in proportion; before the first bar or after the last,
+extrapolated by the first or last interval; and then converts the index
+with the x axis's `convertToPixel`, both public. A segment's extension is
+read by the order of its ends in time: left past the earlier end, right
+past the later, each as a ray to the edge of the pane; a segment upright in
+time extends left past its first end and right past its second, so that
+`:both` runs it the height of the pane, as a level in time is drawn.
+**Alternatives:** KLineChart's own conversion of times — rejected: it
+snaps, and the helpers that do not are not exported (SEED-0021). Placing
+times by a fixed bar interval — rejected: a gap between sessions takes no
+space on the chart, so a fixed interval misplaces every time after one.
+
+### SEED-DRAFT-fin-chart-log-D7 — The compiled templates are tested in data space against the evaluator, and in pixels against stub axes
+
+**Status:** Proposed
+**Context:** SEED-D132 has the agreement tests run the compiled templates
+in Node against stub axes, for the same anchors as the evaluator in Lisp,
+comparing the results. A template works in two stages, shapes in data
+space and figures in pixels (SEED-DRAFT-fin-chart-log-D6), and only the
+first has a counterpart in Lisp.
+**Decision:** The agreement tests compare each template's shapes, from a
+figure's points and parameters as the client has them, with the shapes the
+evaluator derives, within the error of double floats. Separate tests, in
+the same run of Node, give each template stub axes and a stub list of bars
+whose rule they state, and check its figures in pixels against that rule:
+interpolation between bars and across a gap, extrapolation beyond them,
+extensions clipped to the pane, circles and rectangles, labels, defaults,
+and a figure still being drawn.
+**Alternatives:** Comparing only pixels, as SEED-D132 states it — rejected:
+the evaluator would need the stub axes too, and a failure would not say
+whether the shapes or their placing were wrong.
 
 ## Update 2026-12-16 — Step 1: the systems
 
@@ -522,7 +569,7 @@ Table: Files changed in the amendment: the code at `c009450`, the documents at `
 
 ## Update 2026-12-16 — Step 3: analyses as data
 
-Step 3 of SEED-0029: an analysis's file is data, read and written through
+Landed at `76a6b60`: step 3 of SEED-0029. An analysis's file is data, read and written through
 Philo, and nothing in it is run (SEED-D135; SEED-0012's step C2).
 
 ### The analysis's file
@@ -549,17 +596,20 @@ relative to its directory, or `nil`; its figures follow, one form each.
 ### Reading and writing
 
 The system `abcd/analysis` (SEED-DRAFT-fin-chart-log-D5) reads and writes
-analyses through Philo. `read-analysis` reads an analysis's properties,
+analyses through Philo.
+`systems/abcd/analysis.lisp:read-analysis@76a6b60` reads an analysis's properties,
 its series and its figures, each checked against its definition at the
 analysis's precision — the one its properties state, or else the one its
 series' prices are written to — and refuses, with an `analysis-error`
 naming the analysis, a file it cannot read so: properties not stated as
 keywords and values, a series that is not a path or not a file, figures
 with no precision to read them at, a figure that does not suit its
-definition, and two figures with one identifier. `analysis-bars` reads its
-series at its precision. `write-figure` writes a figure in place of the one
+definition, and two figures with one identifier. `systems/abcd/analysis.lisp:analysis-bars@76a6b60`
+reads its series at its precision.
+`systems/abcd/analysis.lisp:write-figure@76a6b60` writes a figure in place of the one
 with its identifier, or after the last figure, keeping the rest of the file
-as it was, comments included; `remove-figure` removes one. Philo reads with
+as it was, comments included; `systems/abcd/analysis.lisp:remove-figure@76a6b60`
+removes one. Philo reads with
 `*read-eval*` false, so a form that would run code as it is read is
 refused, and not run. Both reading and writing bind
 `*read-default-float-format*` to `double-float` and print without the
@@ -590,11 +640,13 @@ both prototypes' `chart.lisp`, the template's, and the unused
 
 ### abcd's branches
 
-The list of analyses, in `:nav`, reads each analysis's properties from its
-file: in the portal, it lists both prototypes by name. The old chart and
+The list of analyses, in `:nav`
+(`systems/abcd/seed.lisp:manifest-file-listing@76a6b60`), reads each
+analysis's properties from its file: in the portal, it lists both prototypes by name. The old chart and
 its figure editor, in `:chart` and `:chentity`, read `chart.lisp`, which no
 analysis now has: each reading of it is guarded, so that they find nothing
-rather than fail, and the chart shows no bars or figures until KLineChart
+rather than fail (`systems/abcd/seed.lisp:old-chart-file@76a6b60`), and the
+chart shows no bars or figures until KLineChart
 replaces it in steps 4 and 5. `portal.demo1` depends on `abcd/analysis`.
 
 ### Tests
@@ -625,7 +677,7 @@ read as a double.
 
 ### Verification
 
-Table: The test systems after step 3.
+Table: The test systems at `76a6b60`.
 
 | Main system | Test system | Checks | Result |
 |---|---|---|---|
@@ -645,7 +697,7 @@ warnings it gave before the step, the same ones.
 
 ### Files
 
-Table: Files changed in step 3.
+Table: Files changed in step 3: the code at `76a6b60`, this Log at `262ff79`.
 
 | File | Action | Description |
 |---|---|---|
@@ -661,17 +713,110 @@ Table: Files changed in step 3.
 | `AGENTS.md` | Modified | The test system and how it is run |
 | `doc/Log.FinChart.md` | Modified | This section and SEED-DRAFT-fin-chart-log-D5; the amendment's commits |
 
+## Update 2026-12-17 — Step 4a: the compiler
+
+Step 4a of SEED-0029, the first half of step 4: definitions compiled to
+KLineChart's overlay templates, with the agreement tests in Node
+(SEED-D132). Step 4 is done in two parts: 4a, the compiler, needing no
+browser; 4b, KLineChart in the portal's client, the chart component, and
+`abcd`'s chart.
+
+### The compiler
+
+`compile-figure`, in `seed.mod.fin-chart`, is a generic function
+dispatched on the chart library; its method for `:klinechart` compiles a
+definition, with Parenscript, into an overlay template: its name,
+`seed-` and the definition's; a step for each anchor and one to finish, as
+KLineChart counts them; its magnet, as KLineChart names magnets; its
+parameters' defaults; its shapes function; and its `createPointFigures`.
+`figure-templates-script` writes the helpers and the templates of any
+definitions as one script, the same in any image, keeping the templates
+by name in `seedFinChartTemplates`.
+
+A template works in two stages. Its shapes function derives the figure's
+shapes in data space from its points and parameters: each form of the
+definition becomes a call of a helper that derives what the evaluator
+derives for it — a segment, a level in value or in time with its label, a
+parallel, a circle, a rectangle, text — once, or for each ratio of a
+family. Its `createPointFigures` then turns the shapes into KLineChart's
+lines, circles, rectangles and text, through the chart's axes, placing
+times and extending segments as SEED-DRAFT-fin-chart-log-D6 gives it; a
+label shows its value in the series' precision, its ratio as a percentage
+and its time as a date, `138.20 (61.8%)`. An overlay's parameters take the
+template's defaults where it has none, and an overlay not yet given all
+its anchors, while it is drawn, is a line through the points it has.
+
+On the client a point is a time in milliseconds and a value as the decimal
+it is, and a choice reaches it as the lowercase name of its keyword
+(`client-parameter-value`): what the client computes is drawn, and never
+stored (SEED-DRAFT-fin-chart-log-D2).
+
+### Tests
+
+`seed.mod.fin-chart.test` gains the suite `fc-compile` — every preset has
+a template, named for it, with its steps and magnet; the script is the
+same each time it is made; a library without a compiler is refused; and
+parameters reach the client as it takes them — and the slow suite
+`fc-node-slow`, which `run-all-tests :skip-slow t` leaves out. Its test
+writes two fixtures into `test/node/fixtures/`, which git ignores: the
+script of the templates of the presets and of three definitions using what
+the presets do not — a family of circles, one of rectangles, and levels
+labelled with every part — and fifteen figures with the shapes the
+evaluator derives for them, among them anchors in either order, times of
+day, precisions of two, three and five places, and ratios beyond 100%. It
+then runs `node --test templates.test.js`, ten tests written by hand, as
+SEED-DRAFT-fin-chart-log-D7 gives them: every template derives the
+evaluator's shapes; a time on a bar, between bars across a gap, and beyond
+the bars; extensions to the edges of the pane, rightward, leftward and both;
+a level in time the height of the pane; circles and rectangles; labels in
+the series' precision; defaults; and a figure still being drawn. The tests
+need Node, and no package from npm.
+
+Run against five mutants of the helpers, swapped into the script in the
+image, each failed the tests meant for it: levels interpolated from the
+wrong anchor failed the agreement and the labels; times snapped to whole
+bars, as KLineChart's own conversion snaps them, failed the placing between
+bars; rays clipped only at the sides of the pane failed the extensions and
+the level in time; defaults dropped failed the test of defaults; and ratios
+shown as fractions failed the labels.
+
+### Verification
+
+Table: The add-ons' test systems after step 4a.
+
+| Main system | Test system | Checks | Result |
+|---|---|---|---|
+| `seed.app.fin-chart` | `seed.app.fin-chart.test` | 182 | All pass |
+| `seed.mod.fin-chart` | `seed.mod.fin-chart.test` | 13, and 10 tests in Node | All pass |
+
+The sources compile with no warning. No other system loads
+`seed.mod.fin-chart` yet.
+
+### Files
+
+Table: Files changed in step 4a.
+
+| File | Action | Description |
+|---|---|---|
+| `mod/seed.mod.fin-chart/compile.lisp` | Created | The compiler, its helpers in Parenscript, and the script of templates |
+| `mod/seed.mod.fin-chart/package.lisp`, `seed.mod.fin-chart.asd` | Modified | Parenscript used; the exports; the file |
+| `mod/seed.mod.fin-chart/test/test-compile.lisp` | Created | The suites `fc-compile` and `fc-node-slow` |
+| `mod/seed.mod.fin-chart/test/node/templates.test.js` | Created | The tests in Node |
+| `mod/seed.mod.fin-chart/test/helpers.lisp`, `package.lisp`, `seed.mod.fin-chart.test.asd` | Modified | The suites, fixtures, Node's running and the runners; the matchers; JSON |
+| `.gitignore` | Modified | The Node tests' fixtures |
+| `doc/Log.FinChart.md` | Modified | This section and its decisions; step 3's commit |
+
 ## Outstanding Work
 
 - The decisions of this Log — SEED-DRAFT-fin-chart-log-D1 to
-  SEED-DRAFT-fin-chart-log-D5 — are Proposed, for review.
+  SEED-DRAFT-fin-chart-log-D7 — are Proposed, for review.
 - References to shared parameters, SEED-DRAFT-finchart-O5, a later step.
 - A format for regular data in files of fixed-width fields on lines of one
   width, as mainframes keep it, read faster than CSV: considered for later,
   as a structured data tool that series of bars could use.
-- Step 4 of SEED-0029: the provider — the KLineChart interface in
-  `seed.mod.fin-chart`, the compiler to overlay templates and its agreement
-  tests, the renderer of `:provision-chart` and the component, and the
-  portal's build drawing on the add-on's assets (SEED-D132, SEED-D138;
-  SEED-O127).
+- Step 4b of SEED-0029: KLineChart, pinned, in the portal's client; add-ons
+  declaring their client assets, which a portal gathers when it builds its
+  client (SEED-O127); the chart component; the rendering of
+  `:provision-chart`, kept in `modulate2`'s case; and `abcd`'s chart
+  answering with its analysis's bars and figures (SEED-D138).
 - Steps 5 to 8, as SEED-0029's Roadmap gives them.
