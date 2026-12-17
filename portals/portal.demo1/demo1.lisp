@@ -26,8 +26,12 @@
                (build-script-pdnd stream)))
   (:int-js   (write-to-file stream *package* "./ui-browser/build/int.js"
                (build-script-misc stream)))
-  (:ext-js   (let ((js-paths (retrieve-flat-source '(:htmx :alpine :mousetrap :dygraph)
-                                                   *package* pla.browser.maple:*flat-sources*
+  ;; The libraries and scripts of the add-ons loaded, such as the chart's,
+  ;; follow the portal's own (SEED-O127).
+  (:ext-js   (let ((js-paths (retrieve-flat-source (append '(:htmx :alpine :mousetrap :dygraph)
+                                                           (mapcar #'first (client-asset-sources)))
+                                                   *package* (append pla.browser.maple:*flat-sources*
+                                                                     (client-asset-sources))
                                                    "./ui-browser/static/")))
                  (write-to-file stream *package* "./ui-browser/build/ext.js"
                    (apply #'concat-files stream *package*
@@ -35,7 +39,8 @@
                                   (list "./ui-browser/node_modules/canvas-datagrid/dist/canvas-datagrid.js"
                                         "./ui-browser/npm-interfaces/pragmatic-dnd/build/iface.bundle.js"
                                         "./ui-browser/npm-interfaces/codemirror/build/iface.bundle.js"
-                                        "./ui-browser/npm-interfaces/prosemirror/build/iface.bundle.js"))))))
+                                        "./ui-browser/npm-interfaces/prosemirror/build/iface.bundle.js")))
+                   (write-string (client-asset-scripts) stream))))
   (:css-base (let ((css-paths (retrieve-flat-source '(:bulma :bulma-theme-yeti)
                                                     *package* pla.browser.maple:*flat-sources*
                                                     "./ui-browser/static/")))

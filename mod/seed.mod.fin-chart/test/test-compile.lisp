@@ -90,7 +90,10 @@
   "The figures of the agreement tests, each with the precision it is read at.")
 
 (def-test compiled-templates-agree-with-the-evaluator-in-node ()
-  "Run in Node, each compiled template's shapes, from a figure's points and
+  "Run in Node, the chart component registers itself, loads its data from
+   its branch, shows its bars and locked figures, and is disposed of, against
+   stubs of Alpine and KLineChart; and each compiled template's shapes, from
+   a figure's points and
    parameters as the client has them, agree with the shapes the evaluator
    derives, within the error of double floats; and its figures, drawn
    against stub axes and bars, fall where the axes place them — between

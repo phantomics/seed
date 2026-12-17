@@ -18,8 +18,11 @@
 (def-suite fc-compile :in mod.fin-chart
   :description "Compiling figure definitions to KLineChart's overlay templates")
 
+(def-suite fc-client :in mod.fin-chart
+  :description "The chart in the browser's client: KLineChart pinned, the add-on's assets, and a chart's data")
+
 (def-suite fc-node-slow :in mod.fin-chart
-  :description "The compiled templates run in Node: agreement with the evaluator, and pixels (excluded by :skip-slow)")
+  :description "The compiled templates and the chart component run in Node (excluded by :skip-slow)")
 
 ;;; -----------------------------------------------------------------------
 ;;; Fixtures
@@ -98,12 +101,16 @@
 
 (defun write-node-fixtures (definitions cases)
   "Write, into the Node tests' fixtures, the script of the templates of
-   DEFINITIONS, and CASES, the cases of the agreement tests, as JSON."
+   DEFINITIONS, the script of the chart component, and CASES, the cases of
+   the agreement tests, as JSON."
   (let ((directory (merge-pathnames "fixtures/" (node-directory))))
     (ensure-directories-exist directory)
     (with-open-file (out (merge-pathnames "templates.js" directory)
                          :direction :output :if-exists :supersede :external-format :utf-8)
       (write-string (figure-templates-script :klinechart definitions) out))
+    (with-open-file (out (merge-pathnames "component.js" directory)
+                         :direction :output :if-exists :supersede :external-format :utf-8)
+      (write-string (chart-component-script) out))
     (with-open-file (out (merge-pathnames "cases.json" directory)
                          :direction :output :if-exists :supersede :external-format :utf-8)
       (com.inuoe.jzon:stringify (coerce cases 'vector) :stream out :pretty t))
@@ -113,13 +120,14 @@
   "How many seconds the Node tests may run before they are stopped.")
 
 (defun run-node-tests ()
-  "Run the Node tests of the compiled templates, stopping them if they run
+  "Run the Node tests of the compiled templates and of the chart component,
+   stopping them if they run
    longer than *NODE-TIMEOUT* seconds.  Return two values: true if they
    pass, and Node's report, or an explanation when Node cannot be run or
    the tests overran."
   (uiop:with-temporary-file (:pathname report :keep nil)
     (handler-case
-        (let ((process (uiop:launch-program (list "node" "--test" "templates.test.js")
+        (let ((process (uiop:launch-program (list "node" "--test" "templates.test.js" "component.test.js")
                                             :directory (node-directory)
                                             :output report :if-output-exists :supersede
                                             :error-output :output))
@@ -148,7 +156,7 @@
   "Run every seed.mod.fin-chart test, or, with SKIP-SLOW, those that do not
    run Node.  Returns T if all pass."
   (let ((results (if skip-slow
-                     (append (fiveam:run 'fc-system) (fiveam:run 'fc-compile))
+                     (append (fiveam:run 'fc-system) (fiveam:run 'fc-compile) (fiveam:run 'fc-client))
                      (fiveam:run 'mod.fin-chart))))
     (fiveam:explain! results)
     (fiveam:results-status results)))

@@ -133,3 +133,38 @@
 
 (defpsmacro log (&rest items)
   (list 'chain 'console (cons 'log items)))
+
+;;; Add-ons' client assets (SEED-O127).  An add-on declares what its part of
+;;; the browser's client needs: libraries, as entries of a list of sources
+;;; pinned as above, and scripts, as functions writing their JavaScript.  A
+;;; portal gathers the assets of the add-ons it has loaded when it builds its
+;;; client, joining the libraries and the scripts into its ext.js.
+
+(defvar *client-assets* nil
+  "The client assets add-ons declare, in the order they were declared: each
+   a list of the add-on's name, the libraries it needs, as entries of a list
+   of sources, and its scripts, as functions of no arguments each returning
+   a script as text.")
+
+(defun declare-client-assets (name &key flat-sources scripts)
+  "Declare the client assets of the add-on NAME, a keyword: FLAT-SOURCES,
+   entries of a list of sources (KEY ADDRESS &key FILE SHA256), each pinned
+   by its digest; and SCRIPTS, functions of no arguments each returning a
+   script as text.  Declaring NAME again replaces its assets."
+  (setf *client-assets*
+        (append (remove name *client-assets* :key #'first)
+                (list (list name flat-sources scripts))))
+  name)
+
+(defun client-asset-sources ()
+  "The entries of the libraries every add-on declares, in order."
+  (loop :for (nil flat-sources) :in *client-assets* :append flat-sources))
+
+(defun client-asset-scripts ()
+  "The scripts every add-on declares, joined in order, each on lines of its
+   own."
+  (with-output-to-string (out)
+    (loop :for (nil nil scripts) :in *client-assets*
+          :do (dolist (script scripts)
+                (write-string (funcall script) out)
+                (terpri out)))))

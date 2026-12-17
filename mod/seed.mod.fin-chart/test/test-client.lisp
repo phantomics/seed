@@ -1,0 +1,109 @@
+;;;; test/test-client.lisp
+;;;;
+;;;; Tests of the chart in the browser's client (SEED-D138): KLineChart
+;;;; pinned, the add-on's client assets declared for portals to gather
+;;;; (SEED-O127), the period of a series, and the data a branch answers its
+;;;; chart with.  The component itself is tested in Node, in the slow suite.
+;;;;
+;;;; Pure: the tests read the add-on's declarations and build data from
+;;;; figures and bars made for them.
+
+(in-package #:seed.mod.fin-chart.test)
+
+(in-suite fc-client)
+
+(defun day (n)
+  "The time N days after 2011-12-05, in milliseconds."
+  (+ (seed.app.fin-chart:parse-time "2011-12-05") (* n 86400000)))
+
+(defun bars-at (&rest times)
+  "A vector of bars at TIMES, each priced at its place, in units."
+  (coerce (loop :for time :in times :for price :from 100
+                :collect (seed.app.fin-chart::make-bar time price (+ price 5) (- price 5) (1+ price)))
+          'vector))
+
+(def-test klinecharts-is-pinned ()
+  "The add-on's KLineChart is pinned: its address names version 10.1.1, and
+   its entry gives the SHA-256 digest of the file there."
+  (destructuring-bind (key address &key sha256 &allow-other-keys) seed.mod.fin-chart::+klinecharts-source+
+    (is (eq :klinecharts key))
+    (is-true (search "klinecharts@10.1.1/dist/umd/klinecharts.min.js" address))
+    (is (= 64 (length sha256)))
+    (is (every (lambda (char) (digit-char-p char 16)) sha256))))
+
+(def-test the-chart-declares-its-client-assets ()
+  "The add-on declares its client assets for portals to gather: KLineChart,
+   and the scripts of its templates and of its component."
+  (destructuring-bind (name flat-sources scripts)
+      (assoc :seed.mod.fin-chart pla.browser.common:*client-assets*)
+    (declare (ignore name))
+    (assert-that (mapcar #'first flat-sources) (contains :klinecharts))
+    (let ((texts (mapcar #'funcall scripts)))
+      (is-true (search "seedFinChartTemplates" (first texts)))
+      (is-true (search "Alpine.data('seedChart'" (second texts)))))
+  (assert-that (mapcar #'first (pla.browser.common:client-asset-sources)) (has-items :klinecharts))
+  (is-true (search "seedChartShow" (pla.browser.common:client-asset-scripts))))
+
+(def-test the-component-script-is-the-same-in-any-image ()
+  "The script of the component is the same each time it is made, so that a
+   built client does not change for no reason."
+  (is (string= (chart-component-script) (chart-component-script))))
+
+(def-test a-series-period-is-its-shortest-interval ()
+  "A series' period is its shortest interval between bars, in the largest
+   unit that measures it — so daily bars with weekends between them are
+   daily — and a day for a series of fewer than two bars."
+  (assert-that (series-period (bars-at (day 0) (day 1) (day 4) (day 5)))
+               (contains :type "day" :span 1))
+  (assert-that (series-period (bars-at 0 (* 4 3600000) (* 8 3600000)))
+               (contains :type "hour" :span 4))
+  (assert-that (series-period (bars-at 0 (* 15 60000) (* 45 60000)))
+               (contains :type "minute" :span 15))
+  (assert-that (series-period (bars-at 0 30000)) (contains :type "second" :span 30))
+  (assert-that (series-period (bars-at 0)) (contains :type "day" :span 1)))
+
+(def-test a-chart-is-sent-decimals-and-its-figures ()
+  "A chart is sent the name and precision of its series, its period, its
+   bars with their prices as decimals, and each figure's identifier,
+   template, points as decimals, and parameters, keyed as its template's
+   defaults are."
+  (let* ((bars (vector (seed.app.fin-chart::make-bar (day 1) 39254 39463 38938 39095 1200)))
+         (figure (seed.app.fin-chart:read-figure
+                  '(:channel :id "c1" :anchors (("2011-12-06" 392.54) ("2011-12-08" 395.5)
+                                                ("2011-12-07" 390))
+                    :lines (0 61.8 100))
+                  :precision 2))
+         (data (chart-data :name "Test" :precision 2 :bars bars :figures (list figure))))
+    (assert-that data (has-plist-entries :name "Test" :precision 2))
+    (assert-that (getf data :period) (contains :type "day" :span 1))
+    (assert-that (first (getf data :bars))
+                 (has-plist-entries :timestamp (day 1) :open 392.54d0 :high 394.63d0
+                                    :low 389.38d0 :close 390.95d0 :volume 1200))
+    (let ((sent (first (getf data :figures))))
+      (assert-that sent (has-plist-entries :id "c1" :template "seed-channel"))
+      (assert-that (first (getf sent :points))
+                   (has-plist-entries :timestamp (seed.app.fin-chart:parse-time "2011-12-06")
+                                      :value 392.54d0))
+      (assert-that (getf sent :parameters) (has-hash-entries "extend" "none"))
+      (assert-that (gethash "lines" (getf sent :parameters)) (contains 0 61.8d0 100)))))
+
+(def-test a-charts-data-is-written-as-the-client-reads-it ()
+  "The data of a chart, written as JSON by the branch's reply, reads back as
+   objects and arrays with the keys the component reads."
+  (let* ((figure (seed.app.fin-chart:read-figure
+                  '(:trend-line :id "t1" :anchors (("2011-12-06" 1.5) ("2011-12-08" 2)) :extend :right)
+                  :precision 1))
+         (json (com.inuoe.jzon:parse
+                (seed.generate::json-convert-to
+                 (chart-data :name "Test" :precision 1 :bars (bars-at (day 1) (day 2))
+                             :figures (list figure))))))
+    (assert-that json (has-hash-entries "name" "Test" "precision" 1))
+    (assert-that (gethash "period" json) (has-hash-entries "type" "day" "span" 1))
+    (is (= 2 (length (gethash "bars" json))))
+    (assert-that (aref (gethash "bars" json) 0) (has-hash-entries "timestamp" (day 1) "open" 10))
+    (let ((sent (aref (gethash "figures" json) 0)))
+      (assert-that sent (has-hash-entries "id" "t1" "template" "seed-trend-line"))
+      (assert-that (aref (gethash "points" sent) 0) (has-hash-entries "value" 1.5d0))
+      (assert-that (gethash "parameters" sent) (has-hash-entries "extend" "right"))))
+  (assert-that (com.inuoe.jzon:parse (seed.generate::json-convert-to (chart-data)))
+               (has-hash-entries "precision" 0)))

@@ -8,10 +8,18 @@
   (:import-from #:seed.app.fin-chart
                 #:chart-figures #:definition-name #:definition-anchors #:definition-parameters
                 #:definition-figures #:definition-families #:definition-magnet
-                #:parameter-name #:parameter-key #:parameter-type #:parameter-default)
+                #:parameter-name #:parameter-key #:parameter-type #:parameter-default
+                #:figure-id #:figure-definition #:figure-anchors #:figure-precision #:figure-parameter
+                #:bar-time #:bar-open #:bar-high #:bar-low #:bar-close #:bar-volume)
   (:export ;; compiling definitions for chart libraries (SEED-D132)
            #:compile-figure
            #:template-name
            #:figure-templates-script
            #:client-key
-           #:client-parameter-value))
+           #:client-parameter-value
+           ;; the chart in the browser (SEED-D138)
+           #:series-period
+           #:client-bars
+           #:client-figure
+           #:chart-data
+           #:chart-component-script))

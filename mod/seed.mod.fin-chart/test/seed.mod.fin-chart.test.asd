@@ -12,6 +12,7 @@
   :components ((:file "package")
                (:file "helpers")
                (:file "test-system")
-               (:file "test-compile"))
+               (:file "test-compile")
+               (:file "test-client"))
   :perform (test-op (o s)
              (uiop:symbol-call :seed.mod.fin-chart.test :run-all-tests)))

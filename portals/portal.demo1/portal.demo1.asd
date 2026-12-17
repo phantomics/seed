@@ -23,6 +23,7 @@ systems, among them Philo's file access and the Classic CMS."
                 "pla.browser.maple"
                 "app.chart"
                 "abcd/analysis"
+                "seed.mod.fin-chart"
                 "classic.models.common"
                 "demo.access"
                 )

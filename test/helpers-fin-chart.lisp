@@ -14,6 +14,9 @@
 (def-suite fc-analyses :in fin-chart
   :description "Analyses as data: read and written through Philo, nothing run")
 
+(def-suite fc-chart :in fin-chart
+  :description "abcd's chart: its pane, its data, and the portal's client holding its assets")
+
 ;;; -----------------------------------------------------------------------
 ;;; Fixtures
 ;;; -----------------------------------------------------------------------

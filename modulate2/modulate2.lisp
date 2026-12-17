@@ -1341,9 +1341,20 @@
               ,@(when name (list :id (string-downcase (string name))))))
 
       (:provision-chart
-       ;; Stub: dygraph.
-       `(:div :class "mfn-provision provision-chart"
-              ,@(when name (list :id (string-downcase (string name))))))
+       ;; The registered component seedChart (SEED-D138), which a charting
+       ;; add-on supplies to the client: its value is (system branch), the
+       ;; branch it loads its bars and figures from.
+       (let ((sys-branch (and (listp value) (= 2 (length value)) value)))
+         `(:div :class "mfn-provision provision-chart"
+                :x-data "seedChart"
+                :style "height: 32rem"
+                ,@(when name (list :id (string-downcase (string name))))
+                ,@(and sys-branch
+                       (list :data-seed-params
+                             (seed.generate::json-convert-to
+                              (list :system (string-downcase (string (first sys-branch)))
+                                    :branch (string-downcase (string (second sys-branch)))))))
+                ,@(and (mfn-label m) (list :aria-label (mfn-label m))))))
 
       (:provision-graph
        ;; Stub: SVG graph editor.

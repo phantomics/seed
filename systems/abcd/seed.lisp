@@ -180,164 +180,44 @@
                                                             (asdf:system-relative-pathname
                                                              *system* "./analyses/"))))))))))))
 
+(defun chart-analysis-directory (state)
+  "The directory of the analysis the list of analyses has chosen, the first
+   by default."
+  (nth (or (of-state :- :chart-point) 0)
+       (uiop:subdirectories (asdf:system-relative-pathname *system* "./analyses/"))))
+
+(defun chart-reply (state)
+  "What the chart is answered with when it asks for its data (SEED-D138):
+   the chosen analysis's name, precision, bars and figures, read as data."
+  (let ((directory (chart-analysis-directory state)))
+    (if (and directory (probe-file (abcd.analysis:analysis-file directory)))
+        (let ((analysis (abcd.analysis:read-analysis directory)))
+          (seed.mod.fin-chart:chart-data :name (abcd.analysis:analysis-name analysis)
+                                         :precision (abcd.analysis:analysis-precision analysis)
+                                         :bars (abcd.analysis:analysis-bars analysis)
+                                         :figures (abcd.analysis:analysis-figures analysis)))
+        (seed.mod.fin-chart:chart-data))))
+
+(defun analysis-chart-view ()
+  "The chart, in modulate2's forms: a node the client's chart component
+   fills from this branch."
+  (dx (:as :analysis-chart :by :provision-chart :label "Chart") (list :abcd :chart)))
+
+;;; The chart (SEED-0029, step 4): its pane holds a :provision-chart node,
+;;; which the client's component seedChart fills, asking this branch for its
+;;; data with (:chart (0)), as the editor asks for its text.  Its banks are
+;;; empty until figures are drawn and edited on it (step 5).
 (branch :chart
-  (adapt-from-json :entities :action :mode ;; next line: entities properties
-                             :name :type :in-flux :points :points-in-flux :ratios)
+  (adapt-from-json :chart)
   (adapt-from-alist :system :branch :face)
   (lambda (state input)
-    (when state
-      (unless (of-state :- :chart-paths) ;; load list of analyses
-        (of-state :- :chart-paths (uiop:subdirectories
-                                   (asdf:system-relative-pathname *system* "./analyses/"))))
-      (unless (of-state :- :line-map)
-        (of-state :- :line-map (make-hash-table))))
-
-    (init-chart-entities state)
-
-    (when (and state (not (of-state :- :chart-point))) ;; assign chart-point to 0 if not present
-      ;; (print (list :iii (of-state :- :chart-point) (of-state :- :chart-paths)))
-      ;; (let ((chart-path (namestring (nth (of-state :- :chart-point)
-      ;;                                    (of-state :- :chart-paths)))))
-      ;;   (instantiate-priority-macro-reader (load chart-path)))
-      (of-state :- :chart-point 0))
-    
-    (destructuring-bind (&key identity uimod action entities mode &allow-other-keys) input
-
-      (unless (or (not state) (of-state :- :entity-data)) ;; load existing entity data from file
-        (of-state :- :entity-data (loop :for chent :in (cdddr (second (of-state :- :chart-entities)))
-                                        :for ix :from 0 :collect (point-from-template chent ix))))
-
-      ;; (print (list :ac action entities))
-      
-      (cond (identity :chart) ;; TODO: change ifmod-head stuff to reference a :controls super-property
-            ((eq uimod :cbank-primary) (dx (uic-series :type (:ui :controls)
-                                                         :map #'buttonize :role (toggle))
-                                             (list :select :draw :retrace-x :retrace-y)))
-            ((eq uimod :cbank-secondary) (dx (uic-series :type (:ui :controls) :map #'buttonize)
-                                             (list :save :zoom-actual)))
-            (entities
-             (let* ((collected)
-                    (ex-lines)
-                    (chart-spec (and (of-state :- :chart-point) (of-state :- :chart-paths)
-                                     (old-chart-file (namestring (nth (of-state :- :chart-point)
-                                                                      (of-state :- :chart-paths))))
-                                     (from-system-file
-                                      *system* (format nil "~a/chart.lisp"
-                                                       (namestring (nth (of-state :- :chart-point)
-                                                                        (of-state :- :chart-paths))))
-                                      :chart-entities)))
-                    (chart-symbol (second (second chart-spec))))
-
-               (print (list :cs chart-symbol (of-state :- :chart-point)
-                            (of-state :- :chart-paths)))
-
-               (when (and chart-symbol (boundp chart-symbol))
-                 (loop :for ix :from 0
-                       :for line :in (list-entities (symbol-value chart-symbol))
-                       :do (push (destructuring-bind (x-start y-start x-end y-end)
-                                     (app.chart::espan-points line)
-                                   ;; (print (list :sx x-start))
-                                   ;; (when (gethash x-start (of-state :- :line-map))
-                                   ;;   (print (list :llx x-start y-start x-end y-end)))
-                                   (list :type "line" :points (list (list x-start y-start)
-                                                                    (list x-end   y-end))
-                                         :name (format nil "obx-~a" ix)
-                                         :weight (app.chart:espan-weight line)
-                                         :points-in-flux nil :in-flux nil :ratios nil))
-                                 ex-lines)))
-
-               ;; (print (list :ggoo))
-               ;; (setf portal.demo1::bla
-               ;;       (from-system-file *system* (format nil "~a/chart.lisp"
-               ;;                                          (namestring (nth (of-state :- :chart-point)
-               ;;                                                           (of-state :- :chart-paths))))
-               ;;                         :chart-entities))
-               
-               (unless (of-state :- :line-templater)
-                 (of-state :- :line-templater
-                           (build-templater (from-system-file *system* "sheet.lisp"
-                                                              :chart-entity-template-line)
-                                            :type :x-start :y-start :x-end :y-end :weight)))
-               ;; (print (list :ent entities (of-state :- :chart-entities) (of-state :- :entity-data)))
-               (when (listp (first entities))
-                 (dolist (espec entities)
-                   (destructuring-bind (&key name type in-flux points points-in-flux ratios) espec
-                     ;; (print (list :es espec points))
-                     (destructuring-bind (x-start y-start x-end y-end) (reduce #'append points)
-                       ;; (print (list :in2 entities name type points))
-                       (let ((index)
-                             (item (list :points points :name name :type type :points-in-flux nil
-                                         :in-flux :true :ratios ratios)))
-                         (loop :for i :from 0 :for ent :in (of-state :- :entity-data)
-                               :do (if (string= name (getf ent :name))
-                                       (setf index i)
-                                       (setf (getf ent :in-flux) :false)))
-                         (let ((edata (of-state :- :entity-data)))
-                           (if index (setf (nth index edata) item)
-                               (progn (push item edata)
-                                      (push (funcall (of-state :- :line-templater)
-                                                     :x-start x-start :x-end x-end
-                                                     :y-start y-start :y-end y-end :type type
-                                                     :weight 1)
-                                            collected)))
-                           (of-state :- :entity-data edata)))))))
-               (let ((entities (of-state :- :chart-entities)))
-                 (setf (second entities) (append (second (of-state :- :chart-entities))
-                                                 (reverse collected)))
-                 (of-state :- :chart-entities entities)
-                 (of-state :- :entity-data)
-                 ;; (print (list :xx (of-state :- :entity-data) ex-lines))
-                 (or (of-state :- :entity-data)
-                     ex-lines)
-                 ;; ex-lines
-                 )))
-            (action
-             (let ((chart-entities (of-state :- :chart-point (getf input :point)))
-                   (chart-path (namestring (nth (of-state :- :chart-point)
-                                                (of-state :- :chart-paths)))))
-               
-               ;; (print (list :st2 (nth (of-state :- :chart-point)
-               ;;                       (of-state :- :chart-paths))))
-               ;; (print (list :ce chart-entities (package-name *package*)))
-               (case (intern (string-upcase (rest input)) "KEYWORD")
-                 (:save (let ((output))
-                          (setf output (format nil "(progn~%~{~a~%~})" chart-entities))
-                          (when (old-chart-file chart-path)
-                            (setf (from-system-file *system* (format nil "~a/chart.lisp" chart-path)
-                                                    :chart-entities :as-string t)
-                                  output)))))))
-            (t (case (intern (string-upcase mode) "KEYWORD")
-                 (:chart-data
-                  ;; (print (list :cc (of-state :- :chart-point)))
-                  (let* ((chart-path (namestring (nth (of-state :- :chart-point)
-                                                      (of-state :- :chart-paths))))
-                         (data (and (old-chart-file chart-path)
-                                    (second (third (second (from-system-file
-                                                            *system* (format nil "~a/chart.lisp" chart-path)
-                                                            :chart-entities))))))
-                         (line-index -1))
-                    ;; (print (list :dd data))
-                    ;; (file-to-string data)
-                    (let ((output))
-                      (unless (zerop (length data))
-                        (setf output
-                              (cl-ppcre::regex-replace-all ;; replace dates with indices
-                               "(\\A|\\n)[^,]+," (cl-ppcre::regex-replace-all
-                                                  ",[^,]+\\n" (file-to-string data)
-                                                  (coerce (list #\Newline) 'string))
-                               (lambda (match &rest registers)
-                                 (incf line-index)
-                                 (destructuring-bind (_ _ start end &rest _) registers
-                                   ;; (print (list :ma (subseq match (1+ start) (1- end)) line-index))
-                                   (setf (gethash (read-from-string (subseq match (1+ start) (1- end)))
-                                                  (of-state :- :line-map))
-                                         line-index)
-                                   (format nil "~a~a," (if (zerop line-index) "" #\Newline)
-                                           line-index))))))
-                      output)))
-                 (t (render (funcall state nil :medium)
-                            (dx (uich-candle :type (:green-red :abc :def-ghi))
-                                *system* :chart)))))))))
+    (destructuring-bind (&key identity uimod chart &allow-other-keys) input
+      (cond (identity :chart)
+            ((member uimod '(:cbank-primary :cbank-secondary))
+             (dx (uic-series :type (:ui :controls) :map #'buttonize) (list)))
+            (chart (chart-reply state))
+            (state (render (funcall state nil :medium)
+                           (dx (uic-frame :type (:meta-code)) (analysis-chart-view))))))))
 
 (defmacro fx-path-access (state input accessor)
   (let ((form (gensym)) (dtype-spec (gensym)))

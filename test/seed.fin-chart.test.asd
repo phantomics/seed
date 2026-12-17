@@ -13,6 +13,7 @@
   :depends-on ("portal.demo1" "abcd/analysis" "seed.app.fin-chart" "fiveam" "hamcrest/fiveam")
   :components ((:file "package-fin-chart")
                (:file "helpers-fin-chart")
-               (:file "test-analysis"))
+               (:file "test-analysis")
+               (:file "test-chart"))
   :perform (test-op (o s)
              (uiop:symbol-call :seed.fin-chart.test :run-all-tests)))
