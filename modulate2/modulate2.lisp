@@ -202,10 +202,6 @@
            :documentation "The text people see for the node, as :name is the program's
                           (SEED-DRAFT-classiccms-D23).  A field without one is labelled
                           with its name.")
-   (%path  :accessor mfn-path
-           :initform nil
-           :initarg  :path
-           :documentation "Path from root to this element, for addressing within a tree.")
    (%adapting :accessor mfn-adapting
               :initform nil
               :initarg  :adapting
@@ -409,67 +405,49 @@
    sequence of expressible members) — e.g. :fn-called, :definition, :code."
   (loop :for role :in as-spec :thereis (member role +as-atomic-roles+)))
 
-(defun express-new (form &key path context-interactive-p)
+(defun express-new (form &key context-interactive-p)
   "Express an fx-annotated form into a manifestation tree using the IS/AS/BY taxonomy.
-   FORM is an s-expression, possibly fx-wrapped. PATH tracks position for addressing.
-   CONTEXT-INTERACTIVE-P indicates whether the enclosing context enables interaction.
-   Named :adapting processors and Tier-1 modality defaults are applied later, by
-   MANIFEST and by the generate pipeline respectively."
-  (let ((path (or path '(0))))
-    (cond
-      ;; Atom — not a list, just a bare value
-      ((atom form)
-       (make-instance 'mfn-atom
-                      :value form
-                      :is (list (infer-data-character form))
-                      :path (reverse path)))
+   FORM is an s-expression, possibly fx-wrapped.  CONTEXT-INTERACTIVE-P
+   indicates whether the enclosing context enables interaction.  Named
+   :adapting processors and Tier-1 modality defaults are applied later, by
+   MANIFEST and by the generate pipeline respectively.  A node's data address
+   is its name or record, never its position (SEED-D127)."
+  (cond
+    ;; Atom — not a list, just a bare value
+    ((atom form)
+     (make-instance 'mfn-atom
+                    :value form
+                    :is (list (infer-data-character form))))
 
-      ;; FX-annotated form
-      ((fx-form-p form)
-       (let* ((value    (second form))
-              (metadata (cddr form))
-              (parsed   (parse-fx-metadata metadata))
-              (is-spec  (getf parsed :is))
-              (as-raw   (getf parsed :as))
-              (by-raw   (getf parsed :by))
-              (name     (getf parsed :name))
-              (record   (getf parsed :record))
-              (label    (getf parsed :label))
-              (resolved-is (resolve-is value is-spec)))
-         (multiple-value-bind (as-roles layout member) (parse-as-spec as-raw)
-           (multiple-value-bind (modalities valence adapting submits) (parse-by-spec by-raw)
-             (let* ((resolved-by (resolve-by modalities context-interactive-p))
-                    ;; A context becomes interactive for children when an explicit
-                    ;; interactive modality (anything other than :observing) is present.
-                    (children-interactive-p
-                      (or context-interactive-p
-                          (and modalities (not (member :observing modalities)))))
-                    ;; A list value is a sequence unless its :as role marks it atomic.
-                    (sequence-p (and (listp value)
-                                     (not (atomic-as-p as-roles)))))
-               (if sequence-p
-                   (let ((members (loop :for i :from 0
-                                        :for item :in value
-                                        :collect (express-new item
-                                                              :path (cons i path)
-                                                              :context-interactive-p
-                                                              children-interactive-p))))
-                     (make-instance 'mfn-sequence
-                                    :value value
-                                    :is resolved-is
-                                    :as as-roles
-                                    :by resolved-by
-                                    :name name
-                                    :record record
-                                    :label label
-                                    :member member
-                                    :submits submits
-                                    :path (reverse path)
-                                    :adapting adapting
-                                    :members members
-                                    :valence valence
-                                    :layout layout))
-                   (make-instance 'mfn-atom
+    ;; FX-annotated form
+    ((fx-form-p form)
+     (let* ((value    (second form))
+            (metadata (cddr form))
+            (parsed   (parse-fx-metadata metadata))
+            (is-spec  (getf parsed :is))
+            (as-raw   (getf parsed :as))
+            (by-raw   (getf parsed :by))
+            (name     (getf parsed :name))
+            (record   (getf parsed :record))
+            (label    (getf parsed :label))
+            (resolved-is (resolve-is value is-spec)))
+       (multiple-value-bind (as-roles layout member) (parse-as-spec as-raw)
+         (multiple-value-bind (modalities valence adapting submits) (parse-by-spec by-raw)
+           (let* ((resolved-by (resolve-by modalities context-interactive-p))
+                  ;; A context becomes interactive for children when an explicit
+                  ;; interactive modality (anything other than :observing) is present.
+                  (children-interactive-p
+                    (or context-interactive-p
+                        (and modalities (not (member :observing modalities)))))
+                  ;; A list value is a sequence unless its :as role marks it atomic.
+                  (sequence-p (and (listp value)
+                                   (not (atomic-as-p as-roles)))))
+             (if sequence-p
+                 (let ((members (loop :for item :in value
+                                      :collect (express-new item
+                                                            :context-interactive-p
+                                                            children-interactive-p))))
+                   (make-instance 'mfn-sequence
                                   :value value
                                   :is resolved-is
                                   :as as-roles
@@ -480,27 +458,36 @@
                                   :member member
                                   :submits submits
                                   :adapting adapting
-                                  :path (reverse path))))))))
+                                  :members members
+                                  :valence valence
+                                  :layout layout))
+                 (make-instance 'mfn-atom
+                                :value value
+                                :is resolved-is
+                                :as as-roles
+                                :by resolved-by
+                                :name name
+                                :record record
+                                :label label
+                                :member member
+                                :submits submits
+                                :adapting adapting)))))))
 
-      ;; Plain list of forms (no fx wrapper) — treat as implicit sequence
-      ((and (listp form) (some #'fx-form-p form))
-       (make-instance 'mfn-sequence
-                      :value form
-                      :is (list :list)
-                      :path (reverse path)
-                      :members (loop :for i :from 0
-                                     :for item :in form
-                                     :collect (express-new item
-                                                           :path (cons i path)
-                                                           :context-interactive-p
-                                                           context-interactive-p))))
+    ;; Plain list of forms (no fx wrapper) — treat as implicit sequence
+    ((and (listp form) (some #'fx-form-p form))
+     (make-instance 'mfn-sequence
+                    :value form
+                    :is (list :list)
+                    :members (loop :for item :in form
+                                   :collect (express-new item
+                                                         :context-interactive-p
+                                                         context-interactive-p))))
 
-      ;; Unrecognized form — wrap as atom
-      (t
-       (make-instance 'mfn-atom
-                      :value form
-                      :is (list (infer-data-character form))
-                      :path (reverse path))))))
+    ;; Unrecognized form — wrap as atom
+    (t
+     (make-instance 'mfn-atom
+                    :value form
+                    :is (list (infer-data-character form))))))
 
 ;;; ===================================================================
 ;;; SECTION: Tier 2 — named :adapting processors
@@ -534,11 +521,11 @@
 ;;; SECTION: Orchestration
 ;;; ===================================================================
 
-(defun manifest (form &key path processors)
+(defun manifest (form &key processors)
   "Express FORM into a manifestation tree and apply the branch-supplied
    Tier-2 :adapting PROCESSORS. Tier-1 modality defaults are applied later,
    during generation, when the medium is known. Returns a tree ready to render."
-  (apply-named-processors (express-new form :path path) processors))
+  (apply-named-processors (express-new form) processors))
 
 ;;; ===================================================================
 ;;; SECTION: Tier 1 — default modality processors (injected affordances)
@@ -2301,9 +2288,11 @@
 ;;; these references are safe; the reverse direction never names this package.
 
 (setf seed.modulate::*express-foreign*
+      ;; seed.modulate passes the path it tracks for the old grammar; a
+      ;; manifestation is addressed by name or record (SEED-D127).
       (lambda (form &key params path processors)
-        (declare (ignore params))
-        (manifest form :path path :processors processors)))
+        (declare (ignore params path))
+        (manifest form :processors processors)))
 
 (setf seed.modulate::*generate-foreign*
       (lambda (medium component)

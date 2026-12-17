@@ -29,7 +29,6 @@
            #:mfn-by
            #:mfn-name
            #:mfn-label
-           #:mfn-path
            #:mfn-members
            #:mfn-valence
            #:mfn-layout

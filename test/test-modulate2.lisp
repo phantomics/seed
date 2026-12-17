@@ -100,6 +100,14 @@
   (let ((m (express-new '(fx "x" (:name . :title) (:by :entering)))))
     (is (eq :title (mfn-name m)))))
 
+(def-test manifestations-carry-no-path ()
+  "A manifestation records no position in its tree: its data address is its
+   name or record (SEED-D127), so neither a manifestation nor EXPRESS-NEW
+   takes a path."
+  ;; Applied, so that the compiler does not reject the arguments first.
+  (signals error (apply #'make-instance 'mfn-atom (list :value "a" :path '(0 1))))
+  (signals error (apply #'express-new '(fx "a" (:by :observing)) (list :path '(0)))))
+
 ;;; =======================================================================
 ;;; Construction: dx spec → manifestation
 ;;; =======================================================================
@@ -203,9 +211,9 @@
 
 (def-test reducing-targets-navigation-keys ()
   "A :reducing remove control targets its member by navigation key — the
-   member's name, or its position when it has none — never by its path."
-  (let* ((m1 (make-instance 'mfn-atom :value "a" :name :alpha :path '(0 0)))
-         (m2 (make-instance 'mfn-atom :value "b" :path '(0 1)))
+   member's name, or its position when it has none."
+  (let* ((m1 (make-instance 'mfn-atom :value "a" :name :alpha))
+         (m2 (make-instance 'mfn-atom :value "b"))
          (seq (make-instance 'mfn-sequence
                              :value '("a" "b")
                              :by '(:reducing)
@@ -383,6 +391,15 @@
 (def-test bridge-dx-hook-set ()
   "The *dx-foreign* hook is a function after modulate2 loads."
   (is (functionp seed.modulate::*dx-foreign*)))
+
+(def-test bridge-express-ignores-the-path ()
+  "The old grammar's EXPRESS, given a path for a new-grammar fx form, hands
+   the form to modulate2, which expresses it as it would without one."
+  (assert-that (seed.modulate::express '(fx ((fx "a" (:by :observing))) (:by :observing))
+                                       nil '(3 1))
+               (instance-of 'mfn-sequence
+                            (has-accessors 'mfn-members
+                                           (contains (has-accessors 'mfn-value "a"))))))
 
 (def-test bridge-generate-delegates-to-modulate ()
   "A string passed to modulate2's generate delegates to modulate's generate."
