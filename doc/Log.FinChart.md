@@ -89,27 +89,48 @@ rejected for now: Seed's charts have drawn them from the move, and
 at the higher price, as the present client does — rejected: it depends on
 the move's direction, where measuring from the move's end does not.
 
-### SEED-DRAFT-fin-chart-log-D2 — The evaluator derives segments, circles, text and labels, in milliseconds and double floats
+### SEED-DRAFT-fin-chart-log-D2 — The evaluator derives segments, circles, rectangles, text and labels, exactly, with values in units of their series' precision
 
 **Status:** Proposed
 **Context:** The evaluator in Lisp and the templates compiled for a chart
 library must derive the same geometry, which the agreement tests of step 4
 compare (SEED-D132). Figures store times as ISO 8601 text (SEED-D134);
 KLineChart counts time in milliseconds since the Unix epoch, and computes
-in JavaScript's double floats.
-**Decision:** The evaluator derives three kinds of shape and labels, each
-a plist of plain data after its kind: `(:segment :from P :to Q :extend E)`,
-`(:circle :centre P :through Q)`, `(:text :at P :text S)`, and
+in JavaScript's double floats. Prices kept in binary floating point drift:
+1.2345 is stored as 1.23449999…, and values carried through repeated
+edits, conversions and changes of scale gather error, as retail trading
+software shows, where the tools of banks keep prices as integers. A price
+belongs to a series, whose instrument fixes its precision: three places
+for a pair quoted in yen, five for most others, two for equities, eight
+for some currencies.
+**Decision:** Prices are integers in units of their series' precision —
+1.23456 at five places is 123456 — and times are integers of milliseconds.
+A series' precision is given, or found as the fewest places that write
+every price; a figure is read at the precision of the series it is drawn
+on, and refuses a value with more places. Files write readable decimals,
+and a decimal the reader reads as a float is recovered exactly from its
+shortest printed form, which is the decimal written, so that 61.8 is
+309/5 whatever float it was read as. The evaluator derives four kinds of
+shape and labels, each its kind and then a plist of plain data:
+`(:segment :from P :to Q :extend E)`, `(:circle :centre P :through Q)`,
+`(:rectangle :from P :to Q)`, `(:text :at P :text S)`, and
 `(:label :at P …)` with the ratio, value and time its form asks for. A
-point is a list of a time, in milliseconds since the Unix epoch, and a
-value, both double floats. A level is a segment: in value, between the
-anchors' times; in time, between their values, extended both ways. An
-extension stays symbolic: where a segment ends at the chart's edge is the
-provider's to draw.
-**Alternatives:** Times as seconds, or as ISO text in the shapes —
-rejected: milliseconds are what the chart counts, and text cannot be
-interpolated. Levels as a kind of their own — rejected: three kinds map
-onto a chart library's lines, circles and text, and a level is a line.
+point is a list of a time and a value, each exact — an integer, or a
+rational where a ratio falls between units — and is rounded only where it
+is shown or drawn. A level is a segment: in value, between the anchors'
+times; in time, between their values, extended both ways. An extension
+stays symbolic: where a segment ends at the chart's edge is the provider's
+to draw. A value the chart reports, which it converts from pixels, is
+rounded to the precision as it becomes a draft (step 5), so that no stored
+value passes through floating point.
+**Alternatives:** Double floats throughout — rejected: they drift, and a
+value dragged and saved would not be the value shown. Exact rationals in
+the files — rejected: unreadable. Precision per chart — rejected: a chart
+may show series of several precisions. Times as seconds, or as ISO text in
+the shapes — rejected: milliseconds are what the chart counts, and text
+cannot be interpolated. Levels as a kind of their own — rejected: the four
+kinds map onto a chart library's lines, circles, rectangles and text, and
+a level is a line.
 
 ### SEED-DRAFT-fin-chart-log-D3 — A figure's stored form states every parameter
 
@@ -117,36 +138,51 @@ onto a chart library's lines, circles and text, and a level is a line.
 **Context:** SEED-D135's example states a trend line's extension; it does
 not say whether a parameter at its default is written. A preset's defaults
 may change: SEED-D133 calls the price retracement's 78.6 a one-number
-change from the present client's 76.4.
+change from the present client's 76.4. A set of figures may later share
+its parameters through a reference (SEED-DRAFT-finchart-O5).
 **Decision:** A figure read from its stored form takes the defaults of the
 parameters it does not state, and a figure is written with every
 parameter, in its definition's order, so that a saved figure keeps its
-meaning when a preset's defaults change.
+meaning when a preset's defaults change. When references to shared
+parameters are built, a figure taking parameters from one will state only
+those it overrides, with its reference, so that the reference keeps its
+hold; until then, the key `:parameters` is kept for the reference, and no
+parameter may be named `id`, `anchors` or `parameters`.
 **Alternatives:** Writing only what differs from the defaults — rejected:
 shorter files, but a figure drawn and saved would be redrawn differently
 after a change of default.
 
-### SEED-DRAFT-fin-chart-log-D4 — The language's forms are recognised by name, and a family's ratio is 100% outside it
+### SEED-DRAFT-fin-chart-log-D4 — Operators are matched by name, and a family's ratios are a parameter of their own
 
 **Status:** Proposed
 **Context:** SEED-D133 lists the primitives — segment, level, parallel,
-circle, text and label — and families; SEED-0012's sketch writes families
-as a base, a transform and ratios. A definition may be written in any
-package, by an application or another add-on.
-**Decision:** A definition's forms are recognised by their operators'
-names, not their packages. A family is a clause, `(:family RATIOS FORM …)`,
-naming a parameter of ratios, written as percentages, and deriving its
-forms once for each; the transforms — `level`, `parallel` and `circle` —
-take the family's ratio, and outside a family it is 100%. A label is a
-`:label` on a level, naming what it shows. A definition is checked when it
-is made: every anchor and parameter its forms name, every extension and
-label, and every parameter's default, with errors naming the figure.
-**Alternatives:** A family as SEED-0012 sketches it, `(:family BASE :ratios
-…)`, with the transform implied by the base — rejected: the ratios are a
-parameter the properties form edits (SEED-D137), so they are named as one,
-and stating the transform in the form keeps one meaning for each operator.
-Exported operator symbols — rejected: a definition would have to use the
-add-on's package to be written.
+circle, text and label — and families; SEED-0012's sketch writes a family
+as a base, a transform and ratios, the ratios inside the family's clause:
+`(:family (level …) :ratios (0 23.6 …))`. A definition may be written in
+any package, by an application or another add-on. In Lisp, `segment`
+written in an application's package is that package's symbol, not
+`seed.app.fin-chart`'s; and the form SEED-D137 derives beside the chart,
+of fields that edit a figure's anchors and parameters, can show only what
+a definition declares as a parameter.
+**Decision:** The checker and the evaluator match an operator by its
+symbol's name, `"SEGMENT"`, not by its package, as `loop` matches its
+keywords, so that a definition written in any package needs nothing
+imported. A family's ratios are a parameter of their own, of the type
+`:ratios`, which the family's clause names: `(:family levels FORM …)`
+derives its forms once for each ratio of `levels`, written as a
+percentage; the transforms — `level`, `parallel`, `circle` and
+`rectangle` — take the family's ratio, and outside a family it is 100%.
+Being a parameter, a family's ratios are each figure's own, and the
+derived form shows them as a list field that can be extended and reduced.
+A label is a `:label` on a level, naming what it shows. A definition is
+checked when it is made: every anchor and parameter its forms name, every
+extension and label, and every parameter's default, with errors naming the
+figure.
+**Alternatives:** Ratios inside the family's clause, as SEED-0012 sketches
+them — rejected: they would be fixed in the definition, so that no figure
+could have levels of its own, and no field could show them. Exported
+operator symbols — rejected: a definition would have to use the add-on's
+package, and names as common as `text` and `level` clash with others.
 
 ## Update 2026-12-16 — Step 1: the systems
 
@@ -225,7 +261,7 @@ Table: Files changed in step 1, at `df4385c`, and this Log at `a7d6cc1`.
 
 ## Update 2026-12-16 — Step 2: the vocabulary
 
-Step 2 of SEED-0029: `define-chart-figure`, the geometry language and its
+Landed at `a4a5bf6`: step 2 of SEED-0029, `define-chart-figure`, the geometry language and its
 evaluator in Lisp, the five presets, figures read as data and checked
 against their definitions, and the reading of bars (SEED-D132 to
 SEED-D134; SEED-0012's step C1), all in `seed.app.fin-chart`.
@@ -233,23 +269,27 @@ SEED-D134; SEED-0012's step C1), all in `seed.app.fin-chart`.
 ### Times
 
 Times are read from ISO 8601 text into milliseconds since the Unix epoch,
-and written back (SEED-D134): `parse-time` reads a date, or a date and time
+and written back (SEED-D134):
+`mod/seed.app.fin-chart/time.lisp:parse-time@a4a5bf6` reads a date, or a date and time
 in UTC with or without seconds, a fraction of a second and a closing Z, and
 answers NIL for anything else, including dates that do not exist and other
-time zones; `format-time` writes a date for a time at midnight UTC, as a
+time zones; `mod/seed.app.fin-chart/time.lisp:format-time@a4a5bf6` writes a date for a time at midnight UTC, as a
 daily bar's is, and a date and time otherwise. Dates are converted by the
 proleptic Gregorian calendar's arithmetic, not by the image's clock, so
 that dates before 1900 and time zones of the machine play no part.
 
 ### Definitions
 
-`define-chart-figure` makes a definition, an instance of the class
-`chart-figure`, from clauses — a documentation string, `(:anchors …)`,
+`mod/seed.app.fin-chart/definition.lisp:define-chart-figure@a4a5bf6` makes
+a definition, an instance of the class `chart-figure`, through
+`mod/seed.app.fin-chart/definition.lisp:make-figure-definition@a4a5bf6`,
+from clauses — a documentation string, `(:anchors …)`,
 `(:parameters …)`, `(:figures …)`, `(:family RATIOS …)`, `(:role ROLE)` and
 `(:magnet MAGNET)` — and registers it under the keyword of its name. Its
 parameters are choices among keywords, lists of ratios written as
 percentages, and text, each with a default. Its forms are the language of
-SEED-DRAFT-fin-chart-log-D4, checked when the definition is made, so that a
+SEED-DRAFT-fin-chart-log-D4, checked when the definition is made
+(`mod/seed.app.fin-chart/definition.lisp:check-form@a4a5bf6`), so that a
 definition naming an anchor it does not have, an extension that is not
 one, or a default its parameter cannot take signals a `definition-error`
 naming the figure. A definition states no magnet unless it wants other
@@ -257,7 +297,8 @@ than a weak one.
 
 ### The presets
 
-The five presets of SEED-D133 are defined in the vocabulary: the trend
+The five presets of SEED-D133 are defined in the vocabulary
+(`mod/seed.app.fin-chart/presets.lisp@a4a5bf6`): the trend
 line, a segment extended as its `:extend` chooses; the price retracement
 and the time retracement, as SEED-DRAFT-fin-chart-log-D1 gives them, with
 the levels SEED-D133 states; the channel, the line through its first two
@@ -267,12 +308,14 @@ first two anchors share a time; and the note, text at its anchor.
 
 ### Figures read as data
 
-`read-figure` reads a figure's stored form, as SEED-D135 gives it, into a
+`mod/seed.app.fin-chart/figure.lisp:read-figure@a4a5bf6` reads a figure's
+stored form, as SEED-D135 gives it, into a
 `figure`: its definition, its identifier, its anchors as milliseconds and
 double floats, and every parameter, those it does not state at their
 defaults. A form that does not suit its definition signals a
 `figure-error` in the figure's terms — "The figure "f1", a trend-line, has
-1 anchor where it takes 2 (a, b)." `figure-form` writes the figure back,
+1 anchor where it takes 2 (a, b)." `mod/seed.app.fin-chart/figure.lisp:figure-form@a4a5bf6` writes the
+figure back,
 with every parameter (SEED-DRAFT-fin-chart-log-D3).
 
 Writing the tests showed what step 3 must keep in mind: the reader reads a
@@ -283,7 +326,8 @@ for the same reason.
 
 ### The evaluator
 
-`evaluate-figure` derives a figure's geometry in data space, as
+`mod/seed.app.fin-chart/evaluate.lisp:evaluate-figure@a4a5bf6` derives a
+figure's geometry in data space, as
 SEED-DRAFT-fin-chart-log-D2 gives it: its definition's forms once, then
 each family's forms at each ratio, as segments, circles, text and labels.
 It is the server's own reading of a figure, and the oracle the compiled
@@ -291,7 +335,8 @@ templates of step 4 will be compared against.
 
 ### Bars
 
-`read-bars` reads a series of bars from CSV, by its header's names, in any
+`mod/seed.app.fin-chart/bars.lisp:read-bars@a4a5bf6` reads a series of
+bars from CSV, by its header's names, in any
 order and case — a column of times named date, time or timestamp, the four
 prices, and a volume if there is one — into a vector of bars ordered by
 time, so that a bar's index is its place in the vector. A series lacking a
@@ -333,7 +378,7 @@ bars left unordered, the test of their order.
 
 ### Verification
 
-Table: The add-ons' test systems after step 2.
+Table: The add-ons' test systems at `a4a5bf6`.
 
 | Main system | Test system | Checks | Result |
 |---|---|---|---|
@@ -345,7 +390,7 @@ brings in none of Seed's packages, nor Parenscript's.
 
 ### Files
 
-Table: Files changed in step 2.
+Table: Files changed in step 2, at `a4a5bf6`, and this Log at `af208fe`.
 
 | File | Action | Description |
 |---|---|---|
@@ -360,12 +405,107 @@ Table: Files changed in step 2.
 | `mod/seed.app.fin-chart/test/package.lisp`, `helpers.lisp`, `seed.app.fin-chart.test.asd` | Modified | The matchers, the suites, `with-clean-figures` and helpers, and the files |
 | `doc/Log.FinChart.md` | Modified | This section and its decisions; step 1's commit |
 
+## Update 2026-12-16 — Step 2, amended: exact values and rectangles
+
+An amendment to step 2, from the review of its decisions: prices kept as
+integers at their series' precision, and everything derived from them
+exact, where step 2 used double floats; a fifth form, the rectangle; and
+references to shared parameters left for later, as an open question of
+SEED-0029, SEED-DRAFT-finchart-O5. SEED-DRAFT-fin-chart-log-D2,
+SEED-DRAFT-fin-chart-log-D3 and SEED-DRAFT-fin-chart-log-D4 are revised
+accordingly.
+
+### Exact numbers
+
+A new file, `mod/seed.app.fin-chart/number.lisp`, holds exact decimals:
+`parse-decimal` reads decimal text, with a sign, a point and an exponent,
+into an exact rational; `exact-number` takes a float as the decimal its
+shortest printed form writes, so that 61.8 read as a single float, or as a
+double, is 309/5; `to-units` converts a number into integer units of a
+precision, refusing one with more places; and `decimal-number` turns an
+exact rational back into a number that prints as a readable decimal, a
+double float of no more than fifteen digits, or leaves it a rational, such
+as a third, that no decimal writes.
+
+`read-figure` now reads a figure at a precision, which must be given, and
+keeps its anchors' values as integers in its units; a value with more
+places than the precision signals a `figure-error`. Its ratios are exact
+rationals, and the presets write theirs as plain decimals again.
+`figure-form` writes values and ratios as numbers that print as readable
+decimals when the float format is double-float, as step 3 will print them.
+`read-bars` reads prices from their decimal text into integers, never
+through a float, at a precision given or found, and returns the precision
+as its second value; a volume is kept exact. The evaluator computes with
+exact rationals: a 61.8% level between 100 and 200 is at 691/5, not
+138.2000000000000028.
+
+### Rectangles
+
+`(rectangle A B)` derives `(:rectangle :from A :to B)`; in a family, its
+far corner moves toward its first by the ratio, as a circle's radius
+scales, so that its copies nest.
+
+### Names kept for references
+
+No parameter may be named `id`, `anchors` or `parameters`: the first two
+are keys of every figure's stored form, and the third is kept for the
+reference SEED-DRAFT-finchart-O5 asks about.
+
+### Tests
+
+The tests of figures, geometry and series compare exact values: the
+retracements' levels and labels, the channel's lines, the circles'
+radii, all exactly; values in units of a precision; decimals read as single
+and double floats kept exactly; and the stored form written with readable
+decimals, `(0 61.8 100)` printed as such. New tests: a figure read at a
+precision, which must be given; a value with more places than its
+precision refused; a family of rectangles; bars at a precision given and
+found; and three definitions naming a reserved parameter. The mutants of
+step 2 were run again, with two more: floats taken as the binary fractions
+they are failed five tests of exact values, and values with too many
+places rounded into the precision failed the tests of refusal.
+
+### Verification
+
+Table: The add-ons' test systems after the amendment.
+
+| Main system | Test system | Checks | Result |
+|---|---|---|---|
+| `seed.app.fin-chart` | `seed.app.fin-chart.test` | 182 | All pass |
+| `seed.mod.fin-chart` | `seed.mod.fin-chart.test` | 1 | All pass |
+
+The checks number fewer than step 2's 193 because the tests of geometry now
+compare whole lists of exact points, where they compared each number
+within a tolerance. The sources compile with no warning.
+
+### Files
+
+Table: Files changed in the amendment.
+
+| File | Action | Description |
+|---|---|---|
+| `mod/seed.app.fin-chart/number.lisp` | Created | Exact decimals: parsing, recovery from floats, units of a precision, and readable output |
+| `mod/seed.app.fin-chart/definition.lisp` | Modified | The rectangle; ratios kept exact; names reserved |
+| `mod/seed.app.fin-chart/figure.lisp` | Modified | Figures read at a precision, in integer units, and written as decimals |
+| `mod/seed.app.fin-chart/evaluate.lisp` | Modified | Exact arithmetic; rectangles |
+| `mod/seed.app.fin-chart/presets.lisp` | Modified | Ratios as plain decimals |
+| `mod/seed.app.fin-chart/bars.lisp` | Modified | Prices read exactly, at a precision given or found |
+| `mod/seed.app.fin-chart/package.lisp`, `seed.app.fin-chart.asd` | Modified | `figure-precision`; the new file |
+| `mod/seed.app.fin-chart/test/` | Modified | The tests, exact; the new tests |
+| `doc/Plan.FinChart.md` | Modified | SEED-DRAFT-finchart-O5 |
+| `doc/Log.FinChart.md` | Modified | This section; the decisions revised; step 2's commit |
+
 ## Outstanding Work
 
 - The decisions of this Log — SEED-DRAFT-fin-chart-log-D1 to
   SEED-DRAFT-fin-chart-log-D4 — are Proposed, for review.
-- Step 3 of SEED-0029: analyses as data — the analysis file's new form,
-  read and written through Philo with floats read as double floats; the
-  prototypes and the template rewritten; `sheet.lisp`'s loading of
+- References to shared parameters, SEED-DRAFT-finchart-O5, a later step.
+- A format for regular data in files of fixed-width fields on lines of one
+  width, as mainframes keep it, read faster than CSV: considered for later,
+  as a structured data tool that series of bars could use.
+- Step 3 of SEED-0029: analyses as data — the analysis file's new form, its
+  precision among its properties, read and written through Philo, and
+  printed with double floats so that its decimals read back as written;
+  the prototypes and the template rewritten; `sheet.lisp`'s loading of
   analyses removed (SEED-D135).
 - Steps 4 to 8, as SEED-0029's Roadmap gives them.

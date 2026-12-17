@@ -40,6 +40,7 @@ open-questions:
   - SEED-O125
   - SEED-O126
   - SEED-O127
+  - SEED-DRAFT-finchart-O5
 ---
 
 # Financial Charts with KLineChart: Development Plan
@@ -481,6 +482,21 @@ templates, and a portal's build must include them. `portal.demo1` lists
 its client's sources by hand. Should add-ons declare their assets, and
 portals gather what the add-ons they load declare — or should a portal
 name each add-on's asset, as it names its other sources now?
+
+### SEED-DRAFT-finchart-O5 — How may figures share their parameters?
+
+A set of figures — the retracements of one analysis, say — may want the
+same levels, changed together. A figure could take its parameters from a
+reference: a named set of parameters that is not drawn, or a figure of the
+same fundamental class as the drawn ones, lacking only anchors. The figure
+would state only what it overrides, so that the reference keeps its hold
+(SEED-DRAFT-fin-chart-log-D3). Which is the reference — a set, or a figure
+without anchors? Is it kept in the analysis's file, or in a library shared
+by analyses? May a reference serve figures of other definitions with
+parameters of the same names, refer to another reference, or be removed
+while in use? And does the properties form (SEED-D137) edit the figure's
+own value or the reference's, and show which a value is? Until it is
+answered, the key `:parameters` is kept from use in figures' stored forms.
 
 ## Prior Art
 
