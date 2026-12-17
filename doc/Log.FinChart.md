@@ -19,6 +19,7 @@ decisions:
   - SEED-DRAFT-fin-chart-log-D2
   - SEED-DRAFT-fin-chart-log-D3
   - SEED-DRAFT-fin-chart-log-D4
+  - SEED-DRAFT-fin-chart-log-D5
 ---
 
 # Financial Charts with KLineChart: Development Log
@@ -183,6 +184,27 @@ them — rejected: they would be fixed in the definition, so that no figure
 could have levels of its own, and no field could show them. Exported
 operator symbols — rejected: a definition would have to use the add-on's
 package, and names as common as `text` and `level` clash with others.
+
+### SEED-DRAFT-fin-chart-log-D5 — abcd's analyses are a system of their own, abcd/analysis
+
+**Status:** Proposed
+**Context:** SEED-0029's table of systems gives `abcd` the reading and
+writing of its analyses through Philo, and its tests through
+`portal.demo1`. But `abcd` is loaded only when it is chosen in the portal,
+under the priority macro reader its `sheet.lisp` needs, and not by ASDF
+alone; the portal loads its branches, in `seed.lisp`, by evaluating that
+file, before `abcd`'s package exists, so that `seed.lisp` cannot name a
+function of `abcd`'s when it is read.
+**Decision:** `abcd`'s analyses are a secondary system in `abcd.asd`,
+`abcd/analysis`, with a package of its own, `abcd.analysis`, depending on
+`seed.generate` for Philo and on `seed.app.fin-chart`, and on nothing of the
+old grammar. `abcd` depends on it; `portal.demo1` depends on it, so that
+the branches it loads may read analyses; and `seed.fin-chart.test` loads it
+with the portal.
+**Alternatives:** The functions in `abcd`'s package — rejected: neither the
+branches the portal loads nor the tests could reach them. The functions in
+`seed.app.fin-chart` — rejected: it would depend on Philo, in
+`seed.generate`, Seed's branch system, which SEED-D131 keeps it apart from.
 
 ## Update 2026-12-16 — Step 1: the systems
 
@@ -407,7 +429,8 @@ Table: Files changed in step 2, at `a4a5bf6`, and this Log at `af208fe`.
 
 ## Update 2026-12-16 — Step 2, amended: exact values and rectangles
 
-An amendment to step 2, from the review of its decisions: prices kept as
+Landed at `c009450`: an amendment to step 2, from the review of its
+decisions: prices kept as
 integers at their series' precision, and everything derived from them
 exact, where step 2 used double floats; a fifth form, the rectangle; and
 references to shared parameters left for later, as an open question of
@@ -418,22 +441,24 @@ accordingly.
 ### Exact numbers
 
 A new file, `mod/seed.app.fin-chart/number.lisp`, holds exact decimals:
-`parse-decimal` reads decimal text, with a sign, a point and an exponent,
-into an exact rational; `exact-number` takes a float as the decimal its
+`mod/seed.app.fin-chart/number.lisp:parse-decimal@c009450` reads decimal text, with a sign, a point and an exponent,
+into an exact rational; `mod/seed.app.fin-chart/number.lisp:exact-number@c009450` takes a float as the decimal its
 shortest printed form writes, so that 61.8 read as a single float, or as a
-double, is 309/5; `to-units` converts a number into integer units of a
-precision, refusing one with more places; and `decimal-number` turns an
+double, is 309/5; `mod/seed.app.fin-chart/number.lisp:to-units@c009450` converts a number into integer units of a
+precision, refusing one with more places; and `mod/seed.app.fin-chart/number.lisp:decimal-number@c009450` turns an
 exact rational back into a number that prints as a readable decimal, a
 double float of no more than fifteen digits, or leaves it a rational, such
 as a third, that no decimal writes.
 
-`read-figure` now reads a figure at a precision, which must be given, and
+`mod/seed.app.fin-chart/figure.lisp:read-figure@c009450` now reads a figure
+at a precision, which must be given, and
 keeps its anchors' values as integers in its units; a value with more
 places than the precision signals a `figure-error`. Its ratios are exact
 rationals, and the presets write theirs as plain decimals again.
 `figure-form` writes values and ratios as numbers that print as readable
 decimals when the float format is double-float, as step 3 will print them.
-`read-bars` reads prices from their decimal text into integers, never
+`mod/seed.app.fin-chart/bars.lisp:read-bars@c009450` reads prices from
+their decimal text into integers, never
 through a float, at a precision given or found, and returns the precision
 as its second value; a volume is kept exact. The evaluator computes with
 exact rationals: a 61.8% level between 100 and 200 is at 691/5, not
@@ -467,7 +492,7 @@ places rounded into the precision failed the tests of refusal.
 
 ### Verification
 
-Table: The add-ons' test systems after the amendment.
+Table: The add-ons' test systems at `c009450`.
 
 | Main system | Test system | Checks | Result |
 |---|---|---|---|
@@ -480,7 +505,7 @@ within a tolerance. The sources compile with no warning.
 
 ### Files
 
-Table: Files changed in the amendment.
+Table: Files changed in the amendment: the code at `c009450`, the documents at `d426851`.
 
 | File | Action | Description |
 |---|---|---|
@@ -495,17 +520,158 @@ Table: Files changed in the amendment.
 | `doc/Plan.FinChart.md` | Modified | SEED-DRAFT-finchart-O5 |
 | `doc/Log.FinChart.md` | Modified | This section; the decisions revised; step 2's commit |
 
+## Update 2026-12-16 — Step 3: analyses as data
+
+Step 3 of SEED-0029: an analysis's file is data, read and written through
+Philo, and nothing in it is run (SEED-D135; SEED-0012's step C2).
+
+### The analysis's file
+
+Each analysis is a directory under `systems/abcd/analyses/`, holding its
+bars and its file, now `analysis.lisp`, of keyed forms of plain data:
+
+```lisp
+:properties
+(:name "EURCAD Proto" :description "Description of this analysis." :precision 2)
+
+:series
+"price.csv"
+
+:figures
+(:trend-line :id "f1" :anchors (("2011-12-14" 377.68) ("2012-02-14" 509.56)) :extend :none)
+(:price-retracement :id "f2" :anchors (("2011-12-14" 377.68) ("2012-02-14" 509.56)) :levels (0 23.6 38.2 50 61.8 78.6 100))
+```
+
+Its properties hold its name, its description, and the precision of its
+prices (SEED-DRAFT-fin-chart-log-D2); its series is the path of its bars,
+relative to its directory, or `nil`; its figures follow, one form each.
+
+### Reading and writing
+
+The system `abcd/analysis` (SEED-DRAFT-fin-chart-log-D5) reads and writes
+analyses through Philo. `read-analysis` reads an analysis's properties,
+its series and its figures, each checked against its definition at the
+analysis's precision — the one its properties state, or else the one its
+series' prices are written to — and refuses, with an `analysis-error`
+naming the analysis, a file it cannot read so: properties not stated as
+keywords and values, a series that is not a path or not a file, figures
+with no precision to read them at, a figure that does not suit its
+definition, and two figures with one identifier. `analysis-bars` reads its
+series at its precision. `write-figure` writes a figure in place of the one
+with its identifier, or after the last figure, keeping the rest of the file
+as it was, comments included; `remove-figure` removes one. Philo reads with
+`*read-eval*` false, so a form that would run code as it is read is
+refused, and not run. Both reading and writing bind
+`*read-default-float-format*` to `double-float` and print without the
+pretty printer, so that each figure is written on a line of its own, its
+values and ratios as the decimals they are — `389.38`, `(0 38.2 61.8 100)`
+— and reads back as written.
+
+Philo has no means of removing a form, so `remove-figure` rewrites the run
+of figures, through Philo's replacement of a range, without the one
+removed; a comment among the figures is lost when one is removed, though
+the rest of the file keeps its comments. A removal in Philo itself would
+belong with the question of a move in Philo (SEED-O84).
+
+### The prototypes and the template
+
+Both prototypes are rewritten in the new form; neither is converted.
+`eurcad-proto` has a trend line and a price retracement over the move from
+its bars' lowest low, on 2011-12-14, to their highest high, on 2012-02-14.
+`usdjpy-proto` has no figures; its `price.csv`, which the planning of this
+step took to be missing, is in the repository, the same 48 bars as
+`eurcad-proto`'s, and is its series. The template of new analyses,
+`template/analysis.lisp`, is an analysis of the same form with no series
+and no figures, its name filled when an analysis is made; one made from it
+as `:nav` makes one reads back with the name given. The old files —
+both prototypes' `chart.lisp`, the template's, and the unused
+`analysis-template.lisp` beside them (SEED-D87) — are removed, and
+`sheet.lisp` no longer loads every analysis as code when `abcd` is loaded.
+
+### abcd's branches
+
+The list of analyses, in `:nav`, reads each analysis's properties from its
+file: in the portal, it lists both prototypes by name. The old chart and
+its figure editor, in `:chart` and `:chentity`, read `chart.lisp`, which no
+analysis now has: each reading of it is guarded, so that they find nothing
+rather than fail, and the chart shows no bars or figures until KLineChart
+replaces it in steps 4 and 5. `portal.demo1` depends on `abcd/analysis`.
+
+### Tests
+
+A new test system, `seed.fin-chart.test`, in `test/`, loads `abcd/analysis`
+and `portal.demo1`, which loads `abcd`'s branches. Its suite
+`fc-analyses` has thirteen tests: both prototypes read as data, with their
+figures and their 48 bars; the analyses found in their directory; the
+template, an analysis without series or figures; an analysis read from its
+file; a precision found in the series; a form that would run code refused
+and not run; a figure written in place of its namesake, the file's
+properties and comments kept; a new figure written after the last; figures
+written in readable decimals and read back; figures removed; a figure at
+another precision refused; and analyses that cannot be read refused, in
+their terms. Tests that write work on an analysis in a fresh directory of
+their own, which the fixture `with-analysis` deletes. `AGENTS.md` lists the
+test system and how it is run.
+
+Five mutants were run, redefined in the image and not in the source. Four
+failed the tests meant for them: a figure always appended failed the tests
+of writing in place and of removal; identifiers never matched failed the
+tests of writing in place, of readable decimals and of refusal; the wrong
+figure removed failed the test of removal; and figures written with the
+reader's default floats failed the test of readable decimals. The fifth,
+reading with the reader's default floats, failed nothing, as it should:
+`exact-number` recovers a decimal read as a single float as surely as one
+read as a double.
+
+### Verification
+
+Table: The test systems after step 3.
+
+| Main system | Test system | Checks | Result |
+|---|---|---|---|
+| `seed.generate` | `seed.generate.test` | 65 | All pass |
+| `seed.modulate2` | `seed.modulate2.test` | 459 | All pass |
+| `seed.keys` | `seed.keys.test` | 133 | All pass |
+| `seed.bridge.classic` | `seed.bridge.classic.test` | 34 | All pass |
+| `portal.demo1` | `seed.cms.test` | 299 | All pass |
+| `pla.browser.maple` | `seed.client.test` | 74, and 78 jsdom tests | All pass |
+| `seed.contact.http` | `seed.contact.http.test` | 39 | All pass |
+| `seed.app.fin-chart` | `seed.app.fin-chart.test` | 182 | All pass |
+| `seed.mod.fin-chart` | `seed.mod.fin-chart.test` | 1 | All pass |
+| `abcd` | `seed.fin-chart.test` | 40 | All pass |
+
+The new sources give no warning; `systems/abcd/seed.lisp` gives the
+warnings it gave before the step, the same ones.
+
+### Files
+
+Table: Files changed in step 3.
+
+| File | Action | Description |
+|---|---|---|
+| `systems/abcd/analysis.lisp` | Created | The system `abcd/analysis`: analyses read and written through Philo |
+| `systems/abcd/abcd.asd` | Modified | `abcd/analysis`, and `abcd`'s dependency on it |
+| `systems/abcd/analyses/eurcad-proto/analysis.lisp`, `analyses/usdjpy-proto/analysis.lisp` | Created | The prototypes, as data |
+| `systems/abcd/template/analysis.lisp` | Created | The template, as data |
+| `systems/abcd/analyses/eurcad-proto/chart.lisp`, `analyses/usdjpy-proto/chart.lisp`, `template/chart.lisp`, `analysis-template.lisp` | Removed | The old files |
+| `systems/abcd/sheet.lisp` | Modified | Analyses no longer loaded as code |
+| `systems/abcd/seed.lisp` | Modified | The list of analyses read as data; the old chart's readings guarded |
+| `portals/portal.demo1/portal.demo1.asd` | Modified | Its dependency on `abcd/analysis` |
+| `test/seed.fin-chart.test.asd`, `package-fin-chart.lisp`, `helpers-fin-chart.lisp`, `test-analysis.lisp` | Created | The test system `seed.fin-chart.test` |
+| `AGENTS.md` | Modified | The test system and how it is run |
+| `doc/Log.FinChart.md` | Modified | This section and SEED-DRAFT-fin-chart-log-D5; the amendment's commits |
+
 ## Outstanding Work
 
 - The decisions of this Log — SEED-DRAFT-fin-chart-log-D1 to
-  SEED-DRAFT-fin-chart-log-D4 — are Proposed, for review.
+  SEED-DRAFT-fin-chart-log-D5 — are Proposed, for review.
 - References to shared parameters, SEED-DRAFT-finchart-O5, a later step.
 - A format for regular data in files of fixed-width fields on lines of one
   width, as mainframes keep it, read faster than CSV: considered for later,
   as a structured data tool that series of bars could use.
-- Step 3 of SEED-0029: analyses as data — the analysis file's new form, its
-  precision among its properties, read and written through Philo, and
-  printed with double floats so that its decimals read back as written;
-  the prototypes and the template rewritten; `sheet.lisp`'s loading of
-  analyses removed (SEED-D135).
-- Steps 4 to 8, as SEED-0029's Roadmap gives them.
+- Step 4 of SEED-0029: the provider — the KLineChart interface in
+  `seed.mod.fin-chart`, the compiler to overlay templates and its agreement
+  tests, the renderer of `:provision-chart` and the component, and the
+  portal's build drawing on the add-on's assets (SEED-D132, SEED-D138;
+  SEED-O127).
+- Steps 5 to 8, as SEED-0029's Roadmap gives them.
