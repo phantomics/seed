@@ -27,6 +27,7 @@
 (def-suite m2-links      :in modulate2 :description "Links: atoms whose BY is :linking, rendered as anchors to their addresses")
 (def-suite m2-sorting    :in modulate2 :description "Sorting on the server: marks, keys, handles, errors, moves and their annotations")
 (def-suite m2-adapting   :in modulate2 :description "The second tier: :adapting processors applied by manifest")
+(def-suite m2-renderings :in modulate2 :description "Renderings: the passes' results kept beside the tree, which rendering leaves unchanged")
 
 ;;; -----------------------------------------------------------------------
 ;;; Helpers

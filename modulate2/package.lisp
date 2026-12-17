@@ -33,14 +33,17 @@
            #:mfn-valence
            #:mfn-layout
            #:mfn-adapting
-           #:mfn-controls
            #:mfn-context
            #:mfn-member
            #:mfn-submits
            #:mfn-record
-           #:mfn-collections
-           #:mfn-field-record
-           #:mfn-submits-to
+           ;; renderings: the results of the passes, beside the tree
+           #:rendering
+           #:make-rendering
+           #:with-rendering
+           #:rendered-controls
+           #:rendered-stop-count
+           #:add-rendered-controls
            ;; collections
            #:resolve-membership
            #:view-fields
@@ -60,7 +63,7 @@
            #:collection-errors
            ;; sorting (SEED-0022)
            #:sorting-error
-           #:mfn-sorting
+           #:rendered-sorting
            #:reposition
            #:sort-member-key
            #:+unresolved-move-message+

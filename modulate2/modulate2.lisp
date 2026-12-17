@@ -13,8 +13,8 @@
 ;;;;   Tier 2 (named): branch-supplied :adapting processors, applied to the
 ;;;;                   manifestation tree in series (medium-independent).
 ;;;;   Tier 1 (default): modality-driven affordances (:reducing -> remove
-;;;;                   controls, etc.), injected at generate time when the
-;;;;                   medium is known.
+;;;;                   controls, etc.), derived by each rendering when the
+;;;;                   medium is known, and kept by it beside the tree.
 
 (in-package #:seed.modulate2)
 
@@ -137,7 +137,7 @@
     :choosing             ; user selects from options (subordinates :options)
     :choosing-multiple    ; user selects multiple from options
     :cycling              ; user cycles through ordered states (subordinates :options, :display)
-    :activating           ; user triggers an action (injected controls use this)
+    :activating           ; user triggers an action (generated controls use this)
     :submitting           ; activating submits a collection; implies :activating
                           ; (structured form: (:submitting [collection] [:action a]))
     :linking              ; user follows a link to the address the value holds (SEED-D81)
@@ -207,14 +207,6 @@
               :initarg  :adapting
               :documentation "Named :adapting hooks (keywords) this node is receptive to.
                              Tier-2 processors from the lexicon are matched against these.")
-   (%controls :accessor mfn-controls
-              :initform nil
-              :initarg  :controls
-              :documentation "Control manifestations injected for this node's header region.
-                             Populated by Tier-1 modality defaults and processors.")
-   (%defaults-applied :accessor mfn-defaults-applied
-                      :initform nil
-                      :documentation "Guard so Tier-1 modality defaults run at most once.")
    (%context :accessor mfn-context
              :initform seed.generate:*branch-context*
              :initarg  :context
@@ -239,30 +231,12 @@
             :documentation "For a collection, the record it edits — an article's index,
                            later its URI.  Nested collections without one inherit it.
                            For a row of a list of records, the record it shows, which
-                           keys it in the navigation projection (SEED-D40).")
-   (%collections :accessor mfn-collections
-                 :initform nil
-                 :documentation "For a field, every collection it belongs to, innermost
-                                first; set by RESOLVE-MEMBERSHIP.")
-   (%field-record :accessor mfn-field-record
-                  :initform nil
-                  :documentation "For a field, the record of its collection; for a
-                                 collection, its own record, given or inherited; set by
-                                 RESOLVE-MEMBERSHIP.")
-   (%submits-to :accessor mfn-submits-to
-                :initform nil
-                :documentation "For a :submitting node, the collection it submits; set by
-                               RESOLVE-MEMBERSHIP.")
-   (%sorting :accessor mfn-sorting
-             :initform nil
-             :documentation "For an item of a sortable sequence, a plist: its :KEY, which
-                            a move names it by, the name of its :SEQUENCE, and whether it
-                            is a :GROUP, holding stops of its own; set by the :sorting
-                            default (SEED-D113, SEED-D114)."))
+                           keys it in the navigation projection (SEED-D40)."))
   (:documentation
    "Base class for all manifestations — objects produced by expressing fx-annotated forms
     through the IS/AS/BY taxonomy. A manifestation carries its datum along with the three
-    axis values that describe its character, role, and interaction mode."))
+    axis values that describe its character, role, and interaction mode.  What the passes
+    of a rendering derive from it is kept by the rendering, not here (SEED-D124)."))
 
 (defclass mfn-atom (manifestation)
   ()
@@ -523,31 +497,184 @@
 
 (defun manifest (form &key processors)
   "Express FORM into a manifestation tree and apply the branch-supplied
-   Tier-2 :adapting PROCESSORS. Tier-1 modality defaults are applied later,
-   during generation, when the medium is known. Returns a tree ready to render."
+   Tier-2 :adapting PROCESSORS. Tier-1 modality defaults are derived later,
+   by each rendering, when the medium is known. Returns a tree ready to render."
   (apply-named-processors (express-new form) processors))
 
 ;;; ===================================================================
-;;; SECTION: Tier 1 — default modality processors (injected affordances)
+;;; SECTION: Renderings — the results of the passes, kept beside the tree
 ;;; ===================================================================
 
-;;; Tier-1 processors inject control manifestations into the tree based on a
-;;; node's :by modalities. They run during generation (the medium is then
-;;; known) and dispatch on (medium node-class), so a uim-web sorting default
-;;; can differ from a future uim-terminal one. A node tagged :bare opts out.
+;;; A rendering is made for the root of one call of generate (SEED-D124).
+;;; It runs the passes over the tree in order (SEED-D125) — membership, from
+;;; the root down; then affordances and stops, from the leaves up, for its
+;;; medium — and keeps their results in tables keyed by node, compared with
+;;; EQ, so that generation reads the tree and writes nothing into it.  The
+;;; controls the Tier-1 defaults generate belong to the rendering, not the
+;;; tree (SEED-D126), and the next rendering builds its own.
 
-(defun make-control (action label &key target args submitting)
+(defstruct (rendering (:constructor %make-rendering (medium)))
+  "The results of the passes over one tree, for one medium."
+  (medium nil)
+  ;; node -> plist: a field's :COLLECTIONS and :RECORD, a collection's
+  ;; :RECORD, a submitting node's :SUBMITS-TO (the membership pass).
+  (membership (make-hash-table :test #'eq))
+  ;; node -> the controls generated for its header, in the order shown.
+  (controls (make-hash-table :test #'eq))
+  ;; node -> an item of a sortable sequence's marks.
+  (sorting (make-hash-table :test #'eq))
+  ;; node -> the number of stops it holds.
+  (stops (make-hash-table :test #'eq)))
+
+(defvar *rendering* nil
+  "The rendering whose tree is being generated, or NIL outside one.")
+
+(defun current-rendering ()
+  "The rendering whose tree is being generated; an error outside one, since
+   the passes' results exist only while their tree is rendered."
+  (or *rendering*
+      (error "No rendering is current: the results of the passes are read while a tree is rendered.")))
+
+(defmacro with-rendering ((rendering) &body body)
+  "Run BODY with RENDERING current, so that generation reads its tables."
+  `(let ((*rendering* ,rendering))
+     ,@body))
+
+(defun rendered-collections (node &optional (rendering (current-rendering)))
+  "For a field, every collection it belongs to, innermost first."
+  (getf (gethash node (rendering-membership rendering)) :collections))
+
+(defun rendered-record (node &optional (rendering (current-rendering)))
+  "For a field, the record of its collection; for a collection, its own
+   record, given or inherited."
+  (getf (gethash node (rendering-membership rendering)) :record))
+
+(defun rendered-submits-to (node &optional (rendering (current-rendering)))
+  "For a :submitting node, the collection it submits."
+  (getf (gethash node (rendering-membership rendering)) :submits-to))
+
+(defun rendered-controls (node &optional (rendering (current-rendering)))
+  "The controls generated for NODE's header, in the order they are shown."
+  (values (gethash node (rendering-controls rendering))))
+
+(defun rendered-sorting (node &optional (rendering (current-rendering)))
+  "For an item of a sortable sequence, a plist: its :KEY, which a move names
+   it by, the name of its :SEQUENCE, and whether it is a :GROUP, holding
+   stops of its own (SEED-D113, SEED-D114); else NIL."
+  (values (gethash node (rendering-sorting rendering))))
+
+(defun rendered-stop-count (node &optional (rendering (current-rendering)))
+  "How many stops NODE holds, itself and its controls included; none, for
+   anything not a manifestation.  Every manifestation the passes visit is
+   counted, so one without a count was skipped by them: that signals an
+   error rather than count it now, which would hide the skip (SEED-D125)."
+  (if (not (typep node 'manifestation))
+      0
+      (multiple-value-bind (count found) (gethash node (rendering-stops rendering))
+        (if found
+            count
+            (error "The passes of the rendering did not visit ~(~a~)~@[ ~s~]: a manifestation ~
+                    generation reaches must be built before the rendering, not during it."
+                   (type-of node) (mfn-name node))))))
+
+(defun tally-stops (node controls)
+  "How many stops NODE holds, its header showing CONTROLS: two for a list
+   field, which is a group; one for a stop; two for an item of a sortable
+   sequence that holds stops, which is a group however few they are; else
+   its controls' stops and its members'.  Its members must be counted
+   already; a control, a leaf, is counted here."
+  (cond ((not (typep node 'manifestation)) 0)
+        ((list-field-p node) 2)
+        ((nav-stop-p node) 1)
+        ((sort-group-p node) 2)
+        (t (+ (loop :for control :in controls :sum (tally-stops control nil))
+              (if (typep node '(or mfn-sequence mfn-container))
+                  (loop :for member :in (mfn-members node) :sum (rendered-stop-count member))
+                  0)))))
+
+(defun add-rendered-controls (rendering node controls)
+  "Give NODE the CONTROLS in RENDERING, shown before any it has, and count
+   each control's stops, as generation marks each for the navigation
+   projection."
+  (with-rendering (rendering)
+    (dolist (control controls)
+      (setf (gethash control (rendering-stops rendering)) (tally-stops control nil)))
+    (setf (gethash node (rendering-controls rendering))
+          (append controls (gethash node (rendering-controls rendering))))))
+
+(defun record-affordances (rendering affordances)
+  "Keep in RENDERING the AFFORDANCES the Tier-1 defaults returned: each
+   node's controls, and an item of a sortable sequence's marks."
+  (dolist (entry affordances)
+    (destructuring-bind (node &key controls sorting) entry
+      (when controls
+        (add-rendered-controls rendering node controls))
+      (when sorting
+        (setf (gethash node (rendering-sorting rendering)) sorting)))))
+
+(defun record-stop-count (rendering node)
+  "Count NODE's stops in RENDERING, once its controls and marks are final."
+  (when (typep node 'manifestation)
+    (with-rendering (rendering)
+      (setf (gethash node (rendering-stops rendering))
+            (tally-stops node (rendered-controls node))))))
+
+(defun run-affordance-pass (rendering root)
+  "The second pass over the tree rooted at ROOT, from the leaves up: each
+   node's Tier-1 affordances for RENDERING's medium are kept, then each of
+   its members' stops are counted, final once the node's defaults have given
+   them their controls and marks; last, the root's (SEED-D125)."
+  (let ((medium (rendering-medium rendering)))
+    (labels ((visit (node)
+               (when (typep node 'manifestation)
+                 (let ((members (and (typep node '(or mfn-sequence mfn-container))
+                                     (mfn-members node))))
+                   (mapc #'visit members)
+                   (record-affordances rendering
+                                       (with-rendering (rendering)
+                                         (apply-modality-defaults medium node)))
+                   (dolist (member members)
+                     (record-stop-count rendering member))))))
+      (visit root)
+      (record-stop-count rendering root))))
+
+(defun make-rendering (medium root)
+  "Make a rendering of the tree rooted at ROOT for MEDIUM, running its
+   passes in order: membership from the root down, then affordances and
+   stops from the leaves up (SEED-D125).  The tree is not changed."
+  (let ((rendering (%make-rendering medium)))
+    (setf (rendering-membership rendering) (nth-value 1 (resolve-membership root)))
+    (run-affordance-pass rendering root)
+    rendering))
+
+;;; ===================================================================
+;;; SECTION: Tier 1 — default modality processors (affordances)
+;;; ===================================================================
+
+;;; Tier-1 defaults derive the affordances a node's :by modalities give:
+;;; controls for the headers of its members, and marks for the items of a
+;;; sortable sequence.  They run in a rendering's second pass, when the
+;;; medium is known, and return what they make, which the rendering keeps
+;;; (SEED-D125, SEED-D126).  They dispatch on (medium node-class), so a
+;;; uim-web sorting default can differ from a future uim-terminal one.  A
+;;; node tagged :bare opts out.
+
+(defun make-control (action label &key target args submitting
+                                      (context seed.generate:*branch-context*))
   "Build a control manifestation: a leaf with interface role :controls and
    modality :activating. ACTION is a keyword naming the action and LABEL the
    display text. TARGET is the navigation key of the node the control acts
    upon — a name, or a position for an anonymous member — never a path.
    ARGS is a plist of arguments posted with the action. SUBMITTING makes the
    control submit a collection: T for its nearest enclosing collection, or
-   a collection's name."
+   a collection's name.  CONTEXT is the branch the control acts in: by
+   default the one bound as it is built; a control a rendering generates
+   takes its node's (SEED-D126)."
   (make-instance 'mfn-atom
                  :value (list :action action :label label :target target :args args)
                  :as (list :controls)
                  :by (if submitting (list :submitting :activating) (list :activating))
+                 :context context
                  :submits (and submitting
                                (list :collection (if (eq t submitting) :nearest submitting)
                                      :action action))))
@@ -559,18 +686,18 @@
       position))
 
 (defun apply-reducing-default (medium node)
-  "Tier-1 :reducing — each member of the sequence may be removed. Inject a
-   remove control into each member's header region (its %controls), targeting
-   the member by its navigation key. The control is built during rendering,
-   so it takes the member's context rather than the one bound then."
+  "Tier-1 :reducing — each member of the sequence may be removed.  Return,
+   for each member, a remove control for its header, targeting the member by
+   its navigation key.  The control is built during rendering, so it is
+   given the member's context rather than the one bound then."
   (declare (ignore medium))
   (loop :for member :in (mfn-members node)
         :for position :from 0
         :when (typep member 'manifestation)
-          :do (let ((control (make-control :remove "×"
-                                           :target (navigation-key member position))))
-                (setf (mfn-context control) (mfn-context member))
-                (push control (mfn-controls member)))))
+          :collect (list member
+                         :controls (list (make-control :remove "×"
+                                                       :target (navigation-key member position)
+                                                       :context (mfn-context member))))))
 
 (define-condition sorting-error (error)
   ((message :initarg :message :reader sorting-error-message))
@@ -612,18 +739,23 @@
    sequence named SEQUENCE-NAME."
   `(:span :class "is-sr-only" :id ,(sort-hint-id sequence-name) "Press Space to pick up."))
 
-(defun make-drag-handle ()
-  "A drag handle for an item of a sortable sequence: for the pointer only,
-   so not a stop, and hidden from screen readers (SEED-D114)."
-  (make-instance 'mfn-atom :value nil :as (list :drag-handle) :by (list :bare)))
+(defun make-drag-handle (&optional (context seed.generate:*branch-context*))
+  "A drag handle for an item of a sortable sequence, acting in CONTEXT: for
+   the pointer only, so not a stop, and hidden from screen readers
+   (SEED-D114)."
+  (make-instance 'mfn-atom :value nil :as (list :drag-handle) :by (list :bare)
+                           :context context))
 
-(defun apply-sorting-default (medium node)
+(defun apply-sorting-default (medium node &optional affordances)
   "Tier-1 :sorting (SEED-D113, SEED-D114) — each member of the sequence may
-   be moved.  Mark each member with the key a move names it by, and with
-   whether it holds stops, which makes it a group rather than a stop, and
-   inject a drag handle into its header.  Signal SORTING-ERROR for a
-   sequence without a name, one that runs in two directions, or a member
-   with no key, or whose key another member shares."
+   be moved.  Return, for each member, its marks — the key a move names it
+   by, and whether it holds stops, which makes it a group rather than a
+   stop — and a drag handle for its header.  AFFORDANCES are those the
+   sequence's other defaults have given its members already, whose controls
+   count among a member's stops.  Signal SORTING-ERROR for a sequence
+   without a name, one that runs in two directions, or a member with no
+   key, or whose key another member shares."
+  (declare (ignore medium))
   (let ((name (mfn-name node)))
     (unless name
       (sorting-error "it has no name, to say which sequence a move means"))
@@ -635,32 +767,47 @@
           (keys nil))
       (loop :for member :in (mfn-members node)
             :for position :from 0
-            :do (let ((key (and (typep member 'manifestation) (sort-member-key member))))
-                  (unless key
-                    (sorting-error "member ~d of ~s has neither a name nor a record" position name))
-                  (when (member key keys :test #'string=)
-                    (sorting-error "two members of ~s have the key ~s" name key))
-                  (push key keys)
-                  (let ((group (plusp (nav-stop-count medium member))))
-                    (setf (mfn-sorting member) (list :key key :sequence sequence :group group)))
-                  (let ((handle (make-drag-handle)))
-                    (setf (mfn-context handle) (mfn-context member))
-                    (push handle (mfn-controls member))))))))
+            :collect (let ((key (and (typep member 'manifestation) (sort-member-key member))))
+                       (unless key
+                         (sorting-error "member ~d of ~s has neither a name nor a record" position name))
+                       (when (member key keys :test #'string=)
+                         (sorting-error "two members of ~s have the key ~s" name key))
+                       (push key keys)
+                       (let ((controls (getf (rest (assoc member affordances)) :controls)))
+                         (list member
+                               :controls (list (make-drag-handle (mfn-context member)))
+                               :sorting (list :key key :sequence sequence
+                                              :group (plusp (tally-stops member controls))))))))))
 
 (defun apply-extending-default (medium node)
   "Tier-1 :extending for a sequence that is not a field — STUB.  An 'add
-   item' action for the branch should be injected into the sequence's own
+   item' action for the branch should be returned for the sequence's own
    header; not yet implemented.  A list field's entry and add control are
    rendered with it (SEED-DRAFT-classiccms-D22)."
   (declare (ignore medium node))
-  ;; TODO: inject an add-item control into NODE's own %controls.
+  ;; TODO: return an add-item control for NODE's own header.
   nil)
+
+(defun merge-affordances (affordances additions)
+  "AFFORDANCES with ADDITIONS, from a later default, merged in: a node's
+   controls from ADDITIONS are shown before those it had, as its header has
+   shown them, and its marks are added."
+  (let ((merged (mapcar #'copy-list affordances)))
+    (dolist (addition additions merged)
+      (destructuring-bind (node &key controls sorting) addition
+        (let ((entry (assoc node merged)))
+          (if entry
+              (setf (rest entry) (list :controls (append controls (getf (rest entry) :controls))
+                                       :sorting (or sorting (getf (rest entry) :sorting))))
+              (setf merged (append merged (list (list node :controls controls :sorting sorting))))))))))
 
 (defgeneric apply-modality-defaults (medium node)
   (:documentation
-   "Inject Tier-1 default affordances into NODE based on its :by modalities,
-    for the given MEDIUM. Mutates the node (or its members). Specialize per
-    medium and per manifestation class."))
+   "Return the Tier-1 default affordances NODE's :by modalities give, for
+    the given MEDIUM: a list of entries (TARGET :CONTROLS controls :SORTING
+    marks), one for each node they give any — a member of NODE, or NODE
+    itself.  Writes nothing into the tree: a rendering keeps what it returns
+    (SEED-D125).  Specialize per medium and per manifestation class."))
 
 (defmethod apply-modality-defaults ((medium seed.modulate::uim-web) (node manifestation))
   "Default: no affordances."
@@ -668,14 +815,22 @@
   nil)
 
 (defmethod apply-modality-defaults ((medium seed.modulate::uim-web) (node mfn-sequence))
-  "Inject sequence-level default affordances unless the node is :bare.  A
-   list field's controls edit its draft, not the branch's records, and are
+  "Sequence-level default affordances, unless the node is :bare.  A list
+   field's controls edit its draft, not the branch's records, and are
    rendered with it, so it gets none here."
-  (let ((by (mfn-by node)))
+  (let ((by (mfn-by node))
+        (affordances nil))
     (unless (or (member :bare by) (list-field-p node))
-      (when (member :reducing by)  (apply-reducing-default medium node))
-      (when (member :sorting by)   (apply-sorting-default medium node))
-      (when (member :extending by) (apply-extending-default medium node)))))
+      (when (member :reducing by)
+        (setf affordances (merge-affordances affordances
+                                             (apply-reducing-default medium node))))
+      (when (member :sorting by)
+        (setf affordances (merge-affordances affordances
+                                             (apply-sorting-default medium node affordances))))
+      (when (member :extending by)
+        (setf affordances (merge-affordances affordances
+                                             (apply-extending-default medium node)))))
+    affordances))
 
 ;;; ===================================================================
 ;;; SECTION: Collections — membership, resolved on the server
@@ -686,8 +841,8 @@
 ;;; (:as (:member ...)) names (SEED-D36), and to every collection those are
 ;;; members of in turn; a field outside every collection is a collection of
 ;;; one, named by its field name.  Membership is resolved once per rendered
-;;; tree, on the server, and the medium renders what the client needs to
-;;; gather a collection by name.
+;;; tree, on the server, by the rendering's first pass (SEED-D125), and the
+;;; medium renders what the client needs to gather a collection by name.
 
 (define-condition membership-error (error)
   ((message :initarg :message :reader membership-error-message))
@@ -696,10 +851,6 @@
                      (membership-error-message condition))))
   (:documentation "Signalled when a view's collections and fields cannot be
                    resolved unambiguously, rather than render an ambiguous form."))
-
-(defvar *membership-resolved* nil
-  "True while rendering a tree whose membership has been resolved, so that it
-   is resolved once, at the tree's root.")
 
 (defun membership-error (control &rest arguments)
   (error 'membership-error :message (apply #'format nil control arguments)))
@@ -733,12 +884,17 @@
            (list-field-p node))))
 
 (defun resolve-membership (root)
-  "Resolve the collections of the view rooted at ROOT: set each field's
+  "Resolve the collections of the view rooted at ROOT: each field's
    collections and record, and what each :submitting node submits.  Signal a
    MEMBERSHIP-ERROR where names are ambiguous or a membership names no
-   collection.  Return the view's field descriptors, each a plist
-   (:name :collections :collection :record :node), in the order of the tree."
+   collection.  Return two values: the view's field descriptors, each a plist
+   (:name :collections :collection :record :node), in the order of the tree;
+   and the membership, a hash table keyed by node, compared with EQ, whose
+   entries are plists — a field's :COLLECTIONS and :RECORD, a collection's
+   :RECORD, and a submitting node's :SUBMITS-TO.  Nothing is written into the
+   tree."
   (let ((collections (make-hash-table)) ; name -> (:parent :member :record)
+        (membership (make-hash-table :test #'eq))
         (fields) (submitters))
     (labels ((walk (node enclosing record)
                (when (typep node 'manifestation)
@@ -752,7 +908,7 @@
                           (setf (gethash name collections)
                                 (list :parent enclosing :member (mfn-member node)
                                       :record record)
-                                (mfn-field-record node) record)
+                                (gethash node membership) (list :record record))
                           (walk-members node name record)))
                        (t
                         (when (field-node-p node)
@@ -784,42 +940,45 @@
                  (mapc #'closure (getf entry :member)))
                collections)
       (let ((seen-names))
-        (prog1
-            (loop :for (node enclosing record) :in fields
-                  :collect
-                  (let* ((name (mfn-name node))
-                         (named (append (and enclosing (closure enclosing))
-                                        (loop :for target :in (mfn-member node)
-                                              :append (closure target))))
-                         (own (or enclosing (first (mfn-member node))))
-                         (loose (null named))
-                         (record (if enclosing
-                                     record
-                                     (and own (getf (gethash own collections) :record)))))
-                    (when (member name seen-names)
-                      (membership-error "two fields are named ~s" name))
-                    (push name seen-names)
-                    (when (and loose (gethash name collections))
-                      (membership-error "a field outside every collection shares the name ~s with a collection"
-                                        name))
-                    (let ((collections (if loose
-                                           (list name)
-                                           (remove-duplicates named :from-end t))))
-                      (setf (mfn-collections node) collections
-                            (mfn-field-record node) record)
-                      (list :name name :collections collections
-                            :collection (if loose name own) :record record
-                            :node node))))
+        (multiple-value-prog1
+            (values
+             (loop :for (node enclosing record) :in fields
+                   :collect
+                   (let* ((name (mfn-name node))
+                          (named (append (and enclosing (closure enclosing))
+                                         (loop :for target :in (mfn-member node)
+                                               :append (closure target))))
+                          (own (or enclosing (first (mfn-member node))))
+                          (loose (null named))
+                          (record (if enclosing
+                                      record
+                                      (and own (getf (gethash own collections) :record)))))
+                     (when (member name seen-names)
+                       (membership-error "two fields are named ~s" name))
+                     (push name seen-names)
+                     (when (and loose (gethash name collections))
+                       (membership-error "a field outside every collection shares the name ~s with a collection"
+                                         name))
+                     (let ((collections (if loose
+                                            (list name)
+                                            (remove-duplicates named :from-end t))))
+                       (setf (gethash node membership)
+                             (list :collections collections :record record))
+                       (list :name name :collections collections
+                             :collection (if loose name own) :record record
+                             :node node))))
+             membership)
           ;; What each :submitting node submits.
           (loop :for (node enclosing) :in submitters
                 :do (when (and (field-node-p node) (null (getf (mfn-submits node) :action)))
                       (membership-error "the field ~s submits, but names no action"
                                         (mfn-name node)))
                     (let ((target (getf (mfn-submits node) :collection)))
-                      (setf (mfn-submits-to node)
+                      (setf (getf (gethash node membership) :submits-to)
                             (cond ((not (eq :nearest target)) target)
                                   (enclosing enclosing)
-                                  ((field-node-p node) (first (mfn-collections node)))
+                                  ((field-node-p node)
+                                   (first (getf (gethash node membership) :collections)))
                                   (t (membership-error
                                       "a control submits its nearest collection, but none encloses it")))))))))))
 
@@ -880,14 +1039,16 @@
 (defmethod generate ((medium seed.modulate::uim-web) (m t))
   "Catch-all: a non-manifestation component (e.g. an old-grammar uic object,
    produced by an :adapting processor) embedded in a manifestation tree.
-   Delegate to seed.modulate's generate.  Membership is not resolved through
-   old-grammar components, so manifestations inside one resolve their own."
-  (let ((*membership-resolved* nil))
+   Delegate to seed.modulate's generate.  A rendering does not pass through
+   old-grammar components, so a manifestation inside one begins a rendering
+   of its own, with its own membership and stops (SEED-O122)."
+  (let ((*rendering* nil))
     (seed.modulate::generate medium m)))
 
-;;; Tier-1 defaults run once per node, just before its body is generated, so
-;;; the medium is known and the node's members exist. Injected controls are
-;;; then rendered by the header helper.
+;;; The root of a rendered tree begins a rendering, which runs the passes
+;;; over the whole tree before any of it is generated (SEED-D124,
+;;; SEED-D125); generation then reads the rendering's tables, and the
+;;; controls it holds are rendered by the header helper.
 
 ;;; A manifestation whose recorded context differs from the one being
 ;;; rendered around it is the root of its branch's view, or of a part of one
@@ -904,7 +1065,7 @@
       tree))
 
 ;;; The navigation projection (SEED-D38, SEED-D40) is marked on the tree as
-;;; it is rendered, after the Tier-1 defaults have added their controls.
+;;; it is rendered, from the stops the rendering's second pass counted.
 ;;; Stops are fields, widgets and controls; groups are nodes holding two or
 ;;; more stops; a node holding one stop collapses into it, and the stop
 ;;; takes its key.  Toolbars, list fields and the root of each rendered tree
@@ -926,12 +1087,6 @@
 
 (defparameter +stop-modalities+ '(:entering :choosing :cycling :activating :submitting)
   "Modalities that make an atom a stop (SEED-D38).")
-
-(defun ensure-defaults (medium m)
-  "Apply M's Tier-1 defaults, once."
-  (unless (mfn-defaults-applied m)
-    (apply-modality-defaults medium m)
-    (setf (mfn-defaults-applied m) t)))
 
 (defun link-address (value)
   "VALUE, if it is an address a link may lead to (SEED-D81): a path from the
@@ -955,12 +1110,12 @@
 
 (defun sort-item-p (m)
   "True if M is an item of a sortable sequence (SEED-D114)."
-  (and (typep m 'manifestation) (mfn-sorting m) t))
+  (and (typep m 'manifestation) (rendered-sorting m) t))
 
 (defun sort-group-p (m)
   "True if M is an item of a sortable sequence that holds stops of its own,
    and so is a group, however few they are."
-  (and (sort-item-p m) (getf (mfn-sorting m) :group) t))
+  (and (sort-item-p m) (getf (rendered-sorting m) :group) t))
 
 (defun nav-stop-p (m)
   "True if M is a stop: a widget, an atom whose modality is interactive, a
@@ -984,29 +1139,13 @@
 (defun toolbar-p (m)
   (and (typep m 'mfn-sequence) (member :controls (mfn-as m)) t))
 
-(defun nav-stop-count (medium m)
-  "How many stops M holds, itself included."
-  (cond ((not (typep m 'manifestation)) 0)
-        (t (ensure-defaults medium m)
-           (cond ((list-field-p m) 2)
-                 ((nav-stop-p m) 1)
-                 ;; An item holding stops is a group of its own, counted
-                 ;; as more than one, so that it is never collapsed.
-                 ((sort-group-p m) 2)
-                 (t (+ (loop :for control :in (mfn-controls m)
-                             :sum (nav-stop-count medium control))
-                       (if (typep m '(or mfn-sequence mfn-container))
-                           (loop :for member :in (mfn-members m)
-                                 :sum (nav-stop-count medium member))
-                           0)))))))
-
-(defun nav-kind (medium m)
+(defun nav-kind (m)
   "What M is in the projection: :STOP, :GROUP, :COLLAPSED into the one stop
    it holds, or NIL."
   (cond ((nav-stop-p m) :stop)
         ((list-field-p m) :group)
         ((sort-group-p m) :group)
-        (t (let ((count (nav-stop-count medium m)))
+        (t (let ((count (rendered-stop-count m)))
              (cond ((zerop count) nil)
                    ((or (>= count 2) (toolbar-p m) *nav-root*) :group)
                    (t :collapsed))))))
@@ -1018,7 +1157,7 @@
   (let ((value (mfn-value m))
         (position (and *nav-parent* (typep *nav-parent* '(or mfn-sequence mfn-container))
                        (position m (mfn-members *nav-parent*)))))
-    (cond ((sort-item-p m) (getf (mfn-sorting m) :key))
+    (cond ((sort-item-p m) (getf (rendered-sorting m) :key))
           ((mfn-name m) (lisp->camel-case (mfn-name m)))
           ((mfn-record m) (princ-to-string (mfn-record m)))
           ((and (typep m 'mfn-atom)
@@ -1068,7 +1207,7 @@
         (let* ((field (and (eq kind :stop) (nav-field-p m)))
                (label-id (field-label-id m))
                (hint-id (and field (nav-hint-id m)))
-               (sort-hint (and (sort-item-p m) (sort-hint-id (getf (mfn-sorting m) :sequence))))
+               (sort-hint (and (sort-item-p m) (sort-hint-id (getf (rendered-sorting m) :sequence))))
                (added
                  (append (list :data-nav (string-downcase (string kind)))
                          (and key (list :data-nav-key key))
@@ -1096,14 +1235,12 @@
           `(,tag ,@added ,@attributes ,@children ,@(and hint-id (list (nav-hint hint-id))))))))
 
 (defmethod generate :around ((medium seed.modulate::uim-web) (m manifestation))
-  ;; The root of a rendered tree resolves the tree's membership first.
-  (unless *membership-resolved*
+  ;; The root of a rendered tree begins a rendering first.
+  (unless *rendering*
     (return-from generate
-      (let ((*membership-resolved* t) (*nav-root* t))
-        (resolve-membership m)
+      (let ((*rendering* (make-rendering medium m)) (*nav-root* t))
         (generate medium m))))
-  (ensure-defaults medium m)
-  (let* ((kind (nav-kind medium m))
+  (let* ((kind (nav-kind m))
          (key (case kind
                 (:stop (or *nav-collapsed-key* (nav-key m)))
                 (:group (nav-key m))))
@@ -1272,22 +1409,22 @@
 
 (defun field-draft-value (m)
   "The draft of the field M for its record, if the reported state holds one."
-  (and (mfn-collections m)
-       (field-draft (mfn-name m) (mfn-field-record m))))
+  (and (rendered-collections m)
+       (field-draft (mfn-name m) (rendered-record m))))
 
 (defun field-attributes (m)
   "The attributes by which the client gathers and submits collections, for a
    field or a :submitting node M: the field's name and every collection it
    belongs to; the collection a node submits; a self-submitting field's
    action; and aria-required for a :required field."
-  (let ((field-p (mfn-collections m)))
+  (let ((field-p (rendered-collections m)))
     (append
      (when field-p
        (list :data-seed-field (lisp->camel-case (mfn-name m))
              :data-seed-in (format nil "~{~a~^ ~}"
-                                   (mapcar #'lisp->camel-case (mfn-collections m)))))
-     (when (mfn-submits-to m)
-       (list :data-seed-submits (lisp->camel-case (mfn-submits-to m))))
+                                   (mapcar #'lisp->camel-case (rendered-collections m)))))
+     (when (rendered-submits-to m)
+       (list :data-seed-submits (lisp->camel-case (rendered-submits-to m))))
      (when (and field-p (mfn-submits m))
        (list :data-action (string-downcase (string (getf (mfn-submits m) :action)))))
      (when (and field-p (member :required (mfn-by m)))
@@ -1318,7 +1455,7 @@
     (and id (list :aria-labelledby id))))
 
 (defun field-error-messages (m)
-  (and (mfn-collections m) (field-errors (mfn-name m) (mfn-field-record m))))
+  (and (rendered-collections m) (field-errors (mfn-name m) (rendered-record m))))
 
 (defun error-attributes (m)
   "For a field M with errors, the attributes marking it invalid and linking
@@ -1338,7 +1475,7 @@
   "For a collection M with errors of the whole collection, an alert holding
    their messages, as a list of one."
   (let ((messages (and (collection-node-p m)
-                       (collection-errors (mfn-name m) (mfn-field-record m)))))
+                       (collection-errors (mfn-name m) (rendered-record m)))))
     (when messages
       (list `(:div :role "alert" :class "notification is-danger mfn-errors"
                    ,@(loop :for message :in messages :collect `(:p ,message)))))))
@@ -1361,11 +1498,11 @@
     (string  key)))
 
 (defun emit-header (medium node &optional header-members)
-  "Produce the header div for NODE if it has injected controls or designated
-   header members, else NIL. Controls and valence header members share the
-   header region. Even a node with no valence has a header when it carries
-   controls."
-  (let ((controls (mfn-controls node)))
+  "Produce the header div for NODE if the rendering gave it controls or it
+   has designated header members, else NIL. Controls and valence header
+   members share the header region. Even a node with no valence has a header
+   when it has controls."
+  (let ((controls (rendered-controls node)))
     (when (or controls header-members)
       `(:div :class "mfn-header"
              ,@(loop :for hm :in header-members :collect (generate medium hm))
@@ -1381,7 +1518,7 @@
 
 (defmethod generate ((medium seed.modulate::uim-web) (m mfn-atom))
   "Generate HTML for an atomic manifestation, wrapping it with a header when
-   it carries injected controls (e.g. a per-item remove button)."
+   the rendering gave it controls (e.g. a per-item remove button)."
   (when (member :drag-handle (mfn-as m))
     (return-from generate (drag-handle-element)))
   (let* ((value (mfn-value m))
@@ -1572,10 +1709,10 @@
            ,@(error-message m))))
 
 (defmethod generate ((medium seed.modulate::uim-web) (m mfn-sequence))
-  "Generate HTML for a sequence manifestation. Items carrying their own
-   injected controls render those in their own headers; the sequence itself
-   renders a header for any controls injected at its level (plus valence
-   header members). When a layout directive is present, items are positioned
+  "Generate HTML for a sequence manifestation. Items the rendering gave
+   controls render those in their own headers; the sequence itself renders a
+   header for any controls given at its level (plus valence header
+   members). When a layout directive is present, items are positioned
    via CSS grid within each body group (or the whole member list if no
    valence)."
   (when (list-field-p m)

@@ -25,6 +25,10 @@
       (make-control :save "Save" :submitting t :args (list :index 3))
       (make-control :back "Back")))
 
+(defun submits-to (node membership)
+  "The collection NODE submits, in the MEMBERSHIP resolve-membership returns."
+  (getf (gethash node membership) :submits-to))
+
 (defun field-named (fields name)
   "The descriptor of the field named NAME among FIELDS, from view-fields."
   (find name fields :key (lambda (f) (getf f :name))))
@@ -251,25 +255,25 @@
 
 (def-test submitting-nearest ()
   "A bare :submitting control submits its nearest enclosing collection."
-  (let ((form (article-form)))
-    (resolve-membership form)
-    (is (eq :meta (mfn-submits-to (control-labelled form "Update"))))
-    (is (eq :article (mfn-submits-to (control-labelled form "Save"))))
-    (is (null (mfn-submits-to (control-labelled form "Back"))))))
+  (let* ((form (article-form))
+         (membership (nth-value 1 (resolve-membership form))))
+    (is (eq :meta (submits-to (control-labelled form "Update") membership)))
+    (is (eq :article (submits-to (control-labelled form "Save") membership)))
+    (is (null (submits-to (control-labelled form "Back") membership)))))
 
 (def-test submitting-named ()
   "A control naming a collection submits it wherever the control sits."
   (let* ((save (make-control :save "Save" :submitting :article))
-         (page (dx (:as :page) (article-form) (dx (:as :controls) save))))
-    (resolve-membership page)
-    (is (eq :article (mfn-submits-to save)))))
+         (page (dx (:as :page) (article-form) (dx (:as :controls) save)))
+         (membership (nth-value 1 (resolve-membership page))))
+    (is (eq :article (submits-to save membership)))))
 
 (def-test submitting-loose-field-itself ()
   "A field outside every collection that carries :submitting submits itself."
   (let* ((key (dx (:by :entering (:submitting :action :login) :name :key) ""))
-         (page (dx (:as :page) key)))
-    (resolve-membership page)
-    (is (eq :key (mfn-submits-to key)))))
+         (page (dx (:as :page) key))
+         (membership (nth-value 1 (resolve-membership page))))
+    (is (eq :key (submits-to key membership)))))
 
 (def-test submitting-outside-any-collection ()
   "A control that submits its nearest collection, with none around it, signals

@@ -175,6 +175,10 @@
 
 (in-suite m2-controls)
 
+(defun controls-given (affordances node)
+  "The controls the Tier-1 defaults' AFFORDANCES give NODE."
+  (getf (rest (assoc node affordances)) :controls))
+
 (def-test make-control-structure ()
   "make-control builds an mfn-atom with :activating modality and :controls AS,
    carrying its action, label and the navigation key of its target."
@@ -196,18 +200,17 @@
   (is (null (getf (mfn-value (make-control :back "Back")) :args))))
 
 (def-test reducing-injects-controls ()
-  "The :reducing default injects a remove control into each member's controls."
+  "The :reducing default gives each member a remove control for its header."
   (let* ((m1 (make-instance 'mfn-atom :value "a" :by '(:observing)))
          (m2 (make-instance 'mfn-atom :value "b" :by '(:observing)))
          (seq (make-instance 'mfn-sequence
                              :value '("a" "b")
                              :by '(:reducing)
-                             :members (list m1 m2))))
-    (apply-modality-defaults (make-web-medium) seq)
-    (assert-that (list m1 m2)
-                 (every-item (has-accessors 'mfn-controls
-                                            (contains (has-accessors 'mfn-value
-                                                                     (has-plist-entries :action :remove))))))))
+                             :members (list m1 m2)))
+         (affordances (apply-modality-defaults (make-web-medium) seq)))
+    (assert-that (mapcar (lambda (m) (controls-given affordances m)) (list m1 m2))
+                 (every-item (contains (has-accessors 'mfn-value
+                                                      (has-plist-entries :action :remove)))))))
 
 (def-test reducing-targets-navigation-keys ()
   "A :reducing remove control targets its member by navigation key — the
@@ -217,10 +220,10 @@
          (seq (make-instance 'mfn-sequence
                              :value '("a" "b")
                              :by '(:reducing)
-                             :members (list m1 m2))))
-    (apply-modality-defaults (make-web-medium) seq)
-    (is (eq :alpha (getf (mfn-value (first (mfn-controls m1))) :target)))
-    (is (eql 1 (getf (mfn-value (first (mfn-controls m2))) :target)))))
+                             :members (list m1 m2)))
+         (affordances (apply-modality-defaults (make-web-medium) seq)))
+    (is (eq :alpha (getf (mfn-value (first (controls-given affordances m1))) :target)))
+    (is (eql 1 (getf (mfn-value (first (controls-given affordances m2))) :target)))))
 
 (def-test bare-suppresses-defaults ()
   "A sequence with :bare does not get Tier-1 affordances."
@@ -229,8 +232,7 @@
                              :value '("a")
                              :by '(:reducing :bare)
                              :members (list m1))))
-    (apply-modality-defaults (make-web-medium) seq)
-    (is (null (mfn-controls m1)))))
+    (is (null (apply-modality-defaults (make-web-medium) seq)))))
 
 ;;; =======================================================================
 ;;; Rendering: generate for uim-web
@@ -363,11 +365,13 @@
   (is (member :submitting +by-modalities+)))
 
 (def-test render-with-controls ()
-  "An atom with injected controls gets wrapped with a header."
-  (let* ((m (make-instance 'mfn-atom :value "x" :by '(:observing)))
-         (c (make-control :remove "×")))
-    (push c (mfn-controls m))
-    (let ((tree (generate (make-web-medium) m)))
+  "An atom the rendering gives controls gets wrapped with a header."
+  (let* ((medium (make-web-medium))
+         (m (make-instance 'mfn-atom :value "x" :by '(:observing)))
+         (c (make-control :remove "×"))
+         (rendering (make-rendering medium m)))
+    (add-rendered-controls rendering m (list c))
+    (let ((tree (with-rendering (rendering) (generate medium m))))
       (is (eq :div (tree-tag tree)))
       (is (search "mfn-item-wrap" (tree-class tree)))
       (let ((header (find-tree tree (lambda (n) (equal "mfn-header" (tree-class n))))))
@@ -522,14 +526,17 @@
     (is (equal "catalog" (tree-attr button :data-seed-branch)))))
 
 (def-test context-injected-controls-take-member-context ()
-  "Controls the Tier-1 defaults inject while rendering take the context of
+  "Controls the Tier-1 defaults generate while rendering take the context of
    the member they act on, not the branch whose render is running."
-  (let* ((seq (let ((seed.generate:*branch-context* '(:system :demo.access :branch :cms)))
+  (let* ((medium (make-web-medium))
+         (seq (let ((seed.generate:*branch-context* '(:system :demo.access :branch :cms)))
                 (construct '(:by :reducing) (list "a" "b"))))
+         (rendering (let ((seed.generate:*branch-context* '(:system :demo.access :branch :view)))
+                      (make-rendering medium seq)))
          (tree (let ((seed.generate:*branch-context* '(:system :demo.access :branch :view)))
-                 (generate (make-web-medium) seq)))
+                 (with-rendering (rendering) (generate medium seq))))
          (button (find-tree tree (lambda (node) (eq :button (tree-tag node))))))
-    (assert-that (mfn-context (first (mfn-controls (first (mfn-members seq)))))
+    (assert-that (mfn-context (first (rendered-controls (first (mfn-members seq)) rendering)))
                  (has-plist-entries :system :demo.access :branch :cms) (has-length 4))
     (is (not (null button)))
     (is (null (tree-attr button :data-seed-branch)))))

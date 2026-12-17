@@ -17,6 +17,7 @@
                (:file "test-navigation")
                (:file "test-links")
                (:file "test-sorting")
-               (:file "test-adapting"))
+               (:file "test-adapting")
+               (:file "test-rendering"))
   :perform (test-op (o s)
              (uiop:symbol-call :seed.modulate2.test :run-all-tests)))
