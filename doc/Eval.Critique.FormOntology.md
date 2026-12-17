@@ -252,6 +252,18 @@ wins without overwriting the other: read the same way, the Tier-1
 defaults would be inferred affordances, ranked below what a form declares
 and what Tier 2 attaches, and the flag would have nothing to guard.
 
+**Resolution:** 2026-12-16 — accepted: answered by SEED-D124, SEED-D125
+and SEED-D126, in the Plan for the form ontology's refactor (SEED-0028).
+A rendering, made for the root of each call of `generate`, runs the passes
+over the tree and keeps their results in tables of its own; the Tier-1
+defaults return what they make, and the controls they generate belong to
+the rendering, not the tree; generation reads the tree and writes nothing
+into it, and the flag that guarded the defaults is gone. Built at step A3
+of SEED-0028 (`9209af1`), where tests show a tree unchanged by rendering it
+and two renderings of one tree agreeing. A second medium can now render a
+tree a first has rendered; none yet does, since the defaults and `generate`
+are defined for the web alone.
+
 ### SEED-O86 — The results of passes are kept on the nodes
 
 **Rationale:** SEED-D15 placed `controls` on the class from the start, and
@@ -300,6 +312,15 @@ and deferring effects until values are consistent — a discipline worth
 keeping with the storage beside the tree, each pass's results declared as
 its outputs and assigned by nothing else
 (SEED-0024).
+
+**Resolution:** 2026-12-16 — accepted: answered by SEED-D124 andSEED-D125,
+in SEED-0028. The six slots holding a pass's results or guarding one —
+`%collections`, `%field-record`, `%submits-to`, `%controls`, `%sorting` and
+`%defaults-applied` — leave the class for the tables of a rendering, and the
+passes run in a declared order: membership from the root down, affordances
+and stops from the leaves up, then generation. A pass added later adds a
+table, not a slot. Built at step A3 of SEED-0028 (`9209af1`). The order
+among the second tier's processors remains open (SEED-O5).
 
 ### SEED-O87 — Each axis is split across slots
 
@@ -418,6 +439,13 @@ exports; SEED-D34, SEED-D40, SEED-D102, SEED-D113, SEED-D119, SEED-O55.
 clause on `mfn-path`, keeping its separation of data addresses from
 navigation keys: the data addresses are the names and records above.
 
+**Resolution:** 2026-12-16 — accepted: answered by SEED-D127, in SEED-0028,
+which supersedes SEED-D40's clause on `mfn-path`: data addresses are names
+and records. The `%path` slot, its accessor and export, and the `path`
+arguments of `express-new` and `manifest` are removed; the old grammar's
+hook accepts the path it is given and ignores it. Built at step A2 of
+SEED-0028 (`e12e953`).
+
 ## What Held Up
 
 - **The axes as data, not classes.** SEED-D15's choice against a class for
@@ -499,7 +527,7 @@ user of a class, where `:adapting`, like JSON Forms' renderer list, lets a
 declaration name where a component may be attached and the application
 decide what is attached. JSON Forms names that point in its UI schema,
 apart from the data's schema; Seed names it in the annotation on the data
-itself, leaving the data's value untouched. What the others add is a placement for what is attached, as
+zitself, leaving the data's value untouched. What the others add is a placement for what is attached, as
 Causeway's layout places a contributed action beside the member it
 concerns.
 

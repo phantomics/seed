@@ -203,11 +203,10 @@ sequence's members must have run before its own.
    members as sortable items, and the mark changes what a member counts:
    an item that holds no stops becomes a stop, counted as one, and an item
    that holds stops but is not itself a stop or a list field becomes a group,
-   counted as two, so that it is never collapsed. The mark records whether
-   an item is a group from its count before it is marked; the sequence's
-   default then revises each marked member's count, before the sequence's
-   own count is summed from them. Every count is final once its parent's
-   defaults have run.
+   counted as two, so that it is never collapsed. The sorting default decides
+   whether an item is a group from what the item would count before it is
+   marked, counting any controls the sequence's other defaults give it; that
+   count is computed for the decision and not recorded.
 3. **Generation,** which reads the tree, the medium and the two passes'
    tables, and writes nothing but markup.
 
