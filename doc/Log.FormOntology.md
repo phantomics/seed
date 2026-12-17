@@ -155,7 +155,7 @@ Table: Files changed in step A1, at `b995b36`.
 
 ## Update 2026-12-16 — Step A2: the path removed
 
-Step A2 of SEED-0028: the path that
+Landed at `e12e953`: step A2 of SEED-0028. The path that
 `modulate2/modulate2.lisp:express-new@b995b36` recorded on every node, and
 that nothing read, is gone (SEED-D127), answering SEED-O90.
 
@@ -187,7 +187,7 @@ expresses it as it would without one.
 
 ### Verification
 
-Table: The test systems after step A2.
+Table: The test systems at `e12e953`.
 
 | Main system | Test system | Checks | Result |
 |---|---|---|---|
@@ -208,7 +208,7 @@ they are compiled, such as `*contacts*` — none of which concerns the path.
 
 ### Files
 
-Table: Files changed in step A2.
+Table: Files changed in step A2, at `e12e953`.
 
 | File | Action | Description |
 |---|---|---|
@@ -217,9 +217,166 @@ Table: Files changed in step A2.
 | `test/test-modulate2.lisp` | Modified | `reducing-targets-navigation-keys` without paths; two tests of the removal |
 | `doc/Log.FormOntology.md` | Modified | This section; step A1's commit |
 
+## Update 2026-12-16 — Step A3: renderings and their passes
+
+Step A3 of SEED-0028: a rendering runs the passes over a tree and keeps
+their results beside it, so that rendering reads the tree and writes
+nothing into it (SEED-D124 to SEED-D126), answering SEED-O85 and SEED-O86.
+Phase A is complete with it.
+
+### The rendering
+
+A `rendering` is a structure holding its medium and four tables keyed by
+node, compared with `eq`: the membership of fields, collections and
+submitting nodes; the controls generated for each node's header; the marks
+of each item of a sortable sequence; and each node's count of stops. The
+around-method on `generate` makes one with `make-rendering` when it meets a
+root with no rendering current, and binds it to `*rendering*` for the call;
+the catch-all method for old-grammar components binds none, so that a
+manifestation inside one begins a rendering of its own, as it began a
+resolution of membership of its own before (SEED-O122). `render` reaches
+the same around-method, and needs nothing more.
+
+Functions of a node read the tables in place of the slots:
+`rendered-collections`, `rendered-record`, `rendered-submits-to`,
+`rendered-controls`, `rendered-sorting` and `rendered-stop-count`, each
+reading the current rendering or one it is given, and signalling an error
+with none current, since the results of the passes exist only while their
+tree is rendered. `with-rendering` makes a rendering current, and
+`add-rendered-controls` gives a node controls in one. The six slots of
+pass results leave `manifestation` with their accessors and exports —
+`%collections`, `%field-record`, `%submits-to`, `%controls`, `%sorting` and
+the flag `%defaults-applied` — and the base class holds eleven slots, where
+it held eighteen before Phase A.
+
+### The passes
+
+**Membership.** `modulate2/modulate2.lisp:resolve-membership@e12e953` now
+returns, as a second value, the membership as a table, and writes nothing
+into the tree; its first value, the field descriptors, is as it was, so
+that `view-fields` and the validation of a submission are unchanged. The
+variable that kept it from running twice in a rendering,
+`*membership-resolved*`, is gone.
+
+**Affordances and stops.** The Tier-1 defaults return what they make.
+`apply-modality-defaults` returns a list of entries, each a node and the
+`:controls` and `:sorting` marks the defaults give it, and its method for
+sequences merges what its defaults return, a later default's controls
+shown before an earlier's, as headers have shown them. The remove controls
+and drag handles are built with their member's context, which
+`modulate2/modulate2.lisp:make-control@e12e953` and the drag handle's
+constructor now take as an argument (SEED-D126). The pass walks the tree
+from its leaves, keeping each node's affordances, then counting the stops
+of each of its members. The flag that guarded the defaults,
+`modulate2/modulate2.lisp:ensure-defaults@e12e953`, and the recursive
+count, `modulate2/modulate2.lisp:nav-stop-count@e12e953`, are gone; the
+navigation projection reads the counts, and its `nav-kind` no longer takes
+the medium.
+
+**Generation** reads the tree, the medium and the tables. A lookup of the
+stops of a manifestation the passes did not visit signals an error; the
+other tables answer NIL for a node with no entry (SEED-D125).
+
+### How stops are counted
+
+A member's count depends on what its parent's defaults give it: a remove
+control is a stop of the member it is given to, and the sorting default's
+mark makes an item that holds no stops a stop, and one that holds stops a
+group, counted as two. So each node's count is recorded once, by its
+parent, after the parent's defaults have given it its controls and marks;
+the root's count is recorded last. The sorting default decides whether an
+item is a group from what the item counts before it is marked, counting the
+controls the sequence's other defaults have given it, without recording
+it. This is how the pass meets SEED-D125, which describes a count computed
+and then revised by the parent, for marks; the result is the same, and the
+counts' order is the one the old recursive count gave.
+
+Writing the tests showed that the reducing and sorting defaults never give
+controls to the same members. Sorting requires a name (SEED-D113), and a
+named sequence that is `:reducing` is a list field, whose remove controls
+are rendered with it and which the defaults skip; through the defaults, an
+item of a sortable sequence becomes a group only by holding stops of its
+own. The merging of the defaults' results, and the sorting default's
+counting of earlier controls, keep the old behaviour should either rule
+change.
+
+### Tests
+
+The tests SEED-D129 names are rewritten, each keeping the invariant its
+docstring states. In `test/test-collections.lisp`, the three submission
+tests read what the membership pass returns. In `test/test-modulate2.lisp`,
+the tests of the reducing default and of `:bare` read what the defaults
+return; `render-with-controls` gives its control to a rendering with
+`add-rendered-controls`, and generates the atom within it; and
+`context-injected-controls-take-member-context` reads the controls from
+the rendering that generated its markup.
+
+A new suite, `m2-renderings`, in `test/test-rendering.lisp`, proves the
+goals with eight tests: the base class holds eleven slots, none of them a
+pass's result; rendering a view leaves every node as it was, and no node
+gains a member; two renderings of one tree produce the same markup, with
+only the controls their defaults generate; a tree whose stops a rendering
+has counted renders as one never rendered; the controls one rendering holds
+are not seen by the next, which builds its own; a member's count is what
+its parent's defaults give it, as a remove control's member, a stop and a
+group; a node the passes did not visit signals an error when generated
+within a rendering; and the passes' results are read only within one. The
+view these tests render holds the article form's collections and
+submitting controls, a sortable sequence whose items hold stops, a
+`:reducing` sequence and a sortable list field.
+
+Run against four mutants, redefined in the image and not in the source,
+each failed the tests meant for it: controls written into the tree failed
+the test of an unchanged tree; controls kept in one table for every
+rendering failed the tests of two renderings, of counting first, and of
+controls not seen by the next; counts made before the parent's defaults
+failed the test of members' counts, and an existing test of the
+navigation projection, `tier-one-controls-are-counted`; and a missed node
+counted as holding none failed the test of the error.
+
+### Verification
+
+Table: The test systems after step A3.
+
+| Main system | Test system | Checks | Result |
+|---|---|---|---|
+| `seed.generate` | `seed.generate.test` | 65 | All pass |
+| `seed.modulate2` | `seed.modulate2.test` | 459 | All pass |
+| `seed.keys` | `seed.keys.test` | 133 | All pass |
+| `seed.bridge.classic` | `seed.bridge.classic.test` | 34 | All pass |
+| `portal.demo1` | `seed.cms.test` | 299 | All pass |
+| `pla.browser.maple` | `seed.client.test` | 74, and 78 jsdom tests | All pass |
+| `seed.contact.http` | `seed.contact.http.test` | 39 | All pass |
+
+The markup is unchanged. Every test of rendered output in the CMS, the
+wiki, sorting and the keyboard's projection passes as it did, and so do the
+jsdom tests, which drive the client over views the server renders when the
+tests run. Those twelve views — among them the article form, a login, the
+control banks, sortable sequences, rows and tags, and links — were rendered
+at `e12e953`, in a worktree of its own, and with this step's code: the two
+renderings are identical, byte for byte. The changed sources give no new
+warning; the one `modulate2` gives is older, as "Starting Point" records.
+
+### Files
+
+Table: Files changed in step A3.
+
+| File | Action | Description |
+|---|---|---|
+| `modulate2/modulate2.lisp` | Modified | The rendering and its passes; the defaults returning what they make; the six slots removed |
+| `modulate2/package.lisp` | Modified | The removed accessors' exports replaced by the rendering's |
+| `test/test-rendering.lisp` | Created | The suite `m2-renderings` |
+| `test/test-collections.lisp`, `test/test-modulate2.lisp` | Modified | The tests that read removed slots, rewritten |
+| `test/helpers-m2.lisp`, `test/seed.modulate2.test.asd` | Modified | The new suite's place in modulate2's tests |
+| `doc/Log.FormOntology.md` | Modified | This section; step A2's commit |
+
 ## Outstanding Work
 
-- Step A3 of SEED-0028: renderings and their passes (SEED-D124 to SEED-D126,
-  SEED-D129), answering SEED-O85 and SEED-O86.
-- The `**Resolution:**` of each finding Phase A answers, for the steward to
-  write once its step is built (SEED-D130).
+- The `**Resolution:**` of SEED-O85, SEED-O86 and SEED-O90, for the steward
+  to write now that the steps answering them are built (SEED-D130).
+- Charting, in its own Plan (SEED-0029), on the classes as Phase A leaves
+  them; then the checkpoint, step C of SEED-0028, which revises Phase B
+  from charting's Log (SEED-O123).
+- SEED-O121 and SEED-O122 remain open: whether a request should keep the
+  rendering of its view, and whether a rendering should pass through
+  old-grammar components.
