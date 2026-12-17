@@ -22,6 +22,8 @@ decisions:
   - SEED-DRAFT-fin-chart-log-D5
   - SEED-DRAFT-fin-chart-log-D6
   - SEED-DRAFT-fin-chart-log-D7
+  - SEED-DRAFT-fin-chart-log-D8
+  - SEED-DRAFT-fin-chart-log-D9
 ---
 
 # Financial Charts with KLineChart: Development Log
@@ -252,6 +254,52 @@ and a figure still being drawn.
 **Alternatives:** Comparing only pixels, as SEED-D132 states it — rejected:
 the evaluator would need the stub axes too, and a failure would not say
 whether the shapes or their placing were wrong.
+
+### SEED-DRAFT-fin-chart-log-D8 — Add-ons declare their client assets, and a portal gathers them into its ext.js
+
+**Status:** Proposed
+**Context:** SEED-D131 gives `seed.mod.fin-chart` its own client assets,
+KLineChart and its compiled templates, for a portal's build to draw on, and
+SEED-O127 asks whether add-ons should declare them for portals to gather,
+or each portal name them. The server serves only a portal's `ui-browser/`
+directory; a portal's page loads two scripts, `ext.js`, the libraries it
+joins, and `int.js`, Seed's own client, which a test of the client compares
+with a build made without any add-on.
+**Decision:** An add-on declares its client assets with
+`declare-client-assets`, in `pla.browser.common`: libraries, as entries of
+a list of sources pinned by their digests (SEED-D89), and scripts, as
+functions writing their JavaScript. A portal gathers the assets of the
+add-ons it has loaded when it builds its client: its `:ext-js` retrieves
+their libraries with its own, checked against their digests, and joins
+them, then their scripts, into `ext.js`. `int.js` is left to Seed's own
+client.
+**Alternatives:** The portal naming each add-on's asset, as it names its
+other sources — rejected: every portal would repeat what the add-on knows,
+and keep it in step by hand. The add-ons' scripts in `int.js` — rejected:
+the client's test of `int.js` builds it without the add-ons, and their
+scripts need the libraries `ext.js` holds.
+
+### SEED-DRAFT-fin-chart-log-D9 — A chart is sent its series as decimals, with the period of its shortest interval, and its figures as their templates take them
+
+**Status:** Proposed
+**Context:** The chart component loads its bars and figures from its
+branch by request (SEED-D138). KLineChart takes bars as objects of a
+timestamp and prices, a symbol with a precision for its axis, and a
+period, which it uses to place times beyond its bars. Prices are kept as
+integers at their series' precision (SEED-DRAFT-fin-chart-log-D2).
+**Decision:** A branch answers its chart with `chart-data`: the name and
+precision of its series; its period, the shortest interval between its
+bars in the largest unit that measures it, so that daily bars with
+weekends between them are daily; its bars, with their prices as decimals;
+and its figures, each its identifier, the name of its template, its points
+as times and decimals, and its parameters keyed as its template's defaults
+are. The component sets the symbol, the period and a data loader that
+gives the bars once, then creates an overlay for each figure, locked until
+figures are edited on the chart (step 5).
+**Alternatives:** Prices as integers, with the axis formatting them —
+rejected: KLineChart's magnet, its crosshair and its axis read prices as
+they are given, and decimals for display store nothing. A period stated in
+the analysis's file — rejected: the bars already say it.
 
 ## Update 2026-12-16 — Step 1: the systems
 
@@ -715,7 +763,7 @@ Table: Files changed in step 3: the code at `76a6b60`, this Log at `262ff79`.
 
 ## Update 2026-12-17 — Step 4a: the compiler
 
-Step 4a of SEED-0029, the first half of step 4: definitions compiled to
+Landed at `19b2142`: step 4a of SEED-0029, the first half of step 4: definitions compiled to
 KLineChart's overlay templates, with the agreement tests in Node
 (SEED-D132). Step 4 is done in two parts: 4a, the compiler, needing no
 browser; 4b, KLineChart in the portal's client, the chart component, and
@@ -723,13 +771,15 @@ browser; 4b, KLineChart in the portal's client, the chart component, and
 
 ### The compiler
 
-`compile-figure`, in `seed.mod.fin-chart`, is a generic function
+`mod/seed.mod.fin-chart/compile.lisp:compile-figure@19b2142` is a generic
+function
 dispatched on the chart library; its method for `:klinechart` compiles a
 definition, with Parenscript, into an overlay template: its name,
 `seed-` and the definition's; a step for each anchor and one to finish, as
 KLineChart counts them; its magnet, as KLineChart names magnets; its
 parameters' defaults; its shapes function; and its `createPointFigures`.
-`figure-templates-script` writes the helpers and the templates of any
+`mod/seed.mod.fin-chart/compile.lisp:figure-templates-script@19b2142`
+writes the helpers and the templates of any
 definitions as one script, the same in any image, keeping the templates
 by name in `seedFinChartTemplates`.
 
@@ -738,7 +788,8 @@ shapes in data space from its points and parameters: each form of the
 definition becomes a call of a helper that derives what the evaluator
 derives for it — a segment, a level in value or in time with its label, a
 parallel, a circle, a rectangle, text — once, or for each ratio of a
-family. Its `createPointFigures` then turns the shapes into KLineChart's
+family (`mod/seed.mod.fin-chart/compile.lisp:compile-form@19b2142`). Its
+`createPointFigures` then turns the shapes into KLineChart's
 lines, circles, rectangles and text, through the chart's axes, placing
 times and extending segments as SEED-DRAFT-fin-chart-log-D6 gives it; a
 label shows its value in the series' precision, its ratio as a percentage
@@ -748,7 +799,7 @@ its anchors, while it is drawn, is a line through the points it has.
 
 On the client a point is a time in milliseconds and a value as the decimal
 it is, and a choice reaches it as the lowercase name of its keyword
-(`client-parameter-value`): what the client computes is drawn, and never
+(`mod/seed.mod.fin-chart/compile.lisp:client-parameter-value@19b2142`): what the client computes is drawn, and never
 stored (SEED-DRAFT-fin-chart-log-D2).
 
 ### Tests
@@ -782,7 +833,7 @@ shown as fractions failed the labels.
 
 ### Verification
 
-Table: The add-ons' test systems after step 4a.
+Table: The add-ons' test systems at `19b2142`.
 
 | Main system | Test system | Checks | Result |
 |---|---|---|---|
@@ -794,7 +845,7 @@ The sources compile with no warning. No other system loads
 
 ### Files
 
-Table: Files changed in step 4a.
+Table: Files changed in step 4a: the code at `19b2142`, this Log at `62b2325`.
 
 | File | Action | Description |
 |---|---|---|
@@ -806,17 +857,164 @@ Table: Files changed in step 4a.
 | `.gitignore` | Modified | The Node tests' fixtures |
 | `doc/Log.FinChart.md` | Modified | This section and its decisions; step 3's commit |
 
+## Update 2026-12-17 — Step 4b: KLineChart in the portal
+
+Step 4b of SEED-0029, the second half of step 4: KLineChart in the portal's
+client, the chart component, and `abcd`'s chart showing its analysis's
+bars and saved figures (SEED-D138).
+
+### KLineChart, pinned
+
+KLineChart 10.1.1's UMD build is a library of `seed.mod.fin-chart`,
+pinned by its SHA-256 digest at its versioned address on unpkg. The file
+there was checked against the npm package: the tarball of klinecharts
+10.1.1 matches the registry's sha512 integrity, and its
+`dist/umd/klinecharts.min.js` is the file at the address, byte for byte.
+It is Apache-2.0, and has no dependencies. The portal keeps it, as it keeps
+its other libraries, at `ui-browser/static/klinecharts.min.js`, tracked.
+
+### Client assets, declared and gathered
+
+The add-on declares its client assets — KLineChart, and the scripts of its
+templates and of its component — and the portal gathers them when it builds
+its `ext.js`, as SEED-DRAFT-fin-chart-log-D8 gives it, answering SEED-O127.
+`portal.demo1` now depends on `seed.mod.fin-chart`, and its `ext.js` is
+rebuilt: before the change, a rebuild here reproduced the tracked file
+exactly; after it, the file gains KLineChart and the add-on's scripts at
+its end, and nothing else.
+
+### The component
+
+`seedChart`, in Parenscript, registers itself with Alpine, as the editor
+does. On its element's start it registers the compiled templates with
+KLineChart, once for the page; makes a chart on its element; and asks the
+branch its parameters name for its data, with `(:chart (0))`, through the
+client's `fetchContact`, as the editor asks for its text. Given the reply,
+as SEED-DRAFT-fin-chart-log-D9 gives it, it sets the chart's symbol,
+period and data loader, which gives the bars once and then creates an
+overlay for each figure, locked. When its element leaves the page, it
+disposes of its chart.
+
+### The rendering and the branch
+
+`modulate2`'s case renders `:provision-chart`, as decided for now, as the
+registered component: an element with `x-data` naming `seedChart`, the
+system and branch of its value as its parameters, a height to draw in, and
+its label as its accessible name. `modulate2` knows nothing of charts but
+the component's name; the component is the add-on's.
+
+`abcd`'s `:chart` branch is rewritten: its pane holds a `:provision-chart`
+node labelled Chart, naming `abcd`'s chart branch; its banks are empty
+until figures are drawn and edited (step 5); and it answers the chart's
+request with `chart-data` for the analysis the list of analyses has
+chosen, read as data. Its old body — the dygraphs chart's data, read from
+the old files with their dates rewritten into bar indices, and its handling
+of the old client's figures — is gone with it; the client's dygraphs code,
+and the old figure editor, `:chentity`, remain until steps 6 and 8.
+
+### Tests
+
+- `seed.modulate2.test` gains `render-provision-chart`: the component,
+  its parameters, height and label, and no script.
+- `seed.mod.fin-chart.test` gains the suite `fc-client`: KLineChart
+  pinned; the add-on's assets declared; the component's script the same
+  each time; a series' period, for days with weekends between them, hours,
+  minutes, seconds, and a single bar; and a chart's data, as plists and as
+  the JSON the branch's reply writes. Its slow suite now runs a second file
+  in Node, `component.test.js`, of six tests: the component, against stubs
+  of Alpine, KLineChart and the client's functions, registers itself;
+  loads its data from the branch its parameters name; registers the
+  templates once for any number of charts; asks nothing of a branch it is
+  not given; sets the symbol, period and bars from a reply, then the
+  figures, locked, and gives no bars beyond the series; and is disposed of
+  once.
+- `seed.fin-chart.test` gains the suite `fc-chart`, through the portal: the
+  chart's pane holds the component naming abcd's chart branch; its request
+  is answered with the chosen analysis — `eurcad-proto`'s 48 bars and two
+  figures, `usdjpy-proto`'s bars and none; and the portal's client holds
+  KLineChart as pinned and the add-on's scripts.
+
+Run against six mutants, each failed the tests meant for it: templates
+registered by every chart failed the test of registering once; figures
+created before the bars, and figures left unlocked, failed the test of a
+reply; every series taken as daily failed the test of periods; prices sent
+in units, not decimals, failed the tests of a chart's data, in the add-on
+and through the portal; and the chart showing the first analysis whatever
+was chosen failed the test of following the choice.
+
+### Verification
+
+Table: The test systems after step 4b.
+
+| Main system | Test system | Checks | Result |
+|---|---|---|---|
+| `seed.generate` | `seed.generate.test` | 65 | All pass |
+| `seed.modulate2` | `seed.modulate2.test` | 464 | All pass |
+| `seed.keys` | `seed.keys.test` | 133 | All pass |
+| `seed.bridge.classic` | `seed.bridge.classic.test` | 34 | All pass |
+| `portal.demo1` | `seed.cms.test` | 299 | All pass |
+| `pla.browser.maple` | `seed.client.test` | 74, and 78 jsdom tests | All pass |
+| `seed.contact.http` | `seed.contact.http.test` | 39 | All pass |
+| `seed.app.fin-chart` | `seed.app.fin-chart.test` | 182 | All pass |
+| `seed.mod.fin-chart` | `seed.mod.fin-chart.test` | 43, and 16 tests in Node | All pass |
+| `abcd` | `seed.fin-chart.test` | 55 | All pass |
+
+The new sources give no warning. Changing `pla.browser.common` recompiles
+`pla.browser.maple`, whose warnings — an undefined `*misc-js*` where it is
+compiled, unused variables, and Parenscript's `log` redefined — are the
+same as a clean worktree at `19b2142` gives.
+
+### The check in a browser
+
+Left to the steward, as the Roadmap's step 4 ends with it:
+
+1. With the portal running, choose abcd, then EURCAD Proto in the list of
+   analyses: the chart pane shows 48 daily candles, from 2011-12-06 to
+   2012-02-14, its price axis to two places.
+2. The trend line runs from the low of 2011-12-14, 377.68, to the high of
+   2012-02-14, 509.56; the price retracement draws the same move and seven
+   levels from 2011-12-14 to the right edge, labelled from `509.56 (0.0%)`
+   at the top to `377.68 (100.0%)` at the foot, `428.06 (61.8%)` among
+   them.
+3. The figures are locked: dragging them moves nothing, while the chart
+   still pans and zooms.
+4. Choosing USDJPY Proto shows the same bars, and no figures.
+5. Seed's keys reach the chart's pane as a stop, and KLineChart's own keys,
+   from a listener on the whole document (SEED-O126), are noted for step 5.
+6. No error is logged.
+
+### Files
+
+Table: Files changed in step 4b.
+
+| File | Action | Description |
+|---|---|---|
+| `mod/seed.mod.fin-chart/client.lisp` | Created | KLineChart pinned; a chart's data; the component; the add-on's client assets |
+| `mod/seed.mod.fin-chart/package.lisp`, `seed.mod.fin-chart.asd` | Modified | The exports and imports; `pla.browser.common`; the file |
+| `mod/seed.mod.fin-chart/test/test-client.lisp`, `test/node/component.test.js` | Created | The suite `fc-client`; the component's tests in Node |
+| `mod/seed.mod.fin-chart/test/helpers.lisp`, `package.lisp`, `seed.mod.fin-chart.test.asd`, `test-compile.lisp` | Modified | The suite, the component's fixture and Node's second file; matchers; the file; the slow test's docstring |
+| `platform/browser/pla.browser.common/common.lisp`, `package.lisp` | Modified | Add-ons' client assets, declared and gathered |
+| `modulate2/modulate2.lisp` | Modified | `:provision-chart` rendered as the chart component |
+| `test/test-modulate2.lisp` | Modified | `render-provision-chart` |
+| `systems/abcd/seed.lisp` | Modified | The `:chart` branch: the component's pane, and the chart's data |
+| `portals/portal.demo1/demo1.lisp`, `portal.demo1.asd` | Modified | Add-ons' assets gathered into `ext.js`; `seed.mod.fin-chart` |
+| `portals/portal.demo1/ui-browser/static/klinecharts.min.js` | Created | KLineChart 10.1.1, as pinned |
+| `portals/portal.demo1/ui-browser/build/ext.js` | Modified | KLineChart and the add-on's scripts joined |
+| `test/test-chart.lisp` | Created | The suite `fc-chart` |
+| `test/helpers-fin-chart.lisp`, `seed.fin-chart.test.asd` | Modified | The suite; the file |
+| `doc/Log.FinChart.md` | Modified | This section and its decisions; step 4a's commit |
+
 ## Outstanding Work
 
 - The decisions of this Log — SEED-DRAFT-fin-chart-log-D1 to
-  SEED-DRAFT-fin-chart-log-D7 — are Proposed, for review.
+  SEED-DRAFT-fin-chart-log-D9 — are Proposed, for review.
+- The check in a browser that ends step 4, by the steward.
 - References to shared parameters, SEED-DRAFT-finchart-O5, a later step.
 - A format for regular data in files of fixed-width fields on lines of one
   width, as mainframes keep it, read faster than CSV: considered for later,
   as a structured data tool that series of bars could use.
-- Step 4b of SEED-0029: KLineChart, pinned, in the portal's client; add-ons
-  declaring their client assets, which a portal gathers when it builds its
-  client (SEED-O127); the chart component; the rendering of
-  `:provision-chart`, kept in `modulate2`'s case; and `abcd`'s chart
-  answering with its analysis's bars and figures (SEED-D138).
+- Step 5 of SEED-0029: editing — drawing a figure from a preset, dragging
+  with the magnet as drafts of its anchors, selection, Save and removal,
+  and the keys that drive the chart (SEED-D136; SEED-O124, SEED-O125,
+  SEED-O126).
 - Steps 5 to 8, as SEED-0029's Roadmap gives them.
