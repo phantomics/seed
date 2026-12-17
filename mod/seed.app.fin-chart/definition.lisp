@@ -23,12 +23,15 @@
 ;;;;                                by the ratio of its offset from C
 ;;;;   (circle A :through B)        the circle about A through B, its radius
 ;;;;                                scaled by the ratio
+;;;;   (rectangle A B)              the rectangle with corners at A and B,
+;;;;                                its far corner moved toward A by the ratio
 ;;;;   (text A TEXT)                text at A
 ;;;;
 ;;;; The ratio is that of a family (SEED-0012, "Families"): a definition's
 ;;;; (:family LEVELS FORM ...) clause derives its forms once for each ratio
 ;;;; of the parameter LEVELS, written as a percentage; outside a family the
-;;;; ratio is 100%.  E names an extension or a parameter choosing one, TEXT a
+;;;; ratio is 100%; ratios are kept as exact rationals, so that 61.8% is
+;;;; 309/500 of the way.  E names an extension or a parameter choosing one, TEXT a
 ;;;; string or a parameter of text, and PARTS lists what a label shows:
 ;;;; :ratio, :value and :time.  Forms are recognised by their operators'
 ;;;; names, so a definition may be written in any package.
@@ -59,6 +62,11 @@
 (defparameter +label-parts+ '(:ratio :value :time)
   "What a label may show.")
 
+(defparameter +reserved-keys+ '("ID" "ANCHORS" "PARAMETERS")
+  "The names of a figure's stored form's own keys, which no parameter may
+   take: its identifier, its anchors, and the key kept for a reference to
+   shared parameters (SEED-DRAFT-finchart-O5).")
+
 ;;; -----------------------------------------------------------------------
 ;;; Parameters
 ;;; -----------------------------------------------------------------------
@@ -73,7 +81,8 @@
    (options :initarg :options :initform nil :reader parameter-options
             :documentation "For a :CHOICE, the keywords it chooses among.")
    (default :initarg :default :reader parameter-default
-            :documentation "The value a figure that does not state the parameter takes."))
+            :documentation "The value a figure that does not state the parameter takes; for
+                           ratios, a list of exact rationals."))
   (:documentation "A parameter of a figure, which a figure's stored form may state."))
 
 (defun parameter-value-p (parameter value)
@@ -90,6 +99,10 @@
   (unless (and (consp spec) (symbolp (first spec)) (keywordp (second spec)))
     (definition-error name "a parameter is written (name type [:options …] [:default …]), not ~s" spec))
   (destructuring-bind (symbol type &rest keys) spec
+    (when (member (symbol-name symbol) +reserved-keys+ :test #'string=)
+      (definition-error name "a parameter may not be named ~(~a~), a key of every figure's stored form~
+                              ~:[~; or one kept for references to shared parameters (SEED-DRAFT-finchart-O5)~]"
+                        symbol (string= "PARAMETERS" (symbol-name symbol))))
     (unless (member type +parameter-types+)
       (definition-error name "the parameter ~(~a~) is of the type ~s, not one of ~{~s~^, ~}"
                         symbol type +parameter-types+))
@@ -115,6 +128,9 @@
         (unless (parameter-value-p parameter (parameter-default parameter))
           (definition-error name "the default of ~(~a~), ~s, is not a value it may take"
                             symbol (parameter-default parameter)))
+        (when (eq type :ratios)
+          (setf (slot-value parameter 'default)
+                (mapcar #'exact-number (parameter-default parameter))))
         parameter))))
 
 ;;; -----------------------------------------------------------------------
@@ -211,11 +227,14 @@
                (keys more '(:through))
                (unless (getf more :through) (fail "~s names the anchor it passes :through" form))
                (anchor (getf more :through))))
+            ((operator-p form "RECTANGLE")
+             (unless (= 3 (length form)) (fail "~s names the two anchors at its corners" form))
+             (anchor (second form)) (anchor (third form)))
             ((operator-p form "TEXT")
              (unless (= 3 (length form)) (fail "~s names an anchor and its text" form))
              (anchor (second form))
              (unless (stringp (third form)) (parameter-of (third form) :text)))
-            (t (fail "~s is not a form of the language: segment, level, parallel, circle or text"
+            (t (fail "~s is not a form of the language: segment, level, parallel, circle, rectangle or text"
                      form))))))
 
 (defun make-figure-definition (name clauses)

@@ -7,8 +7,10 @@
 ;;;;   (:trend-line :id "f1" :anchors (("2011-12-06" 392.54) ("2012-01-17" 401.2))
 ;;;;    :extend :right)
 ;;;;
-;;;; A figure read as data is checked against its definition, and an error
-;;;; is reported in the figure's terms.
+;;;; A figure is read at the precision of the series it is drawn on: its
+;;;; anchors' values are kept as integers in units of that precision, and
+;;;; written back as readable decimals.  A figure read as data is checked
+;;;; against its definition, and an error is reported in the figure's terms.
 
 (in-package #:seed.app.fin-chart)
 
@@ -18,12 +20,15 @@
              (write-string (figure-error-message condition) stream)))
   (:documentation "Signalled when a figure's stored form does not suit its definition."))
 
-(defstruct (figure (:constructor %make-figure (definition id anchors parameters)))
-  "A figure: its definition, its identifier, its anchors, each a list of a
-   time in milliseconds since the Unix epoch and a value, and its
-   parameters, a plist of every parameter of its definition."
+(defstruct (figure (:constructor %make-figure (definition id precision anchors parameters)))
+  "A figure: its definition, its identifier, the precision of its values in
+   decimal places, its anchors, each a list of a time in milliseconds since
+   the Unix epoch and a value in units of its precision, both integers, and
+   its parameters, a plist of every parameter of its definition, ratios as
+   exact rationals."
   (definition nil :read-only t)
   (id nil :read-only t)
+  (precision 0 :read-only t)
   (anchors nil :read-only t)
   (parameters nil :read-only t))
 
@@ -38,13 +43,18 @@
     (:ratios "a list of ratios, as real numbers written as percentages")
     (:text "text, a string")))
 
-(defun read-figure (form)
-  "The figure FORM, a figure's stored form, states, checked against its
-   definition: its identifier a string; its anchors as many as the
-   definition's, each an ISO 8601 time and a real value; and each parameter
-   it states one of the definition's, with a value it may take.  The
-   parameters it does not state take their defaults.  Signal a
-   FIGURE-ERROR otherwise."
+(defun read-figure (form &key (precision (error "A figure is read at the precision of its series, given as :precision.")))
+  "The figure FORM, a figure's stored form, states, at PRECISION decimal
+   places, checked against its definition: its identifier a string; its
+   anchors as many as the definition's, each an ISO 8601 time and a real
+   value of no more than PRECISION decimal places; and each parameter it
+   states one of the definition's, with a value it may take.  The
+   parameters it does not state take their defaults.  A value read as a
+   float is taken as the decimal it was written as.  Signal a FIGURE-ERROR
+   otherwise."
+  (unless (and (integerp precision) (<= 0 precision +most-decimal-places+))
+    (error "A precision is a number of decimal places from 0 to ~d, not ~s."
+           +most-decimal-places+ precision))
   (unless (and (consp form) (keywordp (first form)))
     (error 'figure-error
            :message (format nil "A figure is a list beginning with the name of its definition, not ~s."
@@ -79,7 +89,10 @@
                                     (unless (and milliseconds (realp value) (null more))
                                       (fail "has the anchor ~(~a~) as ~s, not a list of an ISO 8601 time in UTC and a value"
                                             anchor-name anchor))
-                                    (list milliseconds (float value 1d0)))))))
+                                    (list milliseconds
+                                          (or (to-units value precision)
+                                              (fail "has the anchor ~(~a~) at the value ~s, which has more decimal places than its precision of ~d"
+                                                    anchor-name value precision))))))))
              (parameters
                (loop :for parameter :in (definition-parameters definition)
                      :for key := (parameter-key parameter)
@@ -88,21 +101,28 @@
                            (fail "has ~s as its ~(~a~), which must be ~a"
                                  value key (parameter-description parameter)))
                      :append (list key (if (eq :ratios (parameter-type parameter))
-                                           (copy-list value)
+                                           (mapcar #'exact-number value)
                                            value)))))
         (loop :for key :in plist :by #'cddr
               :unless (or (member key '(:id :anchors))
                           (find key (definition-parameters definition) :key #'parameter-key))
                 :do (fail "states ~s, which is not one of its parameters~:[~;~:*, ~{~(~s~)~^, ~}~]"
                           key (mapcar #'parameter-key (definition-parameters definition))))
-        (%make-figure definition id anchors parameters)))))
+        (%make-figure definition id precision anchors parameters)))))
 
 (defun figure-form (figure)
   "FIGURE's stored form: its definition's name, its identifier, its anchors
    as ISO 8601 times and values, and every parameter, in its definition's
-   order."
+   order (SEED-DRAFT-fin-chart-log-D3).  Values and ratios are numbers that
+   print as readable decimals, when the float format the form is printed
+   with is double-float."
   (list* (definition-name (figure-definition figure))
          :id (figure-id figure)
          :anchors (loop :for (time value) :in (figure-anchors figure)
-                        :collect (list (format-time time) value))
-         (copy-list (figure-parameters figure))))
+                        :collect (list (format-time time)
+                                       (from-units value (figure-precision figure))))
+         (loop :for (key value) :on (figure-parameters figure) :by #'cddr
+               :for parameter :in (definition-parameters (figure-definition figure))
+               :append (list key (if (eq :ratios (parameter-type parameter))
+                                     (mapcar #'decimal-number value)
+                                     value)))))

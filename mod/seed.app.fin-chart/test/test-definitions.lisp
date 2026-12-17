@@ -22,11 +22,12 @@
 
 (def-test the-retracements-levels-are-traders ()
   "The price retracement's levels default to those traders draw, as
-   percentages, with 78.6; the time retracement's to SEED-0012's sketch."
+   percentages, with 78.6; the time retracement's to SEED-0012's sketch;
+   both as exact rationals."
   (flet ((levels (name)
            (parameter-default (first (definition-parameters (find-chart-figure name))))))
-    (assert-that (levels :price-retracement) (contains 0 23.6d0 38.2d0 50 61.8d0 78.6d0 100))
-    (assert-that (levels :time-retracement) (contains 0 38.2d0 61.8d0 100))))
+    (assert-that (levels :price-retracement) (contains 0 236/10 382/10 50 618/10 786/10 100))
+    (assert-that (levels :time-retracement) (contains 0 382/10 618/10 100))))
 
 (def-test a-definition-holds-what-its-clauses-state ()
   "DEFINE-CHART-FIGURE registers, under the keyword of its name, a
@@ -71,7 +72,8 @@
                              '((:anchors cl-user::p cl-user::q)
                                (:figures (cl-user::segment cl-user::p cl-user::q)))))
     (let ((shapes (evaluate-figure (read-figure '(:other-package-line :id "o1"
-                                                   :anchors (("2011-12-06" 1) ("2011-12-07" 2)))))))
+                                                   :anchors (("2011-12-06" 1) ("2011-12-07" 2)))
+                                                 :precision 0))))
       (assert-that (mapcar #'first shapes) (contains :segment))
       (assert-that (mapcar #'rest shapes) (contains (has-plist-entries :extend :none))))))
 
@@ -103,6 +105,8 @@
              ((:anchors a b c) (:parameters (x :ratios)) (:family x (parallel (segment a b))))
              ((:anchors a b c) (:parameters (x :ratios)) (:family x (parallel (level :value a b) :through c)))
              ((:anchors a b) (:figures (circle a)))
+             ((:anchors a b) (:figures (rectangle a)))
+             ((:anchors a b) (:figures (rectangle a c)))
              ((:anchors a) (:parameters (x :choice :options (:one))) (:figures (text a x)))
              ((:anchors a) (:figures (text a)))
              ((:anchors a b) (:parameters (x :text)) (:family x (segment a b)))
@@ -117,6 +121,9 @@
              ((:anchors a b) (:parameters (x :text :colour :red)) (:figures (segment a b)))
              ((:anchors a b) (:parameters (x :text) (x :text)) (:figures (segment a b)))
              ((:anchors a b) (:parameters (a :text)) (:figures (segment a b)))
+             ((:anchors a b) (:parameters (id :text)) (:figures (segment a b)))
+             ((:anchors a b) (:parameters (anchors :text)) (:figures (segment a b)))
+             ((:anchors a b) (:parameters (parameters :text)) (:figures (segment a b)))
              ((:anchors a b) (:figures (segment a b)) (:colour :red))
              ((:anchors a b) (:figures (segment a b)) (:magnet :sticky))
              ((:anchors a b) (:figures (segment a b)) "late documentation")))

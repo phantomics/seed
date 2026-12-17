@@ -37,6 +37,7 @@
            #:figure-form
            #:figure-definition
            #:figure-id
+           #:figure-precision
            #:figure-anchors
            #:figure-parameters
            #:figure-parameter

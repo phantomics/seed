@@ -47,15 +47,6 @@
   "The time TEXT states, in milliseconds since the Unix epoch."
   (or (parse-time text) (error "~s is not a time." text)))
 
-(defun near (a b &optional (tolerance 1d-9))
-  "True if the numbers A and B differ by no more than TOLERANCE of the
-   larger, or by no more than TOLERANCE where both are small."
-  (<= (abs (- a b)) (* tolerance (max 1 (abs a) (abs b)))))
-
-(defun point-near (a b)
-  "True if the points A and B, each a list of a time and a value, are near."
-  (and (near (first a) (first b)) (near (second a) (second b))))
-
 (defun shapes-of (kind shapes)
   "The SHAPES whose kind is KIND."
   (remove kind shapes :key #'first :test-not #'eq))

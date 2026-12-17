@@ -17,6 +17,7 @@
   :in-order-to ((test-op (test-op "seed.app.fin-chart.test")))
   :components ((:file "package")
                (:file "time")
+               (:file "number")
                (:file "definition")
                (:file "figure")
                (:file "evaluate")

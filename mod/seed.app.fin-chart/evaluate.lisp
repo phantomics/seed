@@ -3,18 +3,21 @@
 ;;;; The evaluator in Lisp (SEED-D132): the geometry a figure derives from its
 ;;;; anchors and parameters, in data space, for the server's own use and for
 ;;;; the agreement tests of the compilers for chart libraries.  It derives
-;;;; three kinds of shape, each a plist of plain data, a point being a list
-;;;; of a time, in milliseconds since the Unix epoch, and a value:
+;;;; four kinds of shape, each its kind and then a plist of plain data, a
+;;;; point being a list of a time, in milliseconds since the Unix epoch, and
+;;;; a value, in units of the figure's precision:
 ;;;;
 ;;;;   (:segment :from POINT :to POINT :extend EXTENSION)
 ;;;;   (:circle :centre POINT :through POINT)
+;;;;   (:rectangle :from POINT :to POINT)
 ;;;;   (:text :at POINT :text STRING)
 ;;;;
 ;;;; and labels, (:label :at POINT …), with the :ratio, :value and :time
 ;;;; their form asks for.  Levels are segments: one in value runs from the
 ;;;; earlier anchor's time to the later's; one in time runs from the lower
-;;;; anchor's value to the higher's, extended both ways.  Every number is a
-;;;; double float.
+;;;; anchor's value to the higher's, extended both ways.  Every number is
+;;;; exact: an integer, or a rational where a ratio falls between units,
+;;;; rounded only where it is shown or drawn (SEED-DRAFT-fin-chart-log-D2).
 
 (in-package #:seed.app.fin-chart)
 
@@ -23,7 +26,7 @@
   (+ from (* ratio (- to from))))
 
 (defun point (time value)
-  (list (float time 1d0) (float value 1d0)))
+  (list time value))
 
 (defun evaluate-form (form environment ratio percent)
   "The shapes FORM derives, ENVIRONMENT binding the definition's anchors to
@@ -36,7 +39,7 @@
            (label (parts at &key value time)
              (when parts
                (list (append (list :label :at at)
-                             (and (member :ratio parts) (list :ratio (float percent 1d0)))
+                             (and (member :ratio parts) (list :ratio percent))
                              (and (member :value parts) value (list :value value))
                              (and (member :time parts) time (list :time time)))))))
     (cond
@@ -82,6 +85,12 @@
            (list (list :circle :centre (point time-c value-c)
                        :through (point (interpolate time-c time-r ratio)
                                        (interpolate value-c value-r ratio)))))))
+      ((operator-p form "RECTANGLE")
+       (destructuring-bind (a b) (rest form)
+         (destructuring-bind ((time-a value-a) (time-b value-b)) (list (value-of a) (value-of b))
+           (list (list :rectangle :from (point time-a value-a)
+                       :to (point (interpolate time-a time-b ratio)
+                                  (interpolate value-a value-b ratio)))))))
       ((operator-p form "TEXT")
        (destructuring-bind (at text) (rest form)
          (list (list :text :at (value-of at)
@@ -100,10 +109,10 @@
                                         (figure-parameter figure (parameter-key parameter)))))))
     (append
      (loop :for form :in (definition-figures definition)
-           :append (evaluate-form form environment 1d0 100))
+           :append (evaluate-form form environment 1 100))
      (loop :for (ratios . forms) :in (definition-families definition)
            :append (loop :for percent :in (cdr (assoc ratios environment))
                          :append (loop :for form :in forms
                                        :append (evaluate-form form environment
-                                                              (/ (float percent 1d0) 100d0)
+                                                              (/ percent 100)
                                                               percent)))))))
