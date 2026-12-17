@@ -52,15 +52,21 @@ Project-specific facts the skills cannot infer:
 
 - Compass namespace: SEED
 - Test directory: test/, shared by seven test systems, each with its own package
-  and helpers file (a known deviation, SEED-O76)
+  and helpers file (a known deviation, SEED-O76); an add-on in mod/ keeps its
+  test system in its own test/ directory, mod/<add-on>/test/ (SEED-D131)
 - Test-system form: a sibling system named for the system it tests, with
   `.test`: seed.generate.test, seed.modulate2.test, seed.keys.test,
   seed.bridge.classic.test, seed.contact.http.test, seed.client.test (for
   pla.browser.maple) and seed.cms.test (for portal.demo1, which loads the CMS
-  and wiki branches of demo.access)
+  and wiki branches of demo.access); and, in mod/, seed.app.fin-chart.test and
+  seed.mod.fin-chart.test
+- New systems: Quicklisp finds Seed's systems through the index of
+  ~/quicklisp/local-projects, which a new .asd deep in the tree does not
+  update; run `(ql:register-local-projects)` once after adding one
 - Run command: `sbcl --non-interactive --eval '(asdf:test-system :seed.keys)'`,
   likewise for seed.generate, seed.modulate2, seed.bridge.classic,
-  seed.contact.http, pla.browser.maple and portal.demo1; seed.client.test also
+  seed.contact.http, pla.browser.maple, portal.demo1, seed.app.fin-chart and
+  seed.mod.fin-chart; seed.client.test also
   runs the client's jsdom tests in Node (`npm install` in test/client first),
   which `(seed.client.test:run-all-tests :skip-slow t)` leaves out, and
   seed.contact.http.test starts the HTTP service on a free port, which
