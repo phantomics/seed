@@ -39,6 +39,7 @@ Table: Documents in the SEED namespace.
 | [SEED-0027](Log.Sorting.md) | Sorting Development Log | Log | project | Implemented | — |
 | [SEED-0028](Plan.FormOntology.md) | The Form Ontology Refactor: Development Plan | Plan | project | Accepted | modulate2 |
 | [SEED-0029](Plan.FinChart.md) | Financial Charts with KLineChart: Development Plan | Plan | project | Accepted | fin-chart |
+| [SEED-DRAFT-fin-chart-log](Log.FinChart.md) | Financial Charts with KLineChart: Development Log | Log | project | Draft | fin-chart |
 | [SEED-DRAFT-form-ontology-log](Log.FormOntology.md) | The Form Ontology Refactor: Development Log | Log | project | Draft | modulate2 |
 
 Table: Decision, open-question, and memo records in the SEED namespace.

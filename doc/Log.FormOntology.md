@@ -219,19 +219,21 @@ Table: Files changed in step A2, at `e12e953`.
 
 ## Update 2026-12-16 — Step A3: renderings and their passes
 
-Step A3 of SEED-0028: a rendering runs the passes over a tree and keeps
+Landed at `9209af1`: step A3 of SEED-0028. A rendering runs the passes over a tree and keeps
 their results beside it, so that rendering reads the tree and writes
 nothing into it (SEED-D124 to SEED-D126), answering SEED-O85 and SEED-O86.
 Phase A is complete with it.
 
 ### The rendering
 
-A `rendering` is a structure holding its medium and four tables keyed by
+A `rendering` (`modulate2/modulate2.lisp:rendering@9209af1`) is a
+structure holding its medium and four tables keyed by
 node, compared with `eq`: the membership of fields, collections and
 submitting nodes; the controls generated for each node's header; the marks
 of each item of a sortable sequence; and each node's count of stops. The
 around-method on `generate` makes one with `make-rendering` when it meets a
-root with no rendering current, and binds it to `*rendering*` for the call;
+root with no rendering current
+(`modulate2/modulate2.lisp:make-rendering@9209af1`), and binds it to `*rendering*` for the call;
 the catch-all method for old-grammar components binds none, so that a
 manifestation inside one begins a rendering of its own, as it began a
 resolution of membership of its own before (SEED-O122). `render` reaches
@@ -239,11 +241,13 @@ the same around-method, and needs nothing more.
 
 Functions of a node read the tables in place of the slots:
 `rendered-collections`, `rendered-record`, `rendered-submits-to`,
-`rendered-controls`, `rendered-sorting` and `rendered-stop-count`, each
+`rendered-controls`, `rendered-sorting` and `rendered-stop-count`
+(`modulate2/modulate2.lisp:rendered-stop-count@9209af1`), each
 reading the current rendering or one it is given, and signalling an error
 with none current, since the results of the passes exist only while their
 tree is rendered. `with-rendering` makes a rendering current, and
-`add-rendered-controls` gives a node controls in one. The six slots of
+`modulate2/modulate2.lisp:add-rendered-controls@9209af1` gives a node
+controls in one. The six slots of
 pass results leave `manifestation` with their accessors and exports —
 `%collections`, `%field-record`, `%submits-to`, `%controls`, `%sorting` and
 the flag `%defaults-applied` — and the base class holds eleven slots, where
@@ -251,7 +255,7 @@ it held eighteen before Phase A.
 
 ### The passes
 
-**Membership.** `modulate2/modulate2.lisp:resolve-membership@e12e953` now
+**Membership.** `modulate2/modulate2.lisp:resolve-membership@9209af1` now
 returns, as a second value, the membership as a table, and writes nothing
 into the tree; its first value, the field descriptors, is as it was, so
 that `view-fields` and the validation of a submission are unchanged. The
@@ -259,13 +263,17 @@ variable that kept it from running twice in a rendering,
 `*membership-resolved*`, is gone.
 
 **Affordances and stops.** The Tier-1 defaults return what they make.
-`apply-modality-defaults` returns a list of entries, each a node and the
+`modulate2/modulate2.lisp:apply-modality-defaults@9209af1` returns a list
+of entries, each a node and the
 `:controls` and `:sorting` marks the defaults give it, and its method for
 sequences merges what its defaults return, a later default's controls
-shown before an earlier's, as headers have shown them. The remove controls
+shown before an earlier's, as headers have shown them
+(`modulate2/modulate2.lisp:merge-affordances@9209af1`). The remove controls
 and drag handles are built with their member's context, which
-`modulate2/modulate2.lisp:make-control@e12e953` and the drag handle's
-constructor now take as an argument (SEED-D126). The pass walks the tree
+`modulate2/modulate2.lisp:make-control@9209af1` and
+`modulate2/modulate2.lisp:make-drag-handle@9209af1` now take as an
+argument (SEED-D126). The pass
+(`modulate2/modulate2.lisp:run-affordance-pass@9209af1`) walks the tree
 from its leaves, keeping each node's affordances, then counting the stops
 of each of its members. The flag that guarded the defaults,
 `modulate2/modulate2.lisp:ensure-defaults@e12e953`, and the recursive
@@ -284,12 +292,14 @@ control is a stop of the member it is given to, and the sorting default's
 mark makes an item that holds no stops a stop, and one that holds stops a
 group, counted as two. So each node's count is recorded once, by its
 parent, after the parent's defaults have given it its controls and marks;
-the root's count is recorded last. The sorting default decides whether an
+the root's count is recorded last
+(`modulate2/modulate2.lisp:record-stop-count@9209af1`). The sorting
+default (`modulate2/modulate2.lisp:apply-sorting-default@9209af1`) decides whether an
 item is a group from what the item counts before it is marked, counting the
-controls the sequence's other defaults have given it, without recording
-it. This is how the pass meets SEED-D125, which describes a count computed
-and then revised by the parent, for marks; the result is the same, and the
-counts' order is the one the old recursive count gave.
+controls the sequence's other defaults have given it
+(`modulate2/modulate2.lisp:tally-stops@9209af1`), without recording it,
+as SEED-D125 now describes; the counts are those the old recursive count
+gave.
 
 Writing the tests showed that the reducing and sorting defaults never give
 controls to the same members. Sorting requires a name (SEED-D113), and a
@@ -336,7 +346,7 @@ counted as holding none failed the test of the error.
 
 ### Verification
 
-Table: The test systems after step A3.
+Table: The test systems at `9209af1`.
 
 | Main system | Test system | Checks | Result |
 |---|---|---|---|
@@ -359,7 +369,7 @@ warning; the one `modulate2` gives is older, as "Starting Point" records.
 
 ### Files
 
-Table: Files changed in step A3.
+Table: Files changed in step A3, at `9209af1`, and this Log at `d504aa2`.
 
 | File | Action | Description |
 |---|---|---|
