@@ -15,4 +15,5 @@
   :depends-on ("parenscript" "seed.modulate2" "seed.app.fin-chart")
   ;; The tests, which (asdf:test-system :seed.mod.fin-chart) runs.
   :in-order-to ((test-op (test-op "seed.mod.fin-chart.test")))
-  :components ((:file "package")))
+  :components ((:file "package")
+               (:file "compile")))

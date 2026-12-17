@@ -8,9 +8,10 @@
   :author "Andrew Sengul"
   :license "GPL-3.0"
   :serial t
-  :depends-on ("seed.mod.fin-chart" "fiveam" "hamcrest/fiveam")
+  :depends-on ("seed.mod.fin-chart" "fiveam" "hamcrest/fiveam" "com.inuoe.jzon")
   :components ((:file "package")
                (:file "helpers")
-               (:file "test-system"))
+               (:file "test-system")
+               (:file "test-compile"))
   :perform (test-op (o s)
              (uiop:symbol-call :seed.mod.fin-chart.test :run-all-tests)))

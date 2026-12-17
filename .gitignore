@@ -33,6 +33,10 @@ node_modules/
 # The views and client the client tests generate before running
 test/client/fixtures/
 
+# The templates and cases the fin-chart compiler's tests generate before
+# running Node
+mod/seed.mod.fin-chart/test/node/fixtures/
+
 # The pragmatic-dnd interface's bundle, built by npm
 portals/portal.demo1/ui-browser/npm-interfaces/pragmatic-dnd/build/
 
