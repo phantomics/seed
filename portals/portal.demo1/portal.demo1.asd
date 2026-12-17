@@ -22,6 +22,7 @@ systems, among them Philo's file access and the Classic CMS."
                "seed.contact.http"
                 "pla.browser.maple"
                 "app.chart"
+                "abcd/analysis"
                 "classic.models.common"
                 "demo.access"
                 )

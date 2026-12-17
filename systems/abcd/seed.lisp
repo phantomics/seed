@@ -100,6 +100,12 @@
       (cond (uimod (values nil t))
             (t "This is a financial chart analysis tool.")))))
 
+(defun old-chart-file (chart-path)
+  "The old-grammar chart file of the analysis at CHART-PATH, if it has one.
+   Analyses are now data (SEED-D135), and have none: the old chart and its
+   figure editor find nothing until KLineChart replaces them (SEED-0029)."
+  (probe-file (format nil "~a/chart.lisp" chart-path)))
+
 (defun init-chart-entities (state &optional refresh)
   (when (and state (of-state :- :chart-point))
     (when (and (or refresh (not (of-state :- :chart-entities)))
@@ -107,10 +113,10 @@
                     (of-state :- :chart-paths)))
       (let ((chart-path (namestring (nth (of-state :- :chart-point)
                                          (of-state :- :chart-paths)))))
-        
-        (instantiate-priority-macro-reader (load (format nil "~a/chart.lisp" chart-path)))
-        (of-state :- :chart-entities (from-system-file *system* (format nil "~a/chart.lisp" chart-path)
-                                                       :chart-entities))))))
+        (when (old-chart-file chart-path)
+          (instantiate-priority-macro-reader (load (format nil "~a/chart.lisp" chart-path)))
+          (of-state :- :chart-entities (from-system-file *system* (format nil "~a/chart.lisp" chart-path)
+                                                         :chart-entities)))))))
 
 (defun manifest-file-listing (is-creating path)
   (append (and is-creating
@@ -123,10 +129,11 @@
                          "Testing."
                          (dx (uicc-button :role ((call :n :form-input)))
                              "cancel"))))
+          ;; Each analysis's properties, read from its file as data (SEED-D135).
           (loop :for ix :from 0 :for dir :in (uiop:subdirectories path)
-                :append (let ((props (from-system-file *system* (format nil "~a/chart.lisp" dir)
-                                                       :properties)))
-                          (destructuring-bind (&key name description) (rest props)
+                :append (let ((props (and (probe-file (abcd.analysis:analysis-file dir))
+                                          (abcd.analysis:read-analysis-properties dir))))
+                          (destructuring-bind (&key (name "") (description "") &allow-other-keys) props
                             (and props (list (dx (uic-series :type (:series))
                                                  (list (dx (uicc-button :role ((contact-refreshing
                                                                                 :a (list :point ix))))
@@ -212,6 +219,8 @@
              (let* ((collected)
                     (ex-lines)
                     (chart-spec (and (of-state :- :chart-point) (of-state :- :chart-paths)
+                                     (old-chart-file (namestring (nth (of-state :- :chart-point)
+                                                                      (of-state :- :chart-paths))))
                                      (from-system-file
                                       *system* (format nil "~a/chart.lisp"
                                                        (namestring (nth (of-state :- :chart-point)
@@ -293,17 +302,19 @@
                (case (intern (string-upcase (rest input)) "KEYWORD")
                  (:save (let ((output))
                           (setf output (format nil "(progn~%~{~a~%~})" chart-entities))
-                          (setf (from-system-file *system* (format nil "~a/chart.lisp" chart-path)
-                                                  :chart-entities :as-string t)
-                                output))))))
+                          (when (old-chart-file chart-path)
+                            (setf (from-system-file *system* (format nil "~a/chart.lisp" chart-path)
+                                                    :chart-entities :as-string t)
+                                  output)))))))
             (t (case (intern (string-upcase mode) "KEYWORD")
                  (:chart-data
                   ;; (print (list :cc (of-state :- :chart-point)))
                   (let* ((chart-path (namestring (nth (of-state :- :chart-point)
                                                       (of-state :- :chart-paths))))
-                         (data (second (third (second (from-system-file
-                                                       *system* (format nil "~a/chart.lisp" chart-path)
-                                                       :chart-entities)))))
+                         (data (and (old-chart-file chart-path)
+                                    (second (third (second (from-system-file
+                                                            *system* (format nil "~a/chart.lisp" chart-path)
+                                                            :chart-entities))))))
                          (line-index -1))
                     ;; (print (list :dd data))
                     ;; (file-to-string data)
@@ -506,12 +517,13 @@
                       (case (intern (string-upcase action) "KEYWORD")
                         (:save (let ((output))
                                  ;; (setf output (format nil "(progn~%~{~a~%~})" chart-entities))
-                                 (setf output (and state (of-state :- :chart-entities))
-                                       (from-system-file *system* (format nil "~a/chart.lisp" chart-path)
-                                                         :chart-entities)
-                                       (of-state :- :chart-entities))
-                                 (instantiate-priority-macro-reader
-                                   (load (format nil "~a/chart.lisp" chart-path)))
+                                 (when (old-chart-file chart-path)
+                                   (setf output (and state (of-state :- :chart-entities))
+                                         (from-system-file *system* (format nil "~a/chart.lisp" chart-path)
+                                                           :chart-entities)
+                                         (of-state :- :chart-entities))
+                                   (instantiate-priority-macro-reader
+                                     (load (format nil "~a/chart.lisp" chart-path))))
                                  output))
                         (:add-span
                          ;; (of-state :- :line-templater
