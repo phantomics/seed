@@ -12,7 +12,13 @@
   :license "GPL-3.0"
   :version "0.0.1"
   :serial t
-  :depends-on ()
+  :depends-on ("cl-csv")
   ;; The tests, which (asdf:test-system :seed.app.fin-chart) runs.
   :in-order-to ((test-op (test-op "seed.app.fin-chart.test")))
-  :components ((:file "package")))
+  :components ((:file "package")
+               (:file "time")
+               (:file "definition")
+               (:file "figure")
+               (:file "evaluate")
+               (:file "presets")
+               (:file "bars")))

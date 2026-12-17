@@ -14,9 +14,51 @@
 (def-suite fc-system :in app.fin-chart
   :description "The system: its place among Seed's layers")
 
+(def-suite fc-time :in app.fin-chart
+  :description "Times as figures store them: ISO 8601 text, read into milliseconds")
+
+(def-suite fc-definitions :in app.fin-chart
+  :description "Figure definitions: their clauses, their language, and the checks made when they are made")
+
+(def-suite fc-figures :in app.fin-chart
+  :description "Figures read as data and checked against their definitions, and their stored forms")
+
+(def-suite fc-geometry :in app.fin-chart
+  :description "The evaluator: the geometry each preset derives from its anchors")
+
+(def-suite fc-series :in app.fin-chart
+  :description "Series of bars read from CSV")
+
 ;;; -----------------------------------------------------------------------
 ;;; Helpers
 ;;; -----------------------------------------------------------------------
+
+(defmacro with-clean-figures (() &body body)
+  "Run BODY with a registry of figure definitions of its own, holding the
+   presets, so that the definitions BODY makes leave no trace."
+  `(let ((*chart-figures* (let ((copy (make-hash-table)))
+                            (maphash (lambda (name definition)
+                                       (setf (gethash name copy) definition))
+                                     *chart-figures*)
+                            copy)))
+     ,@body))
+
+(defun ms (text)
+  "The time TEXT states, in milliseconds since the Unix epoch."
+  (or (parse-time text) (error "~s is not a time." text)))
+
+(defun near (a b &optional (tolerance 1d-9))
+  "True if the numbers A and B differ by no more than TOLERANCE of the
+   larger, or by no more than TOLERANCE where both are small."
+  (<= (abs (- a b)) (* tolerance (max 1 (abs a) (abs b)))))
+
+(defun point-near (a b)
+  "True if the points A and B, each a list of a time and a value, are near."
+  (and (near (first a) (first b)) (near (second a) (second b))))
+
+(defun shapes-of (kind shapes)
+  "The SHAPES whose kind is KIND."
+  (remove kind shapes :key #'first :test-not #'eq))
 
 (defun dependency-name (dependency)
   "The name of the system DEPENDENCY, an entry of a :depends-on list, or NIL
