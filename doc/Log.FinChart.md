@@ -1012,19 +1012,20 @@ Table: Files changed in step 4b: the code at `0ecc93b`, this Log at `9c80171`.
 
 ## Update 2026-12-17 — Step 4c: the blind view
 
-Step 4c of SEED-0029: an analysis viewed blind, its dates and name
+Landed at `eb96f3f`: step 4c of SEED-0029, an analysis viewed blind, its dates and name
 withheld, its data kept whole (SEED-D140; SEED-D134 as amended), before
 step 5, so that what the chart reports is converted from its first draft.
 
 ### Counted time
 
 `seed.app.fin-chart` counts a time among a series' bars, exactly:
-`time-count` gives the last bar 0 and each bar before it one less, a time
+`mod/seed.app.fin-chart/blind.lisp:time-count@eb96f3f` gives the last bar 0 and each bar before it one less, a time
 between two bars the fraction of the way between their counts, and a time
 beyond them a count by the first or last interval — a day, for a series of
 one bar — so that weekends and sessions take no counts, and a count falls
 where the chart places its time (SEED-DRAFT-fin-chart-log-D6).
-`count-time` is its inverse, exact. A count is sent to the chart as a
+`mod/seed.app.fin-chart/blind.lisp:count-time@eb96f3f` is its inverse,
+exact. A count is sent to the chart as a
 synthetic timestamp, a count's worth of days from a fixed origin,
 2000-01-01, with `count-timestamp`, and converted back with
 `timestamp-count`.
@@ -1032,7 +1033,8 @@ synthetic timestamp, a count's worth of days from a fixed origin,
 ### The blind chart
 
 An analysis whose properties say `:blind t` is viewed blind; any other
-value but `nil` is refused. `chart-data`, given `:blind`, sends no name,
+value but `nil` is refused. `mod/seed.mod.fin-chart/client.lisp:chart-data@eb96f3f`,
+given `:blind`, sends no name,
 every time of its bars and its figures' points as the synthetic timestamp
 of its count, a period of a day, and, under `:blind`, the origin and unit
 of the synthetic timestamps. A chart not viewed blind is sent nothing under
@@ -1043,7 +1045,8 @@ count, whole, with a true minus sign before a count back from the last bar:
 `−47`. Prices are shown as they are (SEED-O130).
 
 The list of analyses shows a blind analysis by its place — Analysis 2 —
-without its name or description. `analysis-time`, in `abcd/analysis`,
+without its name or description.
+`systems/abcd/analysis.lisp:analysis-time@eb96f3f`, in `abcd/analysis`,
 converts a timestamp a blind analysis's chart reports back to the real time
 it counts, to the nearest millisecond, ready for step 5's drafts; for an
 analysis not viewed blind, a timestamp is its time.
@@ -1089,7 +1092,7 @@ converting them back.
 
 ### Verification
 
-Table: The test systems after step 4c.
+Table: The test systems at `eb96f3f`.
 
 | Main system | Test system | Checks | Result |
 |---|---|---|---|
@@ -1124,7 +1127,7 @@ For the steward:
 
 ### Files
 
-Table: Files changed in step 4c.
+Table: Files changed in step 4c: the code at `eb96f3f`, this Log at `beff5c5`.
 
 | File | Action | Description |
 |---|---|---|
@@ -1143,11 +1146,12 @@ Table: Files changed in step 4c.
 
 ## Outstanding Work
 
-- Step 5 of SEED-0029: editing — drawing a figure from a preset, dragging
-  with the magnet as drafts of its anchors, selection, Save and removal,
-  and the keys that drive the chart (SEED-D136; SEED-O124, SEED-O125,
-  SEED-O126).
-- Steps 6 to 8, as SEED-0029's Roadmap gives them.
+- Step 5 of SEED-0029, now the properties form: the form derived from each
+  figure, the list of figures, the figure collection's drafts with their
+  record, and Save (SEED-D136, SEED-D137; SEED-DRAFT-finchart-D11).
+- Step 6, now editing on the chart: drawing, dragging, selection, removal,
+  and the keys (SEED-DRAFT-finchart-D12, SEED-DRAFT-finchart-D13).
+- Steps 7 and 8, as SEED-0029's Roadmap gives them.
 - Later: references to shared parameters (SEED-O128); counts
   of calendar units and prices rescaled in a blind view
   (SEED-O129, SEED-O130); and a format for

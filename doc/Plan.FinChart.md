@@ -36,6 +36,9 @@ decisions:
   - SEED-D138
   - SEED-D139
   - SEED-D140
+  - SEED-DRAFT-finchart-D11
+  - SEED-DRAFT-finchart-D12
+  - SEED-DRAFT-finchart-D13
 open-questions:
   - SEED-O124
   - SEED-O125
@@ -299,7 +302,9 @@ preset has fields of the same names, a draft for a figure the view does
 not declare would be stored as a draft of the selected one. So a draft
 may carry its record, the envelope checks it against the declared
 field's, and a draft whose record differs is refused, never attributed to
-another figure. The chart
+another figure: an envelope may name, as its `record`, the record its
+drafts belong to, and an envelope that names none, as the CMS's do, is
+checked as before (amended 2026-12-18). The chart
 draws each figure from its drafted anchors where it has drafts, so that a
 figure dragged and then deselected stays where it was left. Save submits
 the figure's collection: the branch validates it and writes the figure
@@ -408,7 +413,7 @@ bars and its figures stay real; revealing it is setting `:blind` false.
   list of analyses shows a blind analysis by its place, not by its name or
   description.
 - **What the chart reports is converted back**: a time it reports, as a
-  drag's draft in step 5, is a synthetic timestamp, converted on the server
+  drag's draft in step 6, is a synthetic timestamp, converted on the server
   to the real time of its count before it is checked and stored.
 - **Prices are shown as they are** for now; their rescaling into units from
   a baseline is open (SEED-O130), as are counts of calendar
@@ -422,6 +427,66 @@ bars and its figures stay real; revealing it is setting `:blind` false.
   the dates would still reach the browser, a look at its requests away.
 - Counts of calendar units — deferred (SEED-O129): the first
   need is bars, so that weekends and sessions vanish.
+
+### SEED-DRAFT-finchart-D11 — Save writes the selected figure alone
+
+**Status:** Accepted
+**Context:** Save submits the selected figure's collection (SEED-D136).
+Drafts of figures dragged and then deselected stay drafts, drawn where
+they were left. SEED-O124 asks whether Save should also write them, which
+would declare every figure's fields in one view, and so need names unique
+across figures (SEED-D35).
+**Decision:** Save writes the selected figure alone, from its drafts and
+the values its form shows. A figure's drafts are kept, and drawn, until its
+own Save writes them or they are discarded, whichever figure is selected in
+between; selecting the figure again shows them in its form. This answers
+SEED-O124.
+**Alternatives:**
+- A Save of the whole analysis, through a collection enclosing every
+  figure's — rejected: every figure's fields declared at once, named apart
+  from each other's, for a convenience the selection already gives.
+
+### SEED-DRAFT-finchart-D12 — A selection and its drafts go out in order, through the client's queue
+
+**Status:** Accepted
+**Context:** Dragging a figure that is not selected selects it and drafts
+its anchors; the drafts are accepted only for fields the view declares,
+and the view declares the selected figure's (SEED-D136). SEED-O125 asks
+whether the selection and the drafts go in one envelope, or the drafts
+wait for the view. The client already sends its requests one at a time,
+each after the last is answered (SEED-D105).
+**Decision:** The chart sends the selection, then the drafts, as two
+requests through the client's queue, so that the selection is applied on
+the server before the drafts are checked, without waiting for the view to
+render. The drafts' envelope names its figure as its `record` (SEED-D136,
+as amended), so that drafts that reached the server before their figure
+was selected would be refused, never attributed to another. This answers
+SEED-O125.
+**Alternatives:**
+- The selection and the drafts in one envelope, the selection applied
+  first — rejected: the envelope would carry an action and drafts for
+  fields the view does not yet declare, an exception to SEED-D28.
+- Waiting for the view to render before sending the drafts — rejected: a
+  round trip the queue's order makes unneeded.
+
+### SEED-DRAFT-finchart-D13 — KLineChart's hotkeys are disabled; Seed's keymaps drive the chart
+
+**Status:** Accepted
+**Context:** KLineChart handles its hotkeys — zooming with `Shift+=` and
+`Shift+-`, scrolling with `Shift+←` and `Shift+→` — with a listener on the
+whole document, so that every chart on a page reacts to them, focused or
+not, and they compete with Seed's binder (SEED-D59). Its `hotKey` setting
+can disable them. SEED-O126 asks which keys drive the chart.
+**Decision:** The chart component disables KLineChart's hotkeys when it
+makes its chart. Panning, zooming, choosing a preset to draw, and removing
+the selected figure are operations of the chart's modes in the keymapping
+architecture (SEED-0017), bound in its tables and carried out through the
+chart's methods — `scrollByDistance`, `zoomAtCoordinate`,
+`createOverlay` — by the client's library of handlers (SEED-D69), so that
+they reach only the chart that has the point. This answers SEED-O126.
+**Alternatives:**
+- Keeping KLineChart's hotkeys — rejected: every chart would answer them,
+  and Seed's keys would be shadowed where they coincide.
 
 ## The Two Systems
 
@@ -487,7 +552,7 @@ systems gains all three.
   fields. Because each draft names its record
   (SEED-D136), drafts that arrive before the selection is
   applied are refused rather than attached to the wrong figure; the order
-  decides only whether they are accepted (SEED-O125). Step 5's tests
+  decides only whether they are accepted (SEED-O125). Step 6's tests
   include dragging a figure that is not selected.
 - **Keys.** KLineChart's hotkeys listen on the whole document, and would
   compete with Seed's binder (SEED-D59; SEED-O126).
@@ -613,17 +678,25 @@ with a check in a browser.
    sent as synthetic timestamps; the component's formatter writing counts
    wherever the chart writes dates; the name withheld from the chart and
    the list of analyses; and the conversion of a synthetic timestamp back
-   to its real time, ready for step 5's drafts (SEED-D140;
-   SEED-D134 as amended). It comes before step 5, so that what the chart
-   reports is converted from the first draft.
-6. **Step 5 — Editing.** Drawing a figure from a preset, which creates it;
-   dragging, with the magnet, which drafts its anchors; selection; Save;
-   removal (SEED-D136; the interaction half of C4;
-   SEED-O124, SEED-O125,
-   SEED-O126).
-7. **Step 6 — The properties form.** The form derived from each figure,
-   the list of figures, the IS specializer for times and the validation of
-   floats and times; `:chentity` replaced (SEED-D137; C7).
+   to its real time, ready for the drafts of steps 5 and 6 (SEED-D140;
+   SEED-D134 as amended). It comes before them, so that every draft is
+   converted from the first.
+6. **Step 5 — The properties form.** The form derived from each figure,
+   its fields presented as the chart presents them — times as dates, or as
+   counts in a blind view, and values to the series' precision; the list of
+   figures, which selects the one the form edits; the figure collection's
+   drafts, with an envelope naming its record (SEED-D136, as amended);
+   Save, writing the selected figure through Philo
+   (SEED-DRAFT-finchart-D11); the IS specializer for times and the
+   validation of floats and times; `:chentity` replaced (SEED-D137; C7).
+   It comes before editing on the chart, because drafts are accepted only
+   for fields the view declares (SEED-D28), and the form declares them.
+7. **Step 6 — Editing on the chart.** Drawing a figure from a preset, which
+   creates it; dragging, with the magnet, which drafts its anchors, rounded
+   to the series' precision; selection on the chart, sent before its drafts
+   (SEED-DRAFT-finchart-D12); removal; and KLineChart's hotkeys disabled,
+   with the chart's operations bound in Seed's keymaps
+   (SEED-DRAFT-finchart-D13) (SEED-D136; the interaction half of C4).
 8. **Step 7 — The list of analyses.** `:nav`'s list and creation of
    analyses as `modulate2` forms (SEED-D139).
 9. **Step 8 — Retirement and the Log.** `abcd`'s dygraphs code and its
