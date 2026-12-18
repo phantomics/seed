@@ -198,133 +198,136 @@ Table: Decision, open-question, and memo records in the SEED namespace.
 | [SEED-DRAFT-fin-chart-log-D7](Log.FinChart.md#seed-draft-fin-chart-log-d7--the-compiled-templates-are-tested-in-data-space-against-the-evaluator-and-in-pixels-against-stub-axes) | Decision | The compiled templates are tested in data space against the evaluator, and in pixels against stub axes | Accepted | SEED-DRAFT-fin-chart-log |
 | [SEED-DRAFT-fin-chart-log-D8](Log.FinChart.md#seed-draft-fin-chart-log-d8--add-ons-declare-their-client-assets-and-a-portal-gathers-them-into-its-extjs) | Decision | Add-ons declare their client assets, and a portal gathers them into its ext.js | Accepted | SEED-DRAFT-fin-chart-log |
 | [SEED-DRAFT-fin-chart-log-D9](Log.FinChart.md#seed-draft-fin-chart-log-d9--a-chart-is-sent-its-series-as-decimals-with-the-period-of-its-shortest-interval-and-its-figures-as-their-templates-take-them) | Decision | A chart is sent its series as decimals, with the period of its shortest interval, and its figures as their templates take them | Accepted | SEED-DRAFT-fin-chart-log |
-| [SEED-O1](Survey.InterfaceModels.md#seed-o1--can-isasby-serve-as-a-narrow-waist-for-inter-domain-composition) | Open question | Can IS/AS/BY serve as a narrow waist for inter-domain composition? | — | SEED-0005 |
-| [SEED-O2](Survey.InterfaceModels.md#seed-o2--how-do-derived-interfaces-reach-hand-crafted-quality) | Open question | How do derived interfaces reach hand-crafted quality? | — | SEED-0005 |
-| [SEED-O3](Survey.InterfaceModels.md#seed-o3--which-media-should-be-targeted-after-the-web) | Open question | Which media should be targeted after the web? | — | SEED-0005 |
-| [SEED-O4](Survey.InterfaceModels.md#seed-o4--how-should-vocabulary-growth-be-governed) | Open question | How should vocabulary growth be governed? | — | SEED-0005 |
-| [SEED-O5](Survey.InterfaceModels.md#seed-o5--should-tier-2-processing-depend-on-order) | Open question | Should Tier-2 processing depend on order? | — | SEED-0005 |
-| [SEED-O6](Survey.Verticality.md#seed-o6--how-should-leverage-be-measured) | Open question | How should leverage be measured? | — | SEED-0007 |
-| [SEED-O7](Survey.Verticality.md#seed-o7--what-does-the-configurator-tier-actually-need) | Open question | What does the configurator tier actually need? | — | SEED-0007 |
-| [SEED-O8](Survey.Verticality.md#seed-o8--how-should-an-llm-be-given-the-vocabulary) | Open question | How should an LLM be given the vocabulary? | — | SEED-0007 |
-| [SEED-O9](Survey.Verticality.md#seed-o9--how-can-key-person-risk-be-reduced-without-flattening-the-pyramid) | Open question | How can key-person risk be reduced without flattening the pyramid? | — | SEED-0007 |
-| [SEED-O10](Survey.Verticality.md#seed-o10--does-the-leverage-argument-apply-to-april-as-well) | Open question | Does the leverage argument apply to April as well? | — | SEED-0007 |
-| [SEED-O11](Survey.Branches.md#seed-o11--should-stages-be-named-and-introspectable) | Open question | Should stages be named and introspectable? | — | SEED-0009 |
-| [SEED-O12](Survey.Branches.md#seed-o12--should-the-adapterhandler-contract-be-unified) | Open question | Should the adapter/handler contract be unified? | — | SEED-0009 |
-| [SEED-O13](Survey.Branches.md#seed-o13--how-should-branch-state-ownership-work) | Open question | How should branch state ownership work? | — | SEED-0009 |
-| [SEED-O14](Survey.Branches.md#seed-o14--what-transaction-model-fits-branches) | Open question | What transaction model fits branches? | — | SEED-0009 |
-| [SEED-O15](Survey.Branches.md#seed-o15--how-should-grow-dispatch-across-images) | Open question | How should grow dispatch across images? | — | SEED-0009 |
-| [SEED-O16](Survey.Branches.md#seed-o16--what-are-the-rules-for-effect-classes) | Open question | What are the rules for effect classes? | — | SEED-0009 |
-| [SEED-O17](Survey.Branches.md#seed-o17--should-manifestations-ever-cross-as-instances) | Open question | Should manifestations ever cross as Instances? | — | SEED-0009 |
-| [SEED-O18](Survey.Branches.md#seed-o18--how-does-describe-relate-to-isasby) | Open question | How does describe relate to IS/AS/BY? | — | SEED-0009 |
-| [SEED-O19](Survey.Branches.md#seed-o19--how-should-the-in-image-effect-executor-work-before-vox-exists) | Open question | How should the in-image effect executor work before Vox exists? | — | SEED-0009 |
-| [SEED-O20](Survey.ClassicInterface.md#seed-o20--bridge-granularity) | Open question | Bridge granularity | — | SEED-0011 |
-| [SEED-O21](Survey.ClassicInterface.md#seed-o21--format-migration-ux) | Open question | Format migration UX | — | SEED-0011 |
-| [SEED-O22](Survey.ClassicInterface.md#seed-o22--codemirror-mode-switching) | Open question | CodeMirror mode switching | — | SEED-0011 |
-| [SEED-O23](Survey.ClassicInterface.md#seed-o23--wiki-link-completion-source) | Open question | Wiki-link completion source | — | SEED-0011 |
-| [SEED-O24](Survey.ClassicInterface.md#seed-o24--lexis-reader-hardening) | Open question | Lexis reader hardening | — | SEED-0011 |
-| [SEED-O25](Survey.ClassicInterface.md#seed-o25--the-as-vocabulary-for-formats) | Open question | The AS vocabulary for formats | — | SEED-0011 |
-| [SEED-O26](Survey.ClassicInterface.md#seed-o26--preview-rendering-location) | Open question | Preview rendering location | — | SEED-0011 |
-| [SEED-O27](Survey.ClassicInterface.md#seed-o27--revision-history-model) | Open question | Revision history model | — | SEED-0011 |
-| [SEED-O28](Survey.ClassicInterface.md#seed-o28--the-target-resolution-rule) | Open question | The [[target]] resolution rule | — | SEED-0011 |
-| [SEED-O29](Survey.ChartEditing.md#seed-o29--one-provider-or-two) | Open question | One provider or two? | — | SEED-0012 |
-| [SEED-O30](Survey.ChartEditing.md#seed-o30--how-large-should-the-geometry-language-be) | Open question | How large should the geometry language be? | — | SEED-0012 |
-| [SEED-O31](Survey.ChartEditing.md#seed-o31--compile-or-interpret-on-the-client) | Open question | Compile, or interpret on the client? | — | SEED-0012 |
-| [SEED-O32](Survey.ChartEditing.md#seed-o32--time-or-bar-index) | Open question | Time or bar index? | — | SEED-0012 |
-| [SEED-O33](Survey.ChartEditing.md#seed-o33--do-anchors-need-a-by-modality) | Open question | Do anchors need a BY modality? | — | SEED-0012 |
-| [SEED-O34](Survey.ChartEditing.md#seed-o34--is-the-ruler-a-figure) | Open question | Is the ruler a figure? | — | SEED-0012 |
-| [SEED-O35](Survey.ChartEditing.md#seed-o35--what-does-snapping-mean-for-general-series) | Open question | What does snapping mean for general series? | — | SEED-0012 |
-| [SEED-O36](Survey.ChartEditing.md#seed-o36--where-do-the-existing-appchart-classes-go) | Open question | Where do the existing app.chart classes go? | — | SEED-0012 |
-| [SEED-O37](Survey.ProgrammaticDrawing.md#seed-o37--a-native-seed-interface-mode) | Open question | A native Seed interface mode | — | SEED-0014 |
-| [SEED-O38](Survey.ProgrammaticDrawing.md#seed-o38--what-does-reach-mean) | Open question | What does reach mean? | — | SEED-0014 |
-| [SEED-O39](Survey.ProgrammaticDrawing.md#seed-o39--which-graphs-can-the-list-show) | Open question | Which graphs can the list show? | — | SEED-0014 |
-| [SEED-O40](Survey.ProgrammaticDrawing.md#seed-o40--the-colour-pipeline) | Open question | The colour pipeline | — | SEED-0014 |
-| [SEED-O41](Survey.ProgrammaticDrawing.md#seed-o41--modalities-for-the-canvas) | Open question | Modalities for the canvas | — | SEED-0014 |
-| [SEED-O42](Survey.ProgrammaticDrawing.md#seed-o42--where-does-the-stroke-stream-come-from) | Open question | Where does the stroke stream come from? | — | SEED-0014 |
-| [SEED-O43](Survey.ProgrammaticDrawing.md#seed-o43--one-figure-form-or-two) | Open question | One figure form or two? | — | SEED-0014 |
-| [SEED-O44](Survey.ProgrammaticDrawing.md#seed-o44--which-back-ends-in-which-order) | Open question | Which back ends, in which order? | — | SEED-0014 |
-| [SEED-O45](Survey.ProgrammaticDrawing.md#seed-o45--restricting-user-apl) | Open question | Restricting user APL | — | SEED-0014 |
-| [SEED-O46](Plan.ClassicCMS.md#seed-o46--how-are-constraints-written) | Open question | How are constraints written? | — | SEED-0015 |
-| [SEED-O47](Plan.ClassicCMS.md#seed-o47--how-are-errors-represented) | Open question | How are errors represented? | — | SEED-0015 |
-| [SEED-O48](Plan.ClassicCMS.md#seed-o48--effect-classes-on-controls-now) | Open question | Effect classes on controls now? | — | SEED-0015 |
-| [SEED-O49](Plan.ClassicCMS.md#seed-o49--naming-editors) | Open question | Naming editors | — | SEED-0015 |
-| [SEED-O50](Plan.ClassicCMS.md#seed-o50--generated-handlers-or-one-listener) | Open question | Generated handlers or one listener? | — | SEED-0015 |
-| [SEED-O51](Plan.ClassicCMS.md#seed-o51--addressing-articles) | Open question | Addressing articles | — | SEED-0015 |
-| [SEED-O52](Plan.ClassicCMS.md#seed-o52--context-without-the-old-panes) | Open question | Context without the old panes | — | SEED-0015 |
-| [SEED-O53](Plan.ClassicCMS.md#seed-o53--exclusive-and-subtractive-membership) | Open question | Exclusive and subtractive membership | — | SEED-0015 |
-| [SEED-O54](Plan.ClassicCMS.md#seed-o54--naming-the-widget-modalities) | Open question | Naming the widget modalities | — | SEED-0015 |
-| [SEED-O55](Log.ClassicCMS.md#seed-o55--navigation-model) | Open question | Navigation model | — | SEED-0016 |
-| [SEED-O56](Plan.ClassicCMS.md#seed-o56--reaching-the-control-banks-by-keyboard) | Open question | Reaching the control banks by keyboard | — | SEED-0015 |
-| [SEED-O57](Arch.Keymaps.md#seed-o57--keys-by-what-they-produce-or-by-where-they-are) | Open question | Keys by what they produce, or by where they are? | — | SEED-0017 |
-| [SEED-O58](Arch.Keymaps.md#seed-o58--controls-a-medium-reserves) | Open question | Controls a medium reserves | — | SEED-0017 |
-| [SEED-O59](Arch.Keymaps.md#seed-o59--when-a-binding-fires-and-taps-from-holds) | Open question | When a binding fires, and taps from holds | — | SEED-0017 |
-| [SEED-O60](Arch.Keymaps.md#seed-o60--screen-readers-browse-mode) | Open question | Screen readers' browse mode | — | SEED-0017 |
-| [SEED-O61](Arch.Keymaps.md#seed-o61--where-configuration-lives) | Open question | Where configuration lives | — | SEED-0017 |
-| [SEED-O62](Arch.Keymaps.md#seed-o62--how-a-medium-learns-its-device) | Open question | How a medium learns its device | — | SEED-0017 |
-| [SEED-O63](Arch.Keymaps.md#seed-o63--branches-within-branches) | Open question | Branches within branches | — | SEED-0017 |
-| [SEED-O64](Arch.Keymaps.md#seed-o64--sections-without-a-point) | Open question | Sections without a point | — | SEED-0017 |
-| [SEED-O65](Arch.Keymaps.md#seed-o65--hidden-and-off-screen-sections) | Open question | Hidden and off-screen sections | — | SEED-0017 |
-| [SEED-O66](Arch.Keymaps.md#seed-o66--the-control-banks-tier) | Open question | The control banks' tier | — | SEED-0017 |
-| [SEED-O67](Arch.Keymaps.md#seed-o67--continuous-movement-and-pointing) | Open question | Continuous movement and pointing | — | SEED-0017 |
-| [SEED-O68](Arch.Keymaps.md#seed-o68--editors-that-bind-tab) | Open question | Editors that bind Tab | — | SEED-0017 |
-| [SEED-O69](Arch.Keymaps.md#seed-o69--the-aural-mediums-design) | Open question | The aural medium's design | — | SEED-0017 |
-| [SEED-O70](Plan.WikiDemo.md#seed-o70--how-are-public-faces-declared) | Open question | How are public faces declared? | — | SEED-0018 |
-| [SEED-O71](Plan.WikiDemo.md#seed-o71--should-seed-render-public-pages-itself) | Open question | Should Seed render public pages itself? | — | SEED-0018 |
-| [SEED-O72](Plan.WikiDemo.md#seed-o72--slugs-of-non-ascii-titles) | Open question | Slugs of non-ASCII titles | — | SEED-0018 |
-| [SEED-O73](Plan.WikiDemo.md#seed-o73--unpublished-changes-to-published-pages) | Open question | Unpublished changes to published pages | — | SEED-0018 |
-| [SEED-O74](Plan.WikiDemo.md#seed-o74--where-links-are-read-from) | Open question | Where links are read from | — | SEED-0018 |
-| [SEED-O75](Plan.LegacyCleanup.md#seed-o75--the-licence) | Open question | The licence | — | SEED-0019 |
-| [SEED-O76](Plan.LegacyCleanup.md#seed-o76--the-test-directorys-layout) | Open question | The test directory's layout | — | SEED-0019 |
-| [SEED-O77](Plan.LegacyCleanup.md#seed-o77--placeholder-npm-interfaces) | Open question | Placeholder npm interfaces | — | SEED-0019 |
-| [SEED-O78](Plan.ClassicCMS.md#seed-o78--how-do-keymaps-reach-the-text-editors) | Open question | How do keymaps reach the text editors? | — | SEED-0015 |
-| [SEED-O79](Survey.InterfaceModels.md#seed-o79--should-seed-declare-dependencies-and-triggers) | Open question | Should Seed declare dependencies and triggers? | — | SEED-0005 |
-| [SEED-O80](Plan.Sorting.md#seed-o80--moving-between-sequences) | Open question | Moving between sequences | — | SEED-0022 |
-| [SEED-O81](Plan.Sorting.md#seed-o81--picking-up-from-the-mode-menu) | Open question | Picking up from the mode menu | — | SEED-0022 |
-| [SEED-O82](Plan.Sorting.md#seed-o82--undoing-a-move) | Open question | Undoing a move | — | SEED-0022 |
-| [SEED-O83](Plan.Sorting.md#seed-o83--sorting-beyond-lists) | Open question | Sorting beyond lists | — | SEED-0022 |
-| [SEED-O84](Plan.Sorting.md#seed-o84--a-move-in-philo) | Open question | A move in Philo | — | SEED-0022 |
-| [SEED-O85](Eval.Critique.FormOntology.md#seed-o85--rendering-writes-into-the-tree-and-keeps-the-mediums-results-there) | Open question | Rendering writes into the tree, and keeps the medium's results there | — | SEED-0023 |
-| [SEED-O86](Eval.Critique.FormOntology.md#seed-o86--the-results-of-passes-are-kept-on-the-nodes) | Open question | The results of passes are kept on the nodes | — | SEED-0023 |
-| [SEED-O87](Eval.Critique.FormOntology.md#seed-o87--each-axis-is-split-across-slots) | Open question | Each axis is split across slots | — | SEED-0023 |
-| [SEED-O88](Eval.Critique.FormOntology.md#seed-o88--the-ontology-takes-its-medium-and-rendering-from-the-old-system) | Open question | The ontology takes its medium and rendering from the old system | — | SEED-0023 |
-| [SEED-O89](Eval.Critique.FormOntology.md#seed-o89--each-feature-has-widened-the-base-class) | Open question | Each feature has widened the base class | — | SEED-0023 |
-| [SEED-O90](Eval.Critique.FormOntology.md#seed-o90--the-path-is-written-and-never-read) | Open question | The path is written and never read | — | SEED-0023 |
-| [SEED-O91](Arch.Keymaps.md#seed-o91--depth-on-controls-of-its-own) | Open question | Depth on controls of its own | — | SEED-0017 |
-| [SEED-O92](Arch.Keymaps.md#seed-o92--the-four-directions-if-depth-leaves-them) | Open question | The four directions, if depth leaves them | — | SEED-0017 |
-| [SEED-O93](Arch.Keymaps.md#seed-o93--the-controls-for-in-and-out) | Open question | The controls for in and out | — | SEED-0017 |
-| [SEED-O94](Plan.Sorting.md#seed-o94--sorting-members-only-their-positions-tell-apart) | Open question | Sorting members only their positions tell apart | — | SEED-0022 |
-| [SEED-O95](Survey.VisualLanguage.md#seed-o95--the-frames-palette) | Open question | The frame's palette | — | SEED-0025 |
-| [SEED-O96](Survey.VisualLanguage.md#seed-o96--deriving-palettes) | Open question | Deriving palettes | — | SEED-0025 |
-| [SEED-O97](Survey.VisualLanguage.md#seed-o97--the-working-space-and-the-contrast-model) | Open question | The working space and the contrast model | — | SEED-0025 |
-| [SEED-O98](Survey.VisualLanguage.md#seed-o98--bulmas-role) | Open question | Bulma's role | — | SEED-0025 |
-| [SEED-O99](Survey.VisualLanguage.md#seed-o99--a-grammar-of-shape) | Open question | A grammar of shape | — | SEED-0025 |
-| [SEED-O100](Survey.VisualLanguage.md#seed-o100--segmented-strips) | Open question | Segmented strips | — | SEED-0025 |
-| [SEED-O101](Survey.VisualLanguage.md#seed-o101--the-interface-typeface) | Open question | The interface typeface | — | SEED-0025 |
-| [SEED-O102](Survey.VisualLanguage.md#seed-o102--the-monospaced-default-and-the-square-option) | Open question | The monospaced default and the square option | — | SEED-0025 |
-| [SEED-O103](Survey.VisualLanguage.md#seed-o103--icons) | Open question | Icons | — | SEED-0025 |
-| [SEED-O104](Survey.VisualLanguage.md#seed-o104--density-and-target-size) | Open question | Density and target size | — | SEED-0025 |
-| [SEED-O105](Survey.VisualLanguage.md#seed-o105--dark-variants-and-themes) | Open question | Dark variants and themes | — | SEED-0025 |
-| [SEED-O106](Survey.VisualLanguage.md#seed-o106--lexters-icons) | Open question | Lexter's icons | — | SEED-0025 |
-| [SEED-O107](Survey.Interchange.md#seed-o107--how-are-references-to-objects-in-another-image-represented-and-how-long-do-they-live) | Open question | How are references to objects in another image represented, and how long do they live? | — | SEED-0026 |
-| [SEED-O108](Survey.Interchange.md#seed-o108--who-holds-a-failed-call-open-while-its-caller-chooses-a-restart) | Open question | Who holds a failed call open while its caller chooses a restart? | — | SEED-0026 |
-| [SEED-O109](Survey.Interchange.md#seed-o109--how-does-a-branch-declare-whether-it-is-safe-idempotent-or-has-effects) | Open question | How does a branch declare whether it is safe, idempotent, or has effects? | — | SEED-0026 |
-| [SEED-O110](Survey.Interchange.md#seed-o110--should-the-old-grammars-adapters-keep-the-rule-against-interning-before-they-are-retired) | Open question | Should the old grammar's adapters keep the rule against interning before they are retired? | — | SEED-0026 |
-| [SEED-O111](Survey.Interchange.md#seed-o111--what-version-does-each-format-carry) | Open question | What version does each format carry? | — | SEED-0026 |
-| [SEED-O112](Survey.Interchange.md#seed-o112--which-packages-symbols-appear-in-what-seed-sends-between-images) | Open question | Which packages' symbols appear in what Seed sends between images? | — | SEED-0026 |
-| [SEED-O113](Survey.Interchange.md#seed-o113--what-should-a-reader-do-with-a-form-in-a-file-that-it-does-not-know) | Open question | What should a reader do with a form in a file that it does not know? | — | SEED-0026 |
-| [SEED-O114](Survey.Interchange.md#seed-o114--should-every-description-carry-a-plain-representation) | Open question | Should every description carry a plain representation? | — | SEED-0026 |
-| [SEED-O115](Survey.Interchange.md#seed-o115--does-a-branch-describe-itself-to-other-images-and-is-its-views-description-that-description) | Open question | Does a branch describe itself to other images, and is its view's description that description? | — | SEED-0026 |
-| [SEED-O116](Survey.Interchange.md#seed-o116--what-bounds-a-requests-size-and-depth-at-each-boundary) | Open question | What bounds a request's size and depth at each boundary? | — | SEED-0026 |
-| [SEED-O117](Survey.Interchange.md#seed-o117--what-may-a-description-received-from-another-image-make-the-receiver-render-or-run) | Open question | What may a description received from another image make the receiver render or run? | — | SEED-0026 |
-| [SEED-O118](Survey.Interchange.md#seed-o118--should-a-branch-declare-its-inputs-shape-so-that-it-can-be-held-as-a-structure-or-a-scratch-record) | Open question | Should a branch declare its input's shape, so that it can be held as a structure or a scratch record? | — | SEED-0026 |
-| [SEED-O119](Survey.Interchange.md#seed-o119--what-must-each-mediums-endpoint-escape-and-how-is-its-input-decoded) | Open question | What must each medium's endpoint escape, and how is its input decoded? | — | SEED-0026 |
-| [SEED-O120](Survey.Interchange.md#seed-o120--who-may-open-a-repl-through-seed-to-which-images-and-how-are-its-replies-read) | Open question | Who may open a REPL through Seed, to which images, and how are its replies read? | — | SEED-0026 |
-| [SEED-O121](Plan.FormOntology.md#seed-o121--should-a-request-keep-the-rendering-of-its-view) | Open question | Should a request keep the rendering of its view? | — | SEED-0028 |
-| [SEED-O122](Plan.FormOntology.md#seed-o122--should-a-rendering-pass-through-old-grammar-components) | Open question | Should a rendering pass through old-grammar components? | — | SEED-0028 |
-| [SEED-O123](Plan.FormOntology.md#seed-o123--what-must-the-checkpoint-learn-from-charting) | Open question | What must the checkpoint learn from charting? | — | SEED-0028 |
-| [SEED-O124](Plan.FinChart.md#seed-o124--should-save-write-every-figures-drafts-or-only-the-selected-figures) | Open question | Should Save write every figure's drafts, or only the selected figure's? | — | SEED-0029 |
-| [SEED-O125](Plan.FinChart.md#seed-o125--how-do-a-selection-and-its-drafts-arrive-in-order) | Open question | How do a selection and its drafts arrive in order? | — | SEED-0029 |
-| [SEED-O126](Plan.FinChart.md#seed-o126--which-keys-drive-the-chart) | Open question | Which keys drive the chart? | — | SEED-0029 |
-| [SEED-O127](Plan.FinChart.md#seed-o127--how-does-a-portal-gather-the-add-ons-client-assets) | Open question | How does a portal gather the add-ons' client assets? | — | SEED-0029 |
-| [SEED-O128](Plan.FinChart.md#seed-o128--how-may-figures-share-their-parameters) | Open question | How may figures share their parameters? | — | SEED-0029 |
-| [SEED-O129](Plan.FinChart.md#seed-o129--should-a-blind-view-count-calendar-units) | Open question | Should a blind view count calendar units? | — | SEED-0029 |
-| [SEED-O130](Plan.FinChart.md#seed-o130--should-a-blind-view-rescale-prices) | Open question | Should a blind view rescale prices? | — | SEED-0029 |
+| [SEED-DRAFT-fin-chart-log-D10](Log.FinChart.md#seed-draft-fin-chart-log-d10--a-figures-form-presents-values-as-the-chart-does-and-a-field-submitted-as-presented-keeps-the-figures-own) | Decision | A figure's form presents values as the chart does, and a field submitted as presented keeps the figure's own | Proposed | SEED-DRAFT-fin-chart-log |
+| [SEED-DRAFT-fin-chart-log-D11](Log.FinChart.md#seed-draft-fin-chart-log-d11--leaving-an-analysis-discards-its-figures-drafts-and-selection) | Decision | Leaving an analysis discards its figures' drafts and selection | Proposed | SEED-DRAFT-fin-chart-log |
+| [SEED-DRAFT-fin-chart-log-D12](Log.FinChart.md#seed-draft-fin-chart-log-d12--modulate2-checks-times-itself-and-a-choices-options-are-a-sub-form-of-by) | Decision | modulate2 checks times itself, and a choice's options are a sub-form of BY | Proposed | SEED-DRAFT-fin-chart-log |
+| [SEED-O1](Survey.InterfaceModels.md#seed-o1--can-isasby-serve-as-a-narrow-waist-for-inter-domain-composition) | Open question | Can IS/AS/BY serve as a narrow waist for inter-domain composition? | Open | SEED-0005 |
+| [SEED-O2](Survey.InterfaceModels.md#seed-o2--how-do-derived-interfaces-reach-hand-crafted-quality) | Open question | How do derived interfaces reach hand-crafted quality? | Open | SEED-0005 |
+| [SEED-O3](Survey.InterfaceModels.md#seed-o3--which-media-should-be-targeted-after-the-web) | Open question | Which media should be targeted after the web? | Open | SEED-0005 |
+| [SEED-O4](Survey.InterfaceModels.md#seed-o4--how-should-vocabulary-growth-be-governed) | Open question | How should vocabulary growth be governed? | Open | SEED-0005 |
+| [SEED-O5](Survey.InterfaceModels.md#seed-o5--should-tier-2-processing-depend-on-order) | Open question | Should Tier-2 processing depend on order? | Open | SEED-0005 |
+| [SEED-O6](Survey.Verticality.md#seed-o6--how-should-leverage-be-measured) | Open question | How should leverage be measured? | Open | SEED-0007 |
+| [SEED-O7](Survey.Verticality.md#seed-o7--what-does-the-configurator-tier-actually-need) | Open question | What does the configurator tier actually need? | Open | SEED-0007 |
+| [SEED-O8](Survey.Verticality.md#seed-o8--how-should-an-llm-be-given-the-vocabulary) | Open question | How should an LLM be given the vocabulary? | Open | SEED-0007 |
+| [SEED-O9](Survey.Verticality.md#seed-o9--how-can-key-person-risk-be-reduced-without-flattening-the-pyramid) | Open question | How can key-person risk be reduced without flattening the pyramid? | Open | SEED-0007 |
+| [SEED-O10](Survey.Verticality.md#seed-o10--does-the-leverage-argument-apply-to-april-as-well) | Open question | Does the leverage argument apply to April as well? | Open | SEED-0007 |
+| [SEED-O11](Survey.Branches.md#seed-o11--should-stages-be-named-and-introspectable) | Open question | Should stages be named and introspectable? | Open | SEED-0009 |
+| [SEED-O12](Survey.Branches.md#seed-o12--should-the-adapterhandler-contract-be-unified) | Open question | Should the adapter/handler contract be unified? | Open | SEED-0009 |
+| [SEED-O13](Survey.Branches.md#seed-o13--how-should-branch-state-ownership-work) | Open question | How should branch state ownership work? | Open | SEED-0009 |
+| [SEED-O14](Survey.Branches.md#seed-o14--what-transaction-model-fits-branches) | Open question | What transaction model fits branches? | Open | SEED-0009 |
+| [SEED-O15](Survey.Branches.md#seed-o15--how-should-grow-dispatch-across-images) | Open question | How should grow dispatch across images? | Open | SEED-0009 |
+| [SEED-O16](Survey.Branches.md#seed-o16--what-are-the-rules-for-effect-classes) | Open question | What are the rules for effect classes? | Open | SEED-0009 |
+| [SEED-O17](Survey.Branches.md#seed-o17--should-manifestations-ever-cross-as-instances) | Open question | Should manifestations ever cross as Instances? | Open | SEED-0009 |
+| [SEED-O18](Survey.Branches.md#seed-o18--how-does-describe-relate-to-isasby) | Open question | How does describe relate to IS/AS/BY? | Open | SEED-0009 |
+| [SEED-O19](Survey.Branches.md#seed-o19--how-should-the-in-image-effect-executor-work-before-vox-exists) | Open question | How should the in-image effect executor work before Vox exists? | Open | SEED-0009 |
+| [SEED-O20](Survey.ClassicInterface.md#seed-o20--bridge-granularity) | Open question | Bridge granularity | Resolved (legacy) | SEED-0011 |
+| [SEED-O21](Survey.ClassicInterface.md#seed-o21--format-migration-ux) | Open question | Format migration UX | Open | SEED-0011 |
+| [SEED-O22](Survey.ClassicInterface.md#seed-o22--codemirror-mode-switching) | Open question | CodeMirror mode switching | Open | SEED-0011 |
+| [SEED-O23](Survey.ClassicInterface.md#seed-o23--wiki-link-completion-source) | Open question | Wiki-link completion source | Open | SEED-0011 |
+| [SEED-O24](Survey.ClassicInterface.md#seed-o24--lexis-reader-hardening) | Open question | Lexis reader hardening | Open | SEED-0011 |
+| [SEED-O25](Survey.ClassicInterface.md#seed-o25--the-as-vocabulary-for-formats) | Open question | The AS vocabulary for formats | Open | SEED-0011 |
+| [SEED-O26](Survey.ClassicInterface.md#seed-o26--preview-rendering-location) | Open question | Preview rendering location | Open | SEED-0011 |
+| [SEED-O27](Survey.ClassicInterface.md#seed-o27--revision-history-model) | Open question | Revision history model | Open | SEED-0011 |
+| [SEED-O28](Survey.ClassicInterface.md#seed-o28--the-target-resolution-rule) | Open question | The [[target]] resolution rule | Open | SEED-0011 |
+| [SEED-O29](Survey.ChartEditing.md#seed-o29--one-provider-or-two) | Open question | One provider or two? | Open | SEED-0012 |
+| [SEED-O30](Survey.ChartEditing.md#seed-o30--how-large-should-the-geometry-language-be) | Open question | How large should the geometry language be? | Open | SEED-0012 |
+| [SEED-O31](Survey.ChartEditing.md#seed-o31--compile-or-interpret-on-the-client) | Open question | Compile, or interpret on the client? | Open | SEED-0012 |
+| [SEED-O32](Survey.ChartEditing.md#seed-o32--time-or-bar-index) | Open question | Time or bar index? | Open | SEED-0012 |
+| [SEED-O33](Survey.ChartEditing.md#seed-o33--do-anchors-need-a-by-modality) | Open question | Do anchors need a BY modality? | Open | SEED-0012 |
+| [SEED-O34](Survey.ChartEditing.md#seed-o34--is-the-ruler-a-figure) | Open question | Is the ruler a figure? | Open | SEED-0012 |
+| [SEED-O35](Survey.ChartEditing.md#seed-o35--what-does-snapping-mean-for-general-series) | Open question | What does snapping mean for general series? | Open | SEED-0012 |
+| [SEED-O36](Survey.ChartEditing.md#seed-o36--where-do-the-existing-appchart-classes-go) | Open question | Where do the existing app.chart classes go? | Open | SEED-0012 |
+| [SEED-O37](Survey.ProgrammaticDrawing.md#seed-o37--a-native-seed-interface-mode) | Open question | A native Seed interface mode | Open | SEED-0014 |
+| [SEED-O38](Survey.ProgrammaticDrawing.md#seed-o38--what-does-reach-mean) | Open question | What does reach mean? | Open | SEED-0014 |
+| [SEED-O39](Survey.ProgrammaticDrawing.md#seed-o39--which-graphs-can-the-list-show) | Open question | Which graphs can the list show? | Open | SEED-0014 |
+| [SEED-O40](Survey.ProgrammaticDrawing.md#seed-o40--the-colour-pipeline) | Open question | The colour pipeline | Open | SEED-0014 |
+| [SEED-O41](Survey.ProgrammaticDrawing.md#seed-o41--modalities-for-the-canvas) | Open question | Modalities for the canvas | Open | SEED-0014 |
+| [SEED-O42](Survey.ProgrammaticDrawing.md#seed-o42--where-does-the-stroke-stream-come-from) | Open question | Where does the stroke stream come from? | Open | SEED-0014 |
+| [SEED-O43](Survey.ProgrammaticDrawing.md#seed-o43--one-figure-form-or-two) | Open question | One figure form or two? | Open | SEED-0014 |
+| [SEED-O44](Survey.ProgrammaticDrawing.md#seed-o44--which-back-ends-in-which-order) | Open question | Which back ends, in which order? | Open | SEED-0014 |
+| [SEED-O45](Survey.ProgrammaticDrawing.md#seed-o45--restricting-user-apl) | Open question | Restricting user APL | Open | SEED-0014 |
+| [SEED-O46](Plan.ClassicCMS.md#seed-o46--how-are-constraints-written) | Open question | How are constraints written? | Resolved (legacy) | SEED-0015 |
+| [SEED-O47](Plan.ClassicCMS.md#seed-o47--how-are-errors-represented) | Open question | How are errors represented? | Resolved (legacy) | SEED-0015 |
+| [SEED-O48](Plan.ClassicCMS.md#seed-o48--effect-classes-on-controls-now) | Open question | Effect classes on controls now? | Open | SEED-0015 |
+| [SEED-O49](Plan.ClassicCMS.md#seed-o49--naming-editors) | Open question | Naming editors | Open | SEED-0015 |
+| [SEED-O50](Plan.ClassicCMS.md#seed-o50--generated-handlers-or-one-listener) | Open question | Generated handlers or one listener? | Resolved (legacy) | SEED-0015 |
+| [SEED-O51](Plan.ClassicCMS.md#seed-o51--addressing-articles) | Open question | Addressing articles | Open | SEED-0015 |
+| [SEED-O52](Plan.ClassicCMS.md#seed-o52--context-without-the-old-panes) | Open question | Context without the old panes | Open | SEED-0015 |
+| [SEED-O53](Plan.ClassicCMS.md#seed-o53--exclusive-and-subtractive-membership) | Open question | Exclusive and subtractive membership | Open | SEED-0015 |
+| [SEED-O54](Plan.ClassicCMS.md#seed-o54--naming-the-widget-modalities) | Open question | Naming the widget modalities | Open | SEED-0015 |
+| [SEED-O55](Log.ClassicCMS.md#seed-o55--navigation-model) | Open question | Navigation model | Resolved (legacy) | SEED-0016 |
+| [SEED-O56](Plan.ClassicCMS.md#seed-o56--reaching-the-control-banks-by-keyboard) | Open question | Reaching the control banks by keyboard | Resolved (legacy) | SEED-0015 |
+| [SEED-O57](Arch.Keymaps.md#seed-o57--keys-by-what-they-produce-or-by-where-they-are) | Open question | Keys by what they produce, or by where they are? | Open | SEED-0017 |
+| [SEED-O58](Arch.Keymaps.md#seed-o58--controls-a-medium-reserves) | Open question | Controls a medium reserves | Open | SEED-0017 |
+| [SEED-O59](Arch.Keymaps.md#seed-o59--when-a-binding-fires-and-taps-from-holds) | Open question | When a binding fires, and taps from holds | Open | SEED-0017 |
+| [SEED-O60](Arch.Keymaps.md#seed-o60--screen-readers-browse-mode) | Open question | Screen readers' browse mode | Open | SEED-0017 |
+| [SEED-O61](Arch.Keymaps.md#seed-o61--where-configuration-lives) | Open question | Where configuration lives | Open | SEED-0017 |
+| [SEED-O62](Arch.Keymaps.md#seed-o62--how-a-medium-learns-its-device) | Open question | How a medium learns its device | Open | SEED-0017 |
+| [SEED-O63](Arch.Keymaps.md#seed-o63--branches-within-branches) | Open question | Branches within branches | Open | SEED-0017 |
+| [SEED-O64](Arch.Keymaps.md#seed-o64--sections-without-a-point) | Open question | Sections without a point | Open | SEED-0017 |
+| [SEED-O65](Arch.Keymaps.md#seed-o65--hidden-and-off-screen-sections) | Open question | Hidden and off-screen sections | Open | SEED-0017 |
+| [SEED-O66](Arch.Keymaps.md#seed-o66--the-control-banks-tier) | Open question | The control banks' tier | Open | SEED-0017 |
+| [SEED-O67](Arch.Keymaps.md#seed-o67--continuous-movement-and-pointing) | Open question | Continuous movement and pointing | Open | SEED-0017 |
+| [SEED-O68](Arch.Keymaps.md#seed-o68--editors-that-bind-tab) | Open question | Editors that bind Tab | Open | SEED-0017 |
+| [SEED-O69](Arch.Keymaps.md#seed-o69--the-aural-mediums-design) | Open question | The aural medium's design | Open | SEED-0017 |
+| [SEED-O70](Plan.WikiDemo.md#seed-o70--how-are-public-faces-declared) | Open question | How are public faces declared? | Open | SEED-0018 |
+| [SEED-O71](Plan.WikiDemo.md#seed-o71--should-seed-render-public-pages-itself) | Open question | Should Seed render public pages itself? | Open | SEED-0018 |
+| [SEED-O72](Plan.WikiDemo.md#seed-o72--slugs-of-non-ascii-titles) | Open question | Slugs of non-ASCII titles | Open | SEED-0018 |
+| [SEED-O73](Plan.WikiDemo.md#seed-o73--unpublished-changes-to-published-pages) | Open question | Unpublished changes to published pages | Open | SEED-0018 |
+| [SEED-O74](Plan.WikiDemo.md#seed-o74--where-links-are-read-from) | Open question | Where links are read from | Open | SEED-0018 |
+| [SEED-O75](Plan.LegacyCleanup.md#seed-o75--the-licence) | Open question | The licence | Open | SEED-0019 |
+| [SEED-O76](Plan.LegacyCleanup.md#seed-o76--the-test-directorys-layout) | Open question | The test directory's layout | Open | SEED-0019 |
+| [SEED-O77](Plan.LegacyCleanup.md#seed-o77--placeholder-npm-interfaces) | Open question | Placeholder npm interfaces | Open | SEED-0019 |
+| [SEED-O78](Plan.ClassicCMS.md#seed-o78--how-do-keymaps-reach-the-text-editors) | Open question | How do keymaps reach the text editors? | Resolved (legacy) | SEED-0015 |
+| [SEED-O79](Survey.InterfaceModels.md#seed-o79--should-seed-declare-dependencies-and-triggers) | Open question | Should Seed declare dependencies and triggers? | Open | SEED-0005 |
+| [SEED-O80](Plan.Sorting.md#seed-o80--moving-between-sequences) | Open question | Moving between sequences | Open | SEED-0022 |
+| [SEED-O81](Plan.Sorting.md#seed-o81--picking-up-from-the-mode-menu) | Open question | Picking up from the mode menu | Open | SEED-0022 |
+| [SEED-O82](Plan.Sorting.md#seed-o82--undoing-a-move) | Open question | Undoing a move | Open | SEED-0022 |
+| [SEED-O83](Plan.Sorting.md#seed-o83--sorting-beyond-lists) | Open question | Sorting beyond lists | Open | SEED-0022 |
+| [SEED-O84](Plan.Sorting.md#seed-o84--a-move-in-philo) | Open question | A move in Philo | Open | SEED-0022 |
+| [SEED-O85](Eval.Critique.FormOntology.md#seed-o85--rendering-writes-into-the-tree-and-keeps-the-mediums-results-there) | Open question | Rendering writes into the tree, and keeps the medium's results there | Resolved (accepted) | SEED-0023 |
+| [SEED-O86](Eval.Critique.FormOntology.md#seed-o86--the-results-of-passes-are-kept-on-the-nodes) | Open question | The results of passes are kept on the nodes | Resolved (accepted) | SEED-0023 |
+| [SEED-O87](Eval.Critique.FormOntology.md#seed-o87--each-axis-is-split-across-slots) | Open question | Each axis is split across slots | Open | SEED-0023 |
+| [SEED-O88](Eval.Critique.FormOntology.md#seed-o88--the-ontology-takes-its-medium-and-rendering-from-the-old-system) | Open question | The ontology takes its medium and rendering from the old system | Open | SEED-0023 |
+| [SEED-O89](Eval.Critique.FormOntology.md#seed-o89--each-feature-has-widened-the-base-class) | Open question | Each feature has widened the base class | Open | SEED-0023 |
+| [SEED-O90](Eval.Critique.FormOntology.md#seed-o90--the-path-is-written-and-never-read) | Open question | The path is written and never read | Resolved (accepted) | SEED-0023 |
+| [SEED-O91](Arch.Keymaps.md#seed-o91--depth-on-controls-of-its-own) | Open question | Depth on controls of its own | Open | SEED-0017 |
+| [SEED-O92](Arch.Keymaps.md#seed-o92--the-four-directions-if-depth-leaves-them) | Open question | The four directions, if depth leaves them | Open | SEED-0017 |
+| [SEED-O93](Arch.Keymaps.md#seed-o93--the-controls-for-in-and-out) | Open question | The controls for in and out | Open | SEED-0017 |
+| [SEED-O94](Plan.Sorting.md#seed-o94--sorting-members-only-their-positions-tell-apart) | Open question | Sorting members only their positions tell apart | Open | SEED-0022 |
+| [SEED-O95](Survey.VisualLanguage.md#seed-o95--the-frames-palette) | Open question | The frame's palette | Open | SEED-0025 |
+| [SEED-O96](Survey.VisualLanguage.md#seed-o96--deriving-palettes) | Open question | Deriving palettes | Open | SEED-0025 |
+| [SEED-O97](Survey.VisualLanguage.md#seed-o97--the-working-space-and-the-contrast-model) | Open question | The working space and the contrast model | Open | SEED-0025 |
+| [SEED-O98](Survey.VisualLanguage.md#seed-o98--bulmas-role) | Open question | Bulma's role | Open | SEED-0025 |
+| [SEED-O99](Survey.VisualLanguage.md#seed-o99--a-grammar-of-shape) | Open question | A grammar of shape | Open | SEED-0025 |
+| [SEED-O100](Survey.VisualLanguage.md#seed-o100--segmented-strips) | Open question | Segmented strips | Open | SEED-0025 |
+| [SEED-O101](Survey.VisualLanguage.md#seed-o101--the-interface-typeface) | Open question | The interface typeface | Open | SEED-0025 |
+| [SEED-O102](Survey.VisualLanguage.md#seed-o102--the-monospaced-default-and-the-square-option) | Open question | The monospaced default and the square option | Open | SEED-0025 |
+| [SEED-O103](Survey.VisualLanguage.md#seed-o103--icons) | Open question | Icons | Open | SEED-0025 |
+| [SEED-O104](Survey.VisualLanguage.md#seed-o104--density-and-target-size) | Open question | Density and target size | Open | SEED-0025 |
+| [SEED-O105](Survey.VisualLanguage.md#seed-o105--dark-variants-and-themes) | Open question | Dark variants and themes | Open | SEED-0025 |
+| [SEED-O106](Survey.VisualLanguage.md#seed-o106--lexters-icons) | Open question | Lexter's icons | Open | SEED-0025 |
+| [SEED-O107](Survey.Interchange.md#seed-o107--how-are-references-to-objects-in-another-image-represented-and-how-long-do-they-live) | Open question | How are references to objects in another image represented, and how long do they live? | Open | SEED-0026 |
+| [SEED-O108](Survey.Interchange.md#seed-o108--who-holds-a-failed-call-open-while-its-caller-chooses-a-restart) | Open question | Who holds a failed call open while its caller chooses a restart? | Open | SEED-0026 |
+| [SEED-O109](Survey.Interchange.md#seed-o109--how-does-a-branch-declare-whether-it-is-safe-idempotent-or-has-effects) | Open question | How does a branch declare whether it is safe, idempotent, or has effects? | Open | SEED-0026 |
+| [SEED-O110](Survey.Interchange.md#seed-o110--should-the-old-grammars-adapters-keep-the-rule-against-interning-before-they-are-retired) | Open question | Should the old grammar's adapters keep the rule against interning before they are retired? | Open | SEED-0026 |
+| [SEED-O111](Survey.Interchange.md#seed-o111--what-version-does-each-format-carry) | Open question | What version does each format carry? | Open | SEED-0026 |
+| [SEED-O112](Survey.Interchange.md#seed-o112--which-packages-symbols-appear-in-what-seed-sends-between-images) | Open question | Which packages' symbols appear in what Seed sends between images? | Open | SEED-0026 |
+| [SEED-O113](Survey.Interchange.md#seed-o113--what-should-a-reader-do-with-a-form-in-a-file-that-it-does-not-know) | Open question | What should a reader do with a form in a file that it does not know? | Open | SEED-0026 |
+| [SEED-O114](Survey.Interchange.md#seed-o114--should-every-description-carry-a-plain-representation) | Open question | Should every description carry a plain representation? | Open | SEED-0026 |
+| [SEED-O115](Survey.Interchange.md#seed-o115--does-a-branch-describe-itself-to-other-images-and-is-its-views-description-that-description) | Open question | Does a branch describe itself to other images, and is its view's description that description? | Open | SEED-0026 |
+| [SEED-O116](Survey.Interchange.md#seed-o116--what-bounds-a-requests-size-and-depth-at-each-boundary) | Open question | What bounds a request's size and depth at each boundary? | Open | SEED-0026 |
+| [SEED-O117](Survey.Interchange.md#seed-o117--what-may-a-description-received-from-another-image-make-the-receiver-render-or-run) | Open question | What may a description received from another image make the receiver render or run? | Open | SEED-0026 |
+| [SEED-O118](Survey.Interchange.md#seed-o118--should-a-branch-declare-its-inputs-shape-so-that-it-can-be-held-as-a-structure-or-a-scratch-record) | Open question | Should a branch declare its input's shape, so that it can be held as a structure or a scratch record? | Open | SEED-0026 |
+| [SEED-O119](Survey.Interchange.md#seed-o119--what-must-each-mediums-endpoint-escape-and-how-is-its-input-decoded) | Open question | What must each medium's endpoint escape, and how is its input decoded? | Open | SEED-0026 |
+| [SEED-O120](Survey.Interchange.md#seed-o120--who-may-open-a-repl-through-seed-to-which-images-and-how-are-its-replies-read) | Open question | Who may open a REPL through Seed, to which images, and how are its replies read? | Open | SEED-0026 |
+| [SEED-O121](Plan.FormOntology.md#seed-o121--should-a-request-keep-the-rendering-of-its-view) | Open question | Should a request keep the rendering of its view? | Open | SEED-0028 |
+| [SEED-O122](Plan.FormOntology.md#seed-o122--should-a-rendering-pass-through-old-grammar-components) | Open question | Should a rendering pass through old-grammar components? | Open | SEED-0028 |
+| [SEED-O123](Plan.FormOntology.md#seed-o123--what-must-the-checkpoint-learn-from-charting) | Open question | What must the checkpoint learn from charting? | Open | SEED-0028 |
+| [SEED-O124](Plan.FinChart.md#seed-o124--should-save-write-every-figures-drafts-or-only-the-selected-figures) | Open question | Should Save write every figure's drafts, or only the selected figure's? | Resolved (legacy) | SEED-0029 |
+| [SEED-O125](Plan.FinChart.md#seed-o125--how-do-a-selection-and-its-drafts-arrive-in-order) | Open question | How do a selection and its drafts arrive in order? | Resolved (legacy) | SEED-0029 |
+| [SEED-O126](Plan.FinChart.md#seed-o126--which-keys-drive-the-chart) | Open question | Which keys drive the chart? | Resolved (legacy) | SEED-0029 |
+| [SEED-O127](Plan.FinChart.md#seed-o127--how-does-a-portal-gather-the-add-ons-client-assets) | Open question | How does a portal gather the add-ons' client assets? | Open | SEED-0029 |
+| [SEED-O128](Plan.FinChart.md#seed-o128--how-may-figures-share-their-parameters) | Open question | How may figures share their parameters? | Open | SEED-0029 |
+| [SEED-O129](Plan.FinChart.md#seed-o129--should-a-blind-view-count-calendar-units) | Open question | Should a blind view count calendar units? | Open | SEED-0029 |
+| [SEED-O130](Plan.FinChart.md#seed-o130--should-a-blind-view-rescale-prices) | Open question | Should a blind view rescale prices? | Open | SEED-0029 |

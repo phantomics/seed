@@ -302,9 +302,11 @@ preset has fields of the same names, a draft for a figure the view does
 not declare would be stored as a draft of the selected one. So a draft
 may carry its record, the envelope checks it against the declared
 field's, and a draft whose record differs is refused, never attributed to
-another figure: an envelope may name, as its `record`, the record its
-drafts belong to, and an envelope that names none, as the CMS's do, is
-checked as before (amended 2026-12-18). The chart
+another figure: every collection with a record names it in its markup,
+the client's envelope names, as its `record`, the record of the
+collection whose fields it carries, the CMS's and the wiki's as much as
+the figures', and an envelope that names none is checked as before
+(amended 2026-12-18). The chart
 draws each figure from its drafted anchors where it has drafts, so that a
 figure dragged and then deselected stays where it was left. Save submits
 the figure's collection: the branch validates it and writes the figure
