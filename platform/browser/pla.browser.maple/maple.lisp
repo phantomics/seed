@@ -930,15 +930,23 @@
         (setf (getprop seed-pending (seed-path context)) (create))
         drafts))
 
-    ;; The envelope every request posts (SEED-D26), with the place of the
-    ;; branch's pane, when the client keeps one (SEED-D71).
-    (defun seed-make-envelope (context action args target collection fields)
+    ;; The record of the collection ELEMENT is in, as its markup names it,
+    ;; or null (SEED-D136).
+    (defun seed-record (element)
+      (let ((collection (and element (chain element (closest "[data-seed-record]")))))
+        (if collection (@ collection dataset seed-record) nil)))
+
+    ;; The envelope every request posts (SEED-D26), naming the RECORD its
+    ;; drafts and fields belong to, if any (SEED-D136), with the place of
+    ;; the branch's pane, when the client keeps one (SEED-D71).
+    (defun seed-make-envelope (context action args target collection fields record)
       (let ((envelope (create action     (or action nil)
                               args       (or args (create))
                               target     (or target nil)
                               collection (or collection nil)
                               fields     (or fields (create))
                               drafts     (seed-take-drafts context fields)
+                              record     (or record nil)
                               focus      nil
                               state      (create)))
             (place (seed-nav-kept-place (seed-path context))))
@@ -965,7 +973,8 @@
             nil
             (seed-make-envelope context (@ control dataset action)
                                 (and args (chain -j-s-o-n (parse args)))
-                                (@ control dataset target) collection fields))))
+                                (@ control dataset target) collection fields
+                                (seed-record control)))))
 
     ;; Refresh the given regions.  For now every region falls back to a
     ;; refresh of the whole page, which also redraws the control banks
@@ -1015,7 +1024,7 @@
         (if (not context)
             (chain console (error "Seed: no list field or branch context for" control))
             (let ((op (@ control dataset seed-list-op))
-                  (envelope (seed-make-envelope context nil nil nil nil nil)))
+                  (envelope (seed-make-envelope context nil nil nil nil nil (seed-record field))))
               (setf (@ envelope list) (create field (@ field dataset seed-field) op op))
               (if (= op "extend")
                   (let ((entry (chain field (query-selector "[data-seed-list-entry]"))))
@@ -1035,7 +1044,8 @@
           (let ((pending (or (getprop seed-pending (seed-path context)) (create))))
             (setf (getprop pending (@ field dataset seed-field)) (seed-field-value field)
                   (getprop seed-pending (seed-path context)) pending)
-            (seed-post field context (seed-make-envelope context nil nil nil nil nil)
+            (seed-post field context (seed-make-envelope context nil nil nil nil nil
+                                                         (seed-record field))
                        (lambda (data)
                          (when (and data (@ data error))
                            (chain console (error "Seed:" (@ data error))))))))))
@@ -2063,7 +2073,7 @@
              (field (and (not (undefp (@ item dataset seed-item)))
                          (chain sequence (closest "[data-seed-field]"))))
              (envelope (if field
-                           (seed-make-envelope context nil nil nil nil nil)
+                           (seed-make-envelope context nil nil nil nil nil (seed-record field))
                            (seed-make-envelope context "reposition"
                                                (create sequence (@ sequence dataset seed-sort)
                                                        item (@ item dataset nav-key)

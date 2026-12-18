@@ -9,6 +9,6 @@
                 #:is #:is-true #:is-false #:signals #:finishes #:run!)
   (:import-from #:hamcrest/fiveam #:assert-that)
   (:import-from #:hamcrest/matchers
-                #:has-accessors #:has-plist-entries #:has-length #:contains
+                #:has-accessors #:has-plist-entries #:has-length #:contains #:has-type
                 #:has-item #:has-items #:every-item)
   (:export #:run-all-tests #:run-suite))

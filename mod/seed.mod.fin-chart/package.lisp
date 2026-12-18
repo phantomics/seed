@@ -11,7 +11,10 @@
                 #:parameter-name #:parameter-key #:parameter-type #:parameter-default
                 #:figure-id #:figure-definition #:figure-anchors #:figure-precision #:figure-parameter
                 #:bar-time #:bar-open #:bar-high #:bar-low #:bar-close #:bar-volume
-                #:time-count #:count-timestamp #:+blind-origin+ #:+blind-unit+)
+                #:time-count #:count-time #:count-timestamp #:+blind-origin+ #:+blind-unit+
+                #:parameter-options #:read-figure #:figure-error #:figure-error-message
+                #:parse-time #:format-time #:parse-decimal #:to-units #:units-text #:decimal-text)
+  (:import-from #:seed.modulate2 #:construct)
   (:export ;; compiling definitions for chart libraries (SEED-D132)
            #:compile-figure
            #:template-name
@@ -23,4 +26,11 @@
            #:client-bars
            #:client-figure
            #:chart-data
-           #:chart-component-script))
+           #:chart-component-script
+           ;; the properties form (SEED-D137)
+           #:anchor-field
+           #:figure-field-names
+           #:figure-title
+           #:figure-fields
+           #:figure-collection
+           #:submitted-figure))

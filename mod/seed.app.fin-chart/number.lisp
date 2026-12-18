@@ -78,3 +78,17 @@
   "UNITS of PRECISION decimal places, as a number that prints as a readable
    decimal."
   (decimal-number (/ units (expt 10 precision))))
+
+(defun units-text (units precision)
+  "UNITS of PRECISION decimal places, as text with exactly that many places:
+   39250 at 2 is 392.50.  Exact."
+  (multiple-value-bind (whole fraction) (truncate (abs units) (expt 10 precision))
+    (format nil "~:[~;-~]~d~:[.~v,'0d~;~2*~]"
+            (minusp units) whole (zerop precision) precision fraction)))
+
+(defun decimal-text (rational)
+  "RATIONAL as text in decimal, with the fewest places that write it
+   exactly — 118/5 is 23.6 — or NIL if no decimal of at most
+   +MOST-DECIMAL-PLACES+ places writes it, as none writes a third."
+  (let ((places (decimal-places rational)))
+    (and places (units-text (* rational (expt 10 places)) places))))

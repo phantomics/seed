@@ -7,6 +7,11 @@
   (:export ;; times (SEED-D134)
            #:parse-time
            #:format-time
+           ;; exact numbers (SEED-DRAFT-fin-chart-log-D2)
+           #:parse-decimal
+           #:to-units
+           #:units-text
+           #:decimal-text
            ;; definitions (SEED-D132, SEED-D133)
            #:define-chart-figure
            #:make-figure-definition

@@ -10,10 +10,11 @@
   :author "Andrew Sengul"
   :license "GPL-3.0"
   :serial t
-  :depends-on ("portal.demo1" "abcd/analysis" "seed.app.fin-chart" "fiveam" "hamcrest/fiveam")
+  :depends-on ("portal.demo1" "abcd/analysis" "seed.app.fin-chart" "fiveam" "hamcrest/fiveam" "com.inuoe.jzon")
   :components ((:file "package-fin-chart")
                (:file "helpers-fin-chart")
                (:file "test-analysis")
-               (:file "test-chart"))
+               (:file "test-chart")
+               (:file "test-figures"))
   :perform (test-op (o s)
              (uiop:symbol-call :seed.fin-chart.test :run-all-tests)))

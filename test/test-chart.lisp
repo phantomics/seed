@@ -13,27 +13,9 @@
 
 (in-suite fc-chart)
 
-(defun make-session ()
-  "A stand-in for a session's state function, of (system key &rest value),
-   holding a web medium as the portal's session does."
-  (let ((store (make-hash-table :test #'equal)))
-    (setf (gethash (list nil :medium) store)
-          (make-instance 'seed.modulate::uim-web :portal :portal.demo1))
-    (lambda (system key &rest value)
-      (if value
-          (setf (gethash (list system key) store) (first value))
-          (gethash (list system key) store)))))
-
 (defun call-chart (session input)
   "Call abcd's chart branch, as the portal does, with SESSION and INPUT."
   (seed.branch.abcd::grow :abcd :chart session input))
-
-(defun choose-analysis (session name)
-  "Choose the analysis in the directory NAME, as the list of analyses does."
-  (funcall session :abcd :chart-point
-           (position name (uiop:subdirectories *analyses-directory*)
-                     :key (lambda (directory) (first (last (pathname-directory directory))))
-                     :test #'string=)))
 
 (defun portal-file (path)
   "The file PATH under the portal's directory."

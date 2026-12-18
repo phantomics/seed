@@ -121,10 +121,13 @@
           (gethash (list system key) store)))))
 
 (defun envelope (&rest keys &key action args target collection fields drafts focus
-                                 ((:list list-edit)) (visited nil visited-p) (modes nil modes-p))
+                                 ((:list list-edit)) (visited nil visited-p) (modes nil modes-p)
+                                 (record nil record-p))
   "The JSON text of an envelope, as the client's dispatcher posts it.  ARGS,
    FIELDS and DRAFTS are alists of (name . value), a list value written as a
    vector; LIST, when given, is an alist for the envelope's list element.
+   RECORD, when given, is the record the envelope names its drafts as
+   belonging to.
    VISITED, when given, is the pane's visited map, an alist, or any other
    value to send as it is; MODES, when given, its local modes, a vector."
   (declare (ignore keys))
@@ -148,6 +151,8 @@
         (setf (gethash "visited" table) (if (listp visited) (object visited) visited)))
       (when modes-p
         (setf (gethash "modes" table) modes))
+      (when record-p
+        (setf (gethash "record" table) (nullable record)))
       (com.inuoe.jzon:stringify table))))
 
 (defun nav-elements (tree)

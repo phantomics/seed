@@ -17,6 +17,9 @@
 (def-suite fc-chart :in fin-chart
   :description "abcd's chart: its pane, its data, and the portal's client holding its assets")
 
+(def-suite fc-figures :in fin-chart
+  :description "abcd's figures: their list, the selected figure's form, its drafts, and Save")
+
 ;;; -----------------------------------------------------------------------
 ;;; Fixtures
 ;;; -----------------------------------------------------------------------
@@ -52,6 +55,15 @@
                  ,@body)
        (uiop:delete-directory-tree ,directory :validate t :if-does-not-exist :ignore))))
 
+(defun blind-lines (lines)
+  "LINES, the lines of an analysis's file, with its properties saying it is
+   viewed blind."
+  (mapcar (lambda (line)
+            (if (search ":precision 2)" line)
+                (concatenate 'string (subseq line 0 (1- (length line))) " :blind t)")
+                line))
+          lines))
+
 (defparameter +analysis-lines+
   '(";;;; An analysis, for a test."
     ""
@@ -66,6 +78,96 @@
     ";; The second figure."
     "(:note :id \"n1\" :anchors ((\"2011-12-07\" 390)) :text \"Look\")")
   "The lines of an analysis's file, with a comment among its figures.")
+
+(defmacro with-clean-analyses ((&rest analyses) &body body)
+  "Run BODY with the directory of analyses bound to a fresh one holding
+   ANALYSES, each a form giving the lines of an analysis's file, in directories named
+   analysis-1, analysis-2 and so on, each with the file of bars price.csv;
+   delete the directory after, however BODY ends."
+  (let ((root (gensym "ROOT")))
+    `(let* ((,root (uiop:ensure-directory-pathname
+                    (merge-pathnames (format nil "seed-fin-chart-test-~36r" (random (expt 36 8)
+                                                                                  (make-random-state t)))
+                                     (uiop:temporary-directory))))
+            (*analyses-directory* ,root))
+       (unwind-protect
+            (progn (loop :for lines :in (list ,@analyses)
+                         :for index :from 1
+                         :do (let ((directory (merge-pathnames (format nil "analysis-~d/" index) ,root)))
+                               (ensure-directories-exist directory)
+                               (write-lines (analysis-file directory) lines)
+                               (write-lines (merge-pathnames "price.csv" directory) +bars+)))
+                   ,@body)
+         (uiop:delete-directory-tree ,root :validate t :if-does-not-exist :ignore)))))
+
+;;; -----------------------------------------------------------------------
+;;; Sessions and branches
+;;; -----------------------------------------------------------------------
+
+(defun make-session ()
+  "A stand-in for a session's state function, of (system key &rest value),
+   holding a web medium as the portal's session does."
+  (let ((store (make-hash-table :test #'equal)))
+    (setf (gethash (list nil :medium) store)
+          (make-instance 'seed.modulate::uim-web :portal :portal.demo1))
+    (lambda (system key &rest value)
+      (if value
+          (setf (gethash (list system key) store) (first value))
+          (gethash (list system key) store)))))
+
+(defun choose-analysis (session name)
+  "Choose the analysis in the directory NAME, as the list of analyses does."
+  (funcall session :abcd :chart-point
+           (position name (uiop:subdirectories *analyses-directory*)
+                     :key (lambda (directory) (first (last (pathname-directory directory))))
+                     :test #'string=)))
+
+(defun call-figures (session input)
+  "Call abcd's figures' branch, as the portal does, with SESSION and INPUT:
+   a JSON string as /contact/ posts it, or a plist."
+  (seed.branch.abcd::grow :abcd :chentity session input))
+
+(defun figures-view (session)
+  "The figures' view for SESSION, as the branch renders it: HTML."
+  (call-figures session '(:system "ABCD")))
+
+(defun envelope (&key action args collection fields drafts record)
+  "The JSON text of an envelope, as the client's dispatcher posts it.  ARGS,
+   FIELDS and DRAFTS are alists of (name . value), a list value written as a
+   vector; RECORD, when given, is the record it names its drafts as
+   belonging to (SEED-D136)."
+  (flet ((object (alist)
+           (let ((table (make-hash-table :test #'equal)))
+             (loop :for (k . v) :in alist :do (setf (gethash k table) v))
+             table)))
+    (let ((table (make-hash-table :test #'equal)))
+      (setf (gethash "action" table)     (or action 'null)
+            (gethash "args" table)       (object args)
+            (gethash "target" table)     'null
+            (gethash "collection" table) (or collection 'null)
+            (gethash "fields" table)     (object fields)
+            (gethash "drafts" table)     (object drafts)
+            (gethash "record" table)     (or record 'null)
+            (gethash "focus" table)      'null
+            (gethash "state" table)      (object nil))
+      (com.inuoe.jzon:stringify table))))
+
+(defun select-figure (session id)
+  "Select the figure ID for the form, as its control in the list does."
+  (call-figures session (envelope :action "select" :args (list (cons "id" id)))))
+
+(defun figure-drafts (session)
+  "The figures' branch's drafts in SESSION."
+  (getf (getf (funcall session :abcd :seed-reported) :chentity) :drafts))
+
+(defun figure-errors (session)
+  "The figures' branch's reported errors in SESSION."
+  (getf (getf (funcall session :abcd :seed-reported) :chentity) :errors))
+
+(defun stored-figure (id)
+  "The stored form of the figure ID of the first analysis in the directory
+   of analyses, read again from its file."
+  (figure-form (find-figure (read-analysis (first (uiop:subdirectories *analyses-directory*))) id)))
 
 ;;; -----------------------------------------------------------------------
 ;;; Test runners

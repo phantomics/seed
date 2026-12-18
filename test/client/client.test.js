@@ -212,6 +212,48 @@ test('a field\'s draft is sent when it changes, in a request that names no actio
   assert.strictEqual(page.triggers.length, 0);
 });
 
+// Records (SEED-D136): an envelope names the record of the collection
+// whose fields it carries, as the collection's markup names it, so that
+// the server refuses drafts for a record its view no longer edits.
+
+test('a field\'s draft names the record of its collection', async (t) => {
+  const page = await openPage({ views: { frame: 'form' } });
+  t.after(page.close);
+  const title = page.$('input[data-seed-field="title"]');
+  title.value = 'New title';
+  title.dispatchEvent(new page.w.Event('change', { bubbles: true }));
+  await page.settle();
+  assert.strictEqual(page.last().record, '3');
+});
+
+test('a submission names the record of the collection it submits', async (t) => {
+  const page = await openPage({ views: { frame: 'form' } });
+  t.after(page.close);
+  page.$('#frame button[data-action="save"]').click();
+  await page.settle();
+  assert.strictEqual(page.last().collection, 'article');
+  assert.strictEqual(page.last().record, '3');
+});
+
+test('a list edit names the record of its field\'s collection', async (t) => {
+  const page = await openPage({ views: { frame: 'tags' } });
+  t.after(page.close);
+  page.$('[data-seed-list-entry]').value = 'rust';
+  page.$('[data-seed-list-op="extend"]').click();
+  await page.settle();
+  assert.strictEqual(page.last().record, '3');
+});
+
+test('a field in no collection with a record names none', async (t) => {
+  const page = await openPage({ views: { other: 'login' } });
+  t.after(page.close);
+  const key = page.$('input[data-seed-field="key"]');
+  key.value = 'demo';
+  key.dispatchEvent(new page.w.Event('change', { bubbles: true }));
+  await page.settle();
+  assert.strictEqual(page.last().record, null);
+});
+
 test('an editor\'s draft is sent after a pause in typing', async (t) => {
   const page = await openPage({ views: { frame: 'form' } });
   t.after(page.close);

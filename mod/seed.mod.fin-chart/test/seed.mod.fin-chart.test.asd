@@ -13,6 +13,7 @@
                (:file "helpers")
                (:file "test-system")
                (:file "test-compile")
-               (:file "test-client"))
+               (:file "test-client")
+               (:file "test-form"))
   :perform (test-op (o s)
              (uiop:symbol-call :seed.mod.fin-chart.test :run-all-tests)))

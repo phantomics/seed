@@ -50,6 +50,17 @@
          (select (find-tree tree (tagged :select))))
     (is (equal "Status" (label-of tree select)))))
 
+(def-test render-choosing-options ()
+  "A :choosing field's (:options …) are kept among its modalities and
+   rendered as its select's options, the one its value names selected."
+  (let* ((field (dx (:by :choosing (:options "none" "right") :name :extend :label "Extend") "right"))
+         (tree (generate (make-web-medium) (dx (:by :collecting :name :figure) field)))
+         (options (find-trees tree (tagged :option))))
+    (assert-that (mfn-by field) (contains :choosing :options '("none" "right")))
+    (assert-that (mapcar #'tree-text options) (contains "none" "right"))
+    (assert-that (mapcar (lambda (option) (tree-attr option :selected)) options)
+                 (contains nil "selected"))))
+
 (def-test render-observing-label ()
   "An :observing atom with a label renders it beside its value; one without
    renders its value alone."
@@ -235,6 +246,22 @@
         (is-true (rejected '(("field" . "tags") ("op" . "reduce") ("index" . 0)) '(:extending))))
       (is (null (field-draft :title 3)))
       (is (null (nth-value 1 (field-draft :tags 3)))))))
+
+(def-test list-edit-of-another-record-rejected ()
+  "A list edit whose envelope names another record than the view's form
+   edits is rejected, and nothing is stored; one naming the view's record is
+   applied (SEED-D136)."
+  (in-cms ()
+    (let ((session (make-session)))
+      (multiple-value-bind (output final)
+          (adapt-tags session (envelope :record "5"
+                                        :list '(("field" . "tags") ("op" . "extend") ("item" . "rust"))))
+        (assert-that output (has-plist-entries :error (has-type 'string)))
+        (is-true final))
+      (is (null (nth-value 1 (field-draft :tags 3))))
+      (adapt-tags session (envelope :record "3"
+                                    :list '(("field" . "tags") ("op" . "extend") ("item" . "rust"))))
+      (assert-that (field-draft :tags 3) (contains "news" "lisp" "rust")))))
 
 (def-test list-submitted-as-a-list ()
   "A list field is submitted as a JSON array, which the branch receives as a

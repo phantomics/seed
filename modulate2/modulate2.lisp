@@ -63,6 +63,8 @@
 ;;; (:is :- :properties)     — list structured as a plist
 ;;; (:is :pathname)          — string that is a filesystem path
 ;;; (:is :boolean)           — nil/t representing true/false (not absent/empty)
+;;; (:is :- :time)           — string that is a time in ISO 8601, in UTC: a date,
+;;;                            or a date and time (SEED-D137)
 
 ;;; ===================================================================
 ;;; SECTION: AS vocabulary — semantic roles
@@ -328,7 +330,9 @@
   "Separate a :by spec into its components. A :by spec mixes flat modality
    keywords with structured sub-forms, e.g.
      (:sorting :reducing (:valence (-2 4)) (:adapting :upload-spec :info-spec))
-   Returns four values: the modality keyword list, the valence spec (or nil),
+   A :choosing node's (:options ...) sub-form stays among its modalities, as
+   :options followed by the list of its options, where its rendering reads
+   them.  Returns four values: the modality keyword list, the valence spec (or nil),
    the list of :adapting hook keywords (or nil), and, for a :submitting node,
    what it submits as a plist (:collection NAME :action ACTION), NAME being
    :nearest unless a (:submitting NAME ...) sub-form gives one."
@@ -344,6 +348,8 @@
                (:adapting   (setf adapting (rest item)))
                (:submitting (push :submitting modalities)
                             (setf submits (parse-submitting (rest item))))
+               (:options    (push :options modalities)
+                            (push (rest item) modalities))
                (t nil)))))
     (values (remove-duplicates (nreverse modalities) :from-end t)
             valence adapting submits)))
@@ -1005,12 +1011,67 @@
            (handler-case (progn (parse-integer (string-trim '(#\Space #\Tab) value)) t)
              (error () nil)))))
 
+(defun decimal-number-p (value)
+  "True if VALUE is a real, or text writing one in decimal: a sign, if any,
+   and digits, with a point among or after them, as 61.8, -3 or .5."
+  (or (realp value)
+      (and (stringp value)
+           (let* ((text (string-trim '(#\Space #\Tab) value))
+                  (start (if (and (plusp (length text)) (find (char text 0) "+-")) 1 0))
+                  (point (position #\. text :start start))
+                  (digits (remove #\. (subseq text start))))
+             (and (plusp (length digits))
+                  (every #'digit-char-p digits)
+                  (or (null point) (null (position #\. text :start (1+ point)))))))))
+
+(defun time-text-p (value)
+  "True if VALUE is text writing a time in ISO 8601, in UTC: a date,
+   YYYY-MM-DD, that the calendar has, or a date and time,
+   YYYY-MM-DDTHH:MM, with seconds and up to three places of their fraction
+   if given, and Z if written."
+  (and (stringp value)
+       (let ((text (string-trim '(#\Space #\Tab) value)))
+         (flet ((number-at (start end)
+                  (and (<= end (length text))
+                       (every #'digit-char-p (subseq text start end))
+                       (parse-integer text :start start :end end)))
+                (char-at-p (index char)
+                  (and (< index (length text)) (char= char (char text index)))))
+           (let* ((year (number-at 0 4))
+                  (month (and (char-at-p 4 #\-) (number-at 5 7)))
+                  (day (and (char-at-p 7 #\-) (number-at 8 10)))
+                  (end 10))
+             (and year month day (<= 1 month 12)
+                  (<= 1 day (case month
+                              (2 (if (and (zerop (mod year 4))
+                                          (or (plusp (mod year 100)) (zerop (mod year 400))))
+                                     29 28))
+                              ((4 6 9 11) 30)
+                              (t 31)))
+                  (or (not (char-at-p 10 #\T))
+                      (let ((hour (number-at 11 13))
+                            (minute (and (char-at-p 13 #\:) (number-at 14 16))))
+                        (setf end 16)
+                        (and hour minute (< hour 24) (< minute 60)
+                             (or (not (char-at-p 16 #\:))
+                                 (let ((second (number-at 17 19)))
+                                   (setf end 19)
+                                   (and second (< second 60)
+                                        (or (not (char-at-p 19 #\.))
+                                            (let ((stop (or (position-if-not #'digit-char-p text :start 20)
+                                                            (length text))))
+                                              (setf end stop)
+                                              (<= 21 stop 23)))))))))
+                  (progn (when (and (< 10 end) (char-at-p end #\Z)) (incf end))
+                         (= end (length text)))))))))
+
 (defun validate-submission (tree collection fields)
   "Check FIELDS, a submission's plist of declared field names to values,
    against the fields TREE declares in COLLECTION.  Return the errors, each a
    plist (:field NAME :message MESSAGE), or NIL when there are none.  A
    :required field must not be blank or missing; a field whose IS is
-   :integer must hold a whole number."
+   :integer must hold a whole number, one whose IS is :float a number in
+   decimal, and one specialized as a :time a time in ISO 8601 (SEED-D137)."
   (loop :for field :in (view-fields tree)
         :for node := (getf field :node)
         :for name := (getf field :name)
@@ -1021,7 +1082,14 @@
                            (list (list :field name :message "A value is required."))))
                         ((and (eq :integer (first (mfn-is node)))
                               (not (whole-number-p value)))
-                         (list (list :field name :message "A whole number is required."))))))
+                         (list (list :field name :message "A whole number is required.")))
+                        ((and (eq :float (first (mfn-is node)))
+                              (not (decimal-number-p value)))
+                         (list (list :field name :message "A number, in decimal, is required.")))
+                        ((and (member :time (rest (mfn-is node)))
+                              (not (time-text-p value)))
+                         (list (list :field name
+                                     :message "A date, as 2011-12-06, or a date and time in UTC, as 2011-12-06T14:30Z, is required."))))))
 
 ;;; ===================================================================
 ;;; SECTION: Rendering — generate methods for uim-web
@@ -1493,11 +1561,19 @@
 
 (defun collection-attributes (m)
   "The attributes of a collection M: the ARIA role form, with its name as the
-   accessible name and as data-seed-collection.  A collection is never an
-   HTML form, which could not nest (SEED-D26)."
+   accessible name and as data-seed-collection, and the record it edits, if
+   any, as data-seed-record, which the client's envelopes name (SEED-D136).
+   A collection is never an HTML form, which could not nest (SEED-D26)."
   (when (collection-node-p m)
-    (let ((name (lisp->camel-case (mfn-name m))))
-      (list :role "form" :aria-label name :data-seed-collection name))))
+    (let ((name (lisp->camel-case (mfn-name m)))
+          (record (record-key (rendered-record m))))
+      (list* :role "form" :aria-label name :data-seed-collection name
+             (and record (list :data-seed-record record))))))
+
+(defun record-key (record)
+  "RECORD as the client names it: a name camel-cased, a position as a
+   decimal, a string as it is; NIL for no record."
+  (and record (navigation-key-string record)))
 
 (defun navigation-key-string (key)
   "Render a navigation KEY for the client: a name camel-cased as field names
@@ -2009,15 +2085,21 @@
                      (getf field :name)))
   value)
 
-(defun merge-drafts (drafts fields reported)
+(defun merge-drafts (drafts fields reported &optional record)
   "DRAFTS with the REPORTED drafts, an alist of (camel-name . value), merged
    in: each replaces the draft of its field for its record, and a value equal
    to the one the field renders with removes it.  Reject a draft for a field
-   FIELDS does not declare, or a value its field cannot hold."
+   FIELDS does not declare, or a value its field cannot hold; and, when the
+   envelope names the RECORD its drafts belong to, as RECORD-KEY writes it,
+   a draft for a field of another record, which is never attributed to the
+   record the view declares (SEED-D136)."
   (dolist (entry reported drafts)
     (destructuring-bind (name . value) entry
       (let ((field (or (declared-field fields name)
                        (reject-envelope "a draft for ~s, which the view does not declare" name))))
+        (when (and record (not (equal record (record-key (getf field :record)))))
+          (reject-envelope "a draft for ~s of the record ~s, where the view's is ~s"
+                           name record (record-key (getf field :record))))
         (checked-value field value)
         (setf drafts (remove-if (lambda (d) (and (eq (getf field :name) (getf d :field))
                                                  (equal (getf field :record) (getf d :record))))
@@ -2088,7 +2170,7 @@
                           :move t)
                     errors)))))
 
-(defun apply-list-edit (drafts fields edit)
+(defun apply-list-edit (drafts fields edit &optional record)
   "DRAFTS with EDIT, an envelope's list element, applied to the draft of the
    list field it names (SEED-DRAFT-classiccms-D22): extend adds its item,
    trimmed, unless it is blank or already in the list; reduce removes the
@@ -2096,8 +2178,8 @@
    the one named by BEFORE, or to the end (SEED-D112).  A move that does not
    resolve leaves the draft as it is, and is reported as an error on the
    field, which the refreshed view shows.  Reject an edit naming no declared
-   list field, an edit the field does not allow, or an item or index out of
-   place."
+   list field, an edit the field does not allow, an item or index out of
+   place, or a field of another RECORD than the envelope names."
   (let* ((name (json-value (gethash "field" edit)))
          (field (or (and (stringp name) (declared-field fields name))
                     (reject-envelope "a list edit of ~s, which the view does not declare" name)))
@@ -2135,7 +2217,7 @@
                           (note-unresolved-move field moved)
                           (or moved items))))
                      (t (reject-envelope "the list edit ~s, which is not extend, reduce or reposition" op)))))
-        (merge-drafts drafts fields (list (cons name edited)))))))
+        (merge-drafts drafts fields (list (cons name edited)) record)))))
 
 (defun envelope-args (table)
   "The arguments of an envelope as a plist, keeping only names the image
@@ -2199,13 +2281,25 @@
             (and modes (coerce modes 'list))
             (and modes t))))
 
+(defun envelope-record (envelope)
+  "The record ENVELOPE names its drafts as belonging to, as RECORD-KEY
+   writes it, or NIL when it names none; reject one that is not text."
+  (let ((record (json-value (gethash "record" envelope))))
+    (unless (or (null record) (place-text-p record))
+      (reject-envelope "a record that is not text of at most ~d characters"
+                       (getf +place-limits+ :text)))
+    record))
+
 (defun receive-envelope (envelope state view-fn)
   "Store the drafts and focus ENVELOPE reports, and apply its edit of a list
    field, then return what the branch receives: for a request that names no
    action, a reply that ends the pipeline; for any other, a plist of its
-   action, arguments, target, collection and fields.  Nothing is stored if
-   any part is rejected."
+   action, arguments, target, collection and fields.  Drafts, submitted
+   fields and a list edit are checked against the record the envelope
+   names, if it names one (SEED-D136).  Nothing is stored if any part is
+   rejected."
   (let* ((fields (view-fields (funcall view-fn state)))
+         (record (envelope-record envelope))
          (action (json-value (gethash "action" envelope)))
          (collection-name (json-value (gethash "collection" envelope)))
          (submitted-alist (json-alist (gethash "fields" envelope)))
@@ -2215,11 +2309,11 @@
          ;; submission fails re-renders with them (SEED-D28); the branch
          ;; clears them when the submission succeeds.
          (drafts (merge-drafts (merge-drafts (getf seed.generate:*reported-state* :drafts)
-                                             fields (json-alist (gethash "drafts" envelope)))
-                               fields submitted-alist))
+                                             fields (json-alist (gethash "drafts" envelope)) record)
+                               fields submitted-alist record))
          (list-edit (gethash "list" envelope))
          (drafts (if (hash-table-p list-edit)
-                     (apply-list-edit drafts fields list-edit)
+                     (apply-list-edit drafts fields list-edit record)
                      drafts)))
     (multiple-value-bind (focus visited visited-p modes modes-p) (envelope-place envelope)
       (setf (getf seed.generate:*reported-state* :drafts) drafts

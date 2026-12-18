@@ -21,6 +21,9 @@
 (def-suite fc-client :in mod.fin-chart
   :description "The chart in the browser's client: KLineChart pinned, the add-on's assets, and a chart's data")
 
+(def-suite fc-form :in mod.fin-chart
+  :description "The properties form derived from a figure's definition, and the figure a submission gives back")
+
 (def-suite fc-node-slow :in mod.fin-chart
   :description "The compiled templates and the chart component run in Node (excluded by :skip-slow)")
 

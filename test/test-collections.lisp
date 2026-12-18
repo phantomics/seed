@@ -296,6 +296,21 @@
     (is (= 2 (length forms)))
     (is (null (find-trees tree (tagged :form))))))
 
+(def-test render-collection-names-its-record ()
+  "A collection names the record it edits as data-seed-record, for the
+   client's envelopes (SEED-D136): a position as a decimal, a keyword
+   camel-cased, a string as it is; a nested collection names the record it
+   inherits; a collection without a record names none."
+  (flet ((record-of (form name)
+           (tree-attr (find-tree (generate (make-web-medium) form)
+                                 (lambda (n) (equal name (tree-attr n :data-seed-collection))))
+                      :data-seed-record)))
+    (is (equal "3" (record-of (article-form :record 3) "article")))
+    (is (equal "3" (record-of (article-form :record 3) "meta")))
+    (is (equal "new" (record-of (article-form :record :new) "article")))
+    (is (equal "f1" (record-of (article-form :record "f1") "article")))
+    (is (null (record-of (dx (:by :collecting :name :a) (dx (:by :entering :name :x) "")) "a")))))
+
 (def-test render-field-attributes ()
   "Each field renders its name and every collection it belongs to on the
    element whose value is read."
@@ -415,6 +430,47 @@
       (let ((*current-record* 5)) (adapt session (envelope :drafts '(("title" . "Five")))))
       (is (equal "Three" (field-draft :title 3)))
       (is (equal "Five" (field-draft :title 5))))))
+
+(def-test envelope-draft-of-its-record-stored ()
+  "Drafts whose envelope names the record the view's form edits are stored
+   for it (SEED-D136)."
+  (in-cms ()
+    (let ((session (make-session)))
+      (adapt session (envelope :drafts '(("title" . "Hello")) :record "3"))
+      (is (equal "Hello" (field-draft :title 3))))))
+
+(def-test envelope-draft-of-another-record-rejected ()
+  "Drafts whose envelope names another record than the view's form edits are
+   rejected, never attributed to the view's record, and nothing the envelope
+   carries is stored (SEED-D136)."
+  (in-cms ()
+    (let ((session (make-session)))
+      (multiple-value-bind (output final)
+          (adapt session (envelope :drafts '(("title" . "Hello")) :record "5"
+                                   :focus "@1/title"))
+        (assert-that output (has-plist-entries :error (has-type 'string)))
+        (is-true final))
+      (is (null (field-draft :title 3)))
+      (is (null (field-draft :title 5)))
+      (is (null (reported-focus))))))
+
+(def-test envelope-submission-of-another-record-rejected ()
+  "A submission whose envelope names another record than the view's form
+   edits is rejected, and passed to no branch."
+  (in-cms ()
+    (multiple-value-bind (output final)
+        (adapt (make-session) (envelope :action "save" :collection "article" :record "5"
+                                        :fields '(("title" . "T"))))
+      (assert-that output (has-plist-entries :error (has-type 'string)))
+      (is-true final))))
+
+(def-test envelope-record-not-text-rejected ()
+  "An envelope naming a record that is not text is rejected."
+  (in-cms ()
+    (multiple-value-bind (output final)
+        (adapt (make-session) (envelope :drafts '(("title" . "Hello")) :record 3))
+      (assert-that output (has-plist-entries :error (has-type 'string)))
+      (is-true final))))
 
 (def-test envelope-drafts-keyed-by-branch ()
   "One branch's drafts are not another's."
@@ -707,6 +763,41 @@
   (let ((errors (validate-submission (required-form) :article
                                      '(:title "A title" :count "three"))))
     (assert-that errors (contains (has-plist-entries :field :count :message (has-type 'string))))))
+
+(defun typed-form ()
+  "A form with a price, whose IS is :float, and a time, specialized as a
+   :time."
+  (dx (:by :collecting :name :figure :record "f1")
+      (dx (:is :float :by :entering :name :price) "1.50")
+      (dx (:is :- :time :by :entering :name :at) "2011-12-06")))
+
+(def-test time-is-a-specializer ()
+  "A time is text specialized as a :time."
+  (assert-that (mfn-is (dx (:is :- :time :by :entering :name :at) "2011-12-06"))
+               (contains :string :time)))
+
+(def-test validate-float-field ()
+  "A field whose IS is :float must hold a number in decimal: a sign, if any,
+   and digits, with a point among or after them (SEED-D137)."
+  (dolist (price '("1.5" "-3" ".5" "+2." " 42 "))
+    (is (null (validate-submission (typed-form) :figure (list :price price :at "2011-12-06")))
+        "~s is a number in decimal" price))
+  (dolist (price '("1.2.3" "abc" "1e3" "-" "." "1,5"))
+    (assert-that (validate-submission (typed-form) :figure (list :price price :at "2011-12-06"))
+                 (contains (has-plist-entries :field :price :message (has-type 'string))))))
+
+(def-test validate-time-field ()
+  "A field specialized as a :time must hold a time in ISO 8601, in UTC: a
+   date the calendar has, or a date and time, with seconds and up to three
+   places of their fraction, and Z, if given (SEED-D137)."
+  (dolist (at '("2011-12-06" "2012-02-29" "2011-12-06T14:30" "2011-12-06T14:30Z"
+                "2011-12-06T14:30:05" "2011-12-06T14:30:05.123Z"))
+    (is (null (validate-submission (typed-form) :figure (list :price "1" :at at)))
+        "~s is a time" at))
+  (dolist (at '("2011-02-29" "2011-13-01" "2011-04-31" "2011-12-06Z" "2011-12-06T24:00"
+                "2011-12-06T14:60" "2011-12-06T14:30:05.1234" "2011-12-06T14" "06/12/2011" "today"))
+    (assert-that (validate-submission (typed-form) :figure (list :price "1" :at at))
+                 (contains (has-plist-entries :field :at :message (has-type 'string))))))
 
 (def-test validate-only-the-collection ()
   "Only the submitted collection's fields are validated."

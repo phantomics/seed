@@ -91,13 +91,18 @@ function seedTakeDrafts(context, except) {
     __PS_MV_REG = [];
     return drafts;
 };
-function seedMakeEnvelope(context, action, args, target, collection, fields) {
+function seedRecord(element) {
+    var collection = element && element.closest('[data-seed-record]');
+    return collection ? collection.dataset.seedRecord : null;
+};
+function seedMakeEnvelope(context, action, args, target, collection, fields, record) {
     var envelope = { action : action || null,
                      args : args || {  },
                      target : target || null,
                      collection : collection || null,
                      fields : fields || {  },
                      drafts : seedTakeDrafts(context, fields),
+                     record : record || null,
                      focus : null,
                      state : {  }
                    };
@@ -122,7 +127,7 @@ function seedEnvelope(control, context) {
     var collection = control.dataset.seedSubmits;
     var fields = collection && seedGather(control, collection);
     __PS_MV_REG = [];
-    return collection && !fields ? null : seedMakeEnvelope(context, control.dataset.action, args1 && JSON.parse(args1), control.dataset.target, collection, fields);
+    return collection && !fields ? null : seedMakeEnvelope(context, control.dataset.action, args1 && JSON.parse(args1), control.dataset.target, collection, fields, seedRecord(control));
 };
 function seedRefreshRegions(regions) {
     return regions.length > 0 ? htmx.trigger(document.getElementById('main'), 'refresh') : null;
@@ -168,7 +173,7 @@ function seedEditList(control) {
         return console.error('Seed: no list field or branch context for', control);
     } else {
         var op = control.dataset.seedListOp;
-        var envelope = seedMakeEnvelope(context, null, null, null, null, null);
+        var envelope = seedMakeEnvelope(context, null, null, null, null, null, seedRecord(field));
         envelope.list = { field : field.dataset.seedField, op : op };
         if (op === 'extend') {
             var entry = field.querySelector('[data-seed-list-entry]');
@@ -190,7 +195,7 @@ function seedSendDraft(field) {
         pending[field.dataset.seedField] = seedFieldValue(field);
         seedPending[seedPath(context)] = pending;
         __PS_MV_REG = [];
-        return seedPost(field, context, seedMakeEnvelope(context, null, null, null, null, null), function (data) {
+        return seedPost(field, context, seedMakeEnvelope(context, null, null, null, null, null, seedRecord(field)), function (data) {
             return data && data.error ? console.error('Seed:', data.error) : null;
         });
     };
@@ -1150,10 +1155,10 @@ function seedSortSend(pane, sequence, item, before) {
     var context = seedContext(item);
     var path = seedPanePath(pane);
     var field = 'undefined' !== typeof(item.dataset.seedItem) && sequence.closest('[data-seed-field]');
-    var envelope = field ? seedMakeEnvelope(context, null, null, null, null, null) : seedMakeEnvelope(context, 'reposition', { sequence : sequence.dataset.seedSort,
-                                                                                                                               item : item.dataset.navKey,
-                                                                                                                               before : before
-                                                                                                                             }, null, null, null);
+    var envelope = field ? seedMakeEnvelope(context, null, null, null, null, null, seedRecord(field)) : seedMakeEnvelope(context, 'reposition', { sequence : sequence.dataset.seedSort,
+                                                                                                                                                  item : item.dataset.navKey,
+                                                                                                                                                  before : before
+                                                                                                                                                }, null, null, null);
     if (field) {
         envelope.list = { field : field.dataset.seedField,
                        op : 'reposition',
