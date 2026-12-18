@@ -36,9 +36,9 @@ decisions:
   - SEED-D138
   - SEED-D139
   - SEED-D140
-  - SEED-DRAFT-finchart-D11
-  - SEED-DRAFT-finchart-D12
-  - SEED-DRAFT-finchart-D13
+  - SEED-D141
+  - SEED-D142
+  - SEED-D143
 open-questions:
   - SEED-O124
   - SEED-O125
@@ -428,7 +428,7 @@ bars and its figures stay real; revealing it is setting `:blind` false.
 - Counts of calendar units — deferred (SEED-O129): the first
   need is bars, so that weekends and sessions vanish.
 
-### SEED-DRAFT-finchart-D11 — Save writes the selected figure alone
+### SEED-D141 — Save writes the selected figure alone
 
 **Status:** Accepted
 **Context:** Save submits the selected figure's collection (SEED-D136).
@@ -446,7 +446,7 @@ SEED-O124.
   figure's — rejected: every figure's fields declared at once, named apart
   from each other's, for a convenience the selection already gives.
 
-### SEED-DRAFT-finchart-D12 — A selection and its drafts go out in order, through the client's queue
+### SEED-D142 — A selection and its drafts go out in order, through the client's queue
 
 **Status:** Accepted
 **Context:** Dragging a figure that is not selected selects it and drafts
@@ -469,7 +469,7 @@ SEED-O125.
 - Waiting for the view to render before sending the drafts — rejected: a
   round trip the queue's order makes unneeded.
 
-### SEED-DRAFT-finchart-D13 — KLineChart's hotkeys are disabled; Seed's keymaps drive the chart
+### SEED-D143 — KLineChart's hotkeys are disabled; Seed's keymaps drive the chart
 
 **Status:** Accepted
 **Context:** KLineChart handles its hotkeys — zooming with `Shift+=` and
@@ -687,16 +687,16 @@ with a check in a browser.
    figures, which selects the one the form edits; the figure collection's
    drafts, with an envelope naming its record (SEED-D136, as amended);
    Save, writing the selected figure through Philo
-   (SEED-DRAFT-finchart-D11); the IS specializer for times and the
+   (SEED-D141); the IS specializer for times and the
    validation of floats and times; `:chentity` replaced (SEED-D137; C7).
    It comes before editing on the chart, because drafts are accepted only
    for fields the view declares (SEED-D28), and the form declares them.
 7. **Step 6 — Editing on the chart.** Drawing a figure from a preset, which
    creates it; dragging, with the magnet, which drafts its anchors, rounded
    to the series' precision; selection on the chart, sent before its drafts
-   (SEED-DRAFT-finchart-D12); removal; and KLineChart's hotkeys disabled,
+   (SEED-D142); removal; and KLineChart's hotkeys disabled,
    with the chart's operations bound in Seed's keymaps
-   (SEED-DRAFT-finchart-D13) (SEED-D136; the interaction half of C4).
+   (SEED-D143) (SEED-D136; the interaction half of C4).
 8. **Step 7 — The list of analyses.** `:nav`'s list and creation of
    analyses as `modulate2` forms (SEED-D139).
 9. **Step 8 — Retirement and the Log.** `abcd`'s dygraphs code and its

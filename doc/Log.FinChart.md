@@ -1148,9 +1148,9 @@ Table: Files changed in step 4c: the code at `eb96f3f`, this Log at `beff5c5`.
 
 - Step 5 of SEED-0029, now the properties form: the form derived from each
   figure, the list of figures, the figure collection's drafts with their
-  record, and Save (SEED-D136, SEED-D137; SEED-DRAFT-finchart-D11).
+  record, and Save (SEED-D136, SEED-D137; SEED-D141).
 - Step 6, now editing on the chart: drawing, dragging, selection, removal,
-  and the keys (SEED-DRAFT-finchart-D12, SEED-DRAFT-finchart-D13).
+  and the keys (SEED-D142, SEED-D143).
 - Steps 7 and 8, as SEED-0029's Roadmap gives them.
 - Later: references to shared parameters (SEED-O128); counts
   of calendar units and prices rescaled in a blind view

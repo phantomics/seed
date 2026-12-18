@@ -300,3 +300,6 @@
 (:id "SEED-O128" :kind :open-question :draft "SEED-DRAFT-finchart-O5" :host "SEED-0029" :date "2026-12-17" :by "Andrew Sengul")
 (:id "SEED-O129" :kind :open-question :draft "SEED-DRAFT-finchart-O6" :host "SEED-0029" :date "2026-12-17" :by "Andrew Sengul")
 (:id "SEED-O130" :kind :open-question :draft "SEED-DRAFT-finchart-O7" :host "SEED-0029" :date "2026-12-17" :by "Andrew Sengul")
+(:id "SEED-D141" :kind :decision :draft "SEED-DRAFT-finchart-D11" :host "SEED-0029" :date "2026-12-18" :by "Andrew Sengul")
+(:id "SEED-D142" :kind :decision :draft "SEED-DRAFT-finchart-D12" :host "SEED-0029" :date "2026-12-18" :by "Andrew Sengul")
+(:id "SEED-D143" :kind :decision :draft "SEED-DRAFT-finchart-D13" :host "SEED-0029" :date "2026-12-18" :by "Andrew Sengul")
