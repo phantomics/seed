@@ -47,6 +47,7 @@ open-questions:
   - SEED-O128
   - SEED-O129
   - SEED-O130
+  - SEED-DRAFT-finchart-O8
 ---
 
 # Financial Charts with KLineChart: Development Plan
@@ -554,7 +555,7 @@ systems gains all three.
   fields. Because each draft names its record
   (SEED-D136), drafts that arrive before the selection is
   applied are refused rather than attached to the wrong figure; the order
-  decides only whether they are accepted (SEED-O125). Step 6's tests
+  decides only whether they are accepted (SEED-O125). Step 6a's tests
   include dragging a figure that is not selected.
 - **Keys.** KLineChart's hotkeys listen on the whole document, and would
   compete with Seed's binder (SEED-D59; SEED-O126).
@@ -661,6 +662,16 @@ proportions, and, on a log scale, every distance. What baseline, how is it
 chosen, how are the units shown, and does a price the chart reports convert
 back as its times do?
 
+### SEED-DRAFT-finchart-O8 — How is a figure created without a pointer?
+
+A figure is created by drawing it on the chart, placing its anchors with a
+pointer (SEED-D136); KLineChart places no point from the keyboard, so the
+keyboard alone cannot create one, though the derived form reaches every
+figure once it exists (SEED-D137). Should the list of figures offer a
+control creating a figure from a preset, its anchors placed by default —
+at the last bars, say — for the form to edit; and if so, where are a
+preset's anchors placed, and how is the preset chosen?
+
 ## Prior Art
 
 Table: Prior systems and what this Plan draws from each.
@@ -719,18 +730,30 @@ with a check in a browser.
    validation of floats and times; `:chentity` replaced (SEED-D137; C7).
    It comes before editing on the chart, because drafts are accepted only
    for fields the view declares (SEED-D28), and the form declares them.
-7. **Step 6 — Editing on the chart.** Drawing a figure from a preset, which
-   creates it; dragging, with the magnet, which drafts its anchors, rounded
-   to the series' precision; selection on the chart, sent before its drafts
-   (SEED-D142); removal; and KLineChart's hotkeys disabled,
-   with the chart's operations bound in Seed's keymaps
-   (SEED-D143) (SEED-D136; the interaction half of C4).
-8. **Step 7 — The list of analyses.** `:nav`'s list and creation of
+7. **Step 6a — Editing on the chart.** The chart reporting to the
+   figures' branch, whose view declares the fields, and reloading only the
+   figures' pane, so that it keeps its scroll and zoom: selection on the
+   chart, sent before its drafts (SEED-D142); dragging, with the magnet,
+   which drafts the figure's anchors as the form presents them, rounded to
+   the series' precision; figures drawn from their drafts; drawing a figure
+   from a preset, chosen among controls in the chart's control bank that
+   run the chart's operations in the client, which creates it at once;
+   removal from the selected figure's form; KLineChart's removal of a
+   figure on a right-click prevented; and its hotkeys disabled (SEED-D136,
+   SEED-D143; the interaction half of C4). Creating a figure without a
+   pointer is left open (SEED-DRAFT-finchart-O8).
+8. **Step 6b — The chart's keys.** A mode of the chart in the keymapping
+   architecture, entered by engaging the chart: panning, zooming, choosing
+   a preset to draw and removing the selected figure, through the
+   operations step 6a's controls run (SEED-D143); and an add-on's modes
+   declared for the page's manifest, as its client assets are
+   (SEED-O127).
+9. **Step 7 — The list of analyses.** `:nav`'s list and creation of
    analyses as `modulate2` forms (SEED-D139).
-9. **Step 8 — Retirement and the Log.** `abcd`'s dygraphs code and its
-   conversion of dates into indices removed; its dependency on
-   `app.chart` dropped; a checklist in the browser; and the Log's answers
-   to what the refactor's checkpoint asks (SEED-O123), among them what
-   charting added to IS — the specializer for times, and the validation of
-   floats and times (SEED-D137) — as well as to AS and BY, after which
-   SEED-0028's step C begins.
+10. **Step 8 — Retirement and the Log.** `abcd`'s dygraphs code and its
+    conversion of dates into indices removed; its dependency on
+    `app.chart` dropped; a checklist in the browser; and the Log's answers
+    to what the refactor's checkpoint asks (SEED-O123), among them what
+    charting added to IS — the specializer for times, and the validation of
+    floats and times (SEED-D137) — as well as to AS and BY, after which
+    SEED-0028's step C begins.

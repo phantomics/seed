@@ -331,3 +331,4 @@ Table: Decision, open-question, and memo records in the SEED namespace.
 | [SEED-O128](Plan.FinChart.md#seed-o128--how-may-figures-share-their-parameters) | Open question | How may figures share their parameters? | Open | SEED-0029 |
 | [SEED-O129](Plan.FinChart.md#seed-o129--should-a-blind-view-count-calendar-units) | Open question | Should a blind view count calendar units? | Open | SEED-0029 |
 | [SEED-O130](Plan.FinChart.md#seed-o130--should-a-blind-view-rescale-prices) | Open question | Should a blind view rescale prices? | Open | SEED-0029 |
+| [SEED-DRAFT-finchart-O8](Plan.FinChart.md#seed-draft-finchart-o8--how-is-a-figure-created-without-a-pointer) | Open question | How is a figure created without a pointer? | Open | SEED-0029 |

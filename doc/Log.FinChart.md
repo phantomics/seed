@@ -1211,7 +1211,8 @@ Table: Files changed in step 4c: the code at `eb96f3f`, this Log at `beff5c5`.
 
 ## Update 2026-12-18 — Step 5: the properties form
 
-Step 5 of SEED-0029, the steps swapped (SEED-0029's Roadmap): the
+Landed at `d62a473`, with the fix of the pane's size at `33378a2`: step 5
+of SEED-0029, the steps swapped (SEED-0029's Roadmap): the
 properties form derived from each figure (SEED-D137), the list of figures
 that selects the one it edits, the figure collection's drafts with
 envelopes naming their record (SEED-D136, as amended), and Save, which
@@ -1221,7 +1222,8 @@ replaced.
 ### The form
 
 `seed.mod.fin-chart` derives a figure's form from its definition, in a new
-file, `form.lisp`: `figure-collection` is the `:figure` collection, whose
+file, `form.lisp`: `mod/seed.mod.fin-chart/form.lisp:figure-collection@d62a473`
+is the `:figure` collection, whose
 record is the figure's identifier, of each anchor's time and value, named
 as `:a-time` and `:a-value` and labelled `A: time` and `A: value` — or
 `Time` and `Value` for a single anchor, as a note's — then each
@@ -1229,7 +1231,8 @@ parameter: a choice chosen among its options, ratios a list field of
 percentages that can be extended and reduced, and text entered. Times and
 values are required; a time is text specialized as a `:time`, a value a
 `:float`. A blind analysis's times are presented as counts, `:float`s
-labelled `A: bar`. `submitted-figure` is its inverse: it reads a
+labelled `A: bar`. `mod/seed.mod.fin-chart/form.lisp:submitted-figure@d62a473`
+is its inverse: it reads a
 submission back into a figure, checked against its definition, or gives
 the errors of the fields it cannot read. What is presented, and what is
 read back, follows SEED-DRAFT-fin-chart-log-D10. `seed.app.fin-chart`
@@ -1242,18 +1245,19 @@ exports `parse-decimal` and `to-units`.
 of analyses has chosen, in `modulate2`: a row for each, its identifier and
 type, as `f1, trend line`, with a control selecting it, a mark of unsaved
 changes if it has drafts, and `editing` for the one selected; and the
-selected figure's form, with Save, which submits it, and Discard changes.
+selected figure's form (`systems/abcd/seed.lisp:figures-view@d62a473`),
+with Save, which submits it, and Discard changes.
 Until a figure is selected, the pane says so, and its view declares no
 fields. The envelope keeps the form's drafts; selecting another figure
 keeps them, and selecting the figure again shows them (SEED-D141). Save
-checks the submission against the form, reads it back, writes the figure
+(`systems/abcd/seed.lisp:figures-save@d62a473`) checks the submission against the form, reads it back, writes the figure
 into the analysis's file through Philo, and clears its drafts; errors are
 reported on their fields, and the submitted values kept. A blind
 analysis's counts are converted back to its times. JSON that is not an
 envelope, such as the size the pane reports when it starts, is read as a
 plist, as the CMS reads it; the first version of the branch left it text,
 which the steward's check in a browser found signalling, and stalling the
-panes' requests. Leaving an analysis
+panes' requests, until `33378a2` added the stage. Leaving an analysis
 discards its figures' drafts and selection
 (SEED-DRAFT-fin-chart-log-D11). The branch finds analyses in
 `abcd.analysis:*analyses-directory*`, as the list of analyses now does,
@@ -1275,7 +1279,7 @@ three things of `modulate2`, none of its classes:
   with a record names it in its markup, as `data-seed-record`, written as
   a navigation key is; the client's envelope names the record of the
   collection whose fields it carries, for a draft, a submission or a list
-  edit; and `merge-drafts` refuses a draft, a submitted field or a list
+  edit; and `modulate2/modulate2.lisp:merge-drafts@d62a473` refuses a draft, a submitted field or a list
   edit whose field is of another record, so that nothing the envelope
   carries is stored. An envelope naming no record is checked as before.
   The CMS's and the wiki's envelopes now name their records too, which
@@ -1283,7 +1287,8 @@ three things of `modulate2`, none of its classes:
   were stored against whatever article another tab had opened since.
 - **Floats and times validated** (SEED-D137;
   SEED-DRAFT-fin-chart-log-D12): a field whose IS is `:float` must hold a
-  number in decimal, and one specialized as a `:time` a time in ISO 8601.
+  number in decimal, and one specialized as a `:time` a time in ISO 8601
+  (`modulate2/modulate2.lisp:validate-submission@d62a473`).
 - **Options for a choice** (SEED-DRAFT-fin-chart-log-D12): an
   `(:options …)` sub-form of BY, which its rendering already read but its
   parsing dropped.
@@ -1336,7 +1341,7 @@ envelope naming no record failed its three tests in jsdom.
 
 ### Verification
 
-Table: The test systems after step 5.
+Table: The test systems at `33378a2`.
 
 | Main system | Test system | Checks | Result |
 |---|---|---|---|
@@ -1369,7 +1374,9 @@ For the steward, after a restart, so that the rebuilt `int.js` is served:
    shows `500.00` and the levels without 78.6.
 4. Save: the chart, refreshed, draws the retracement to 500.00 without the
    78.6 level, and the mark of unsaved changes is gone; the analysis's
-   file holds the change. Revert it after, by the form or with git.
+   file holds the change. Revert it after, by the form or with git: the
+   steward's check of `d62a473` saved its change, which `c01db1f`
+   restored.
 5. B: time set to `2012-02-30` and Save: the field shows its error in
    red, and nothing is written; Discard changes restores the stored
    values.
@@ -1381,7 +1388,8 @@ For the steward, after a restart, so that the rebuilt `int.js` is served:
 
 ### Files
 
-Table: Files changed in step 5.
+Table: Files changed in step 5: the code at `d62a473` and `33378a2`, this
+Log at `37bd832` and `33378a2`.
 
 | File | Action | Description |
 |---|---|---|
@@ -1399,15 +1407,20 @@ Table: Files changed in step 5.
 | `test/helpers-fin-chart.lisp`, `package-fin-chart.lisp`, `seed.fin-chart.test.asd`, `test-chart.lisp` | Modified | The suite, analyses of a test's own, sessions and envelopes; an import; the file; helpers moved |
 | `test/test-collections.lisp`, `test-lists.lisp`, `helpers-m2.lisp` | Modified | Records, validation and options; envelopes naming a record |
 | `test/client/client.test.js` | Modified | Envelopes naming records, in jsdom |
+| `systems/abcd/analyses/eurcad-proto/analysis.lisp` | Modified, then restored | A save from the check in a browser, committed at `d62a473` and restored at `c01db1f` |
 | `doc/Plan.FinChart.md` | Modified | SEED-D136's amendment: every collection with a record names it |
 | `doc/Log.FinChart.md` | Modified | This section and its decisions |
 
 ## Outstanding Work
 
-- Step 6 of SEED-0029, editing on the chart: drawing, dragging, selection,
-  removal, and the keys (SEED-D142, SEED-D143); the chart reporting its
-  drafts to the figures' branch, whose view declares the fields, and
-  drawing figures from their drafts (SEED-D136).
+- Step 6a of SEED-0029, editing on the chart: selection and dragging,
+  reported to the figures' branch, whose view declares the fields; figures
+  drawn from their drafts; drawing from presets in the chart's control
+  bank; removal from the form; right-click removal prevented; hotkeys
+  disabled (SEED-D136, SEED-D142, SEED-D143).
+- Step 6b, the chart's keys: its mode, and add-ons' modes in the page's
+  manifest (SEED-D143). Creating a figure without a pointer is open
+  (SEED-DRAFT-finchart-O8).
 - Steps 7 and 8, as SEED-0029's Roadmap gives them.
 - Later: references to shared parameters (SEED-O128); counts
   of calendar units and prices rescaled in a blind view
