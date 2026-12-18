@@ -1249,7 +1249,11 @@ keeps them, and selecting the figure again shows them (SEED-D141). Save
 checks the submission against the form, reads it back, writes the figure
 into the analysis's file through Philo, and clears its drafts; errors are
 reported on their fields, and the submitted values kept. A blind
-analysis's counts are converted back to its times. Leaving an analysis
+analysis's counts are converted back to its times. JSON that is not an
+envelope, such as the size the pane reports when it starts, is read as a
+plist, as the CMS reads it; the first version of the branch left it text,
+which the steward's check in a browser found signalling, and stalling the
+panes' requests. Leaving an analysis
 discards its figures' drafts and selection
 (SEED-DRAFT-fin-chart-log-D11). The branch finds analyses in
 `abcd.analysis:*analyses-directory*`, as the list of analyses now does,
@@ -1307,7 +1311,7 @@ three things of `modulate2`, none of its classes:
   and the form validated by what it declares.
 - `seed.fin-chart.test` gains the suite `fc-figures`, over analyses in a
   directory of each test's own: the figures listed, none edited until
-  selected; a figure's form, its record named; drafts kept for the
+  selected; the pane's report of its size answered; a figure's form, its record named; drafts kept for the
   selected figure, refused for another and when none is selected; a figure
   left for another keeping its drafts; Save writing the selected figure
   alone, keeping the other's drafts and the file's comments; a Save that
@@ -1345,7 +1349,7 @@ Table: The test systems after step 5.
 | `seed.contact.http` | `seed.contact.http.test` | 39 | All pass |
 | `seed.app.fin-chart` | `seed.app.fin-chart.test` | 215 | All pass |
 | `seed.mod.fin-chart` | `seed.mod.fin-chart.test` | 87, and 18 tests in Node | All pass |
-| `abcd` | `seed.fin-chart.test` | 112 | All pass |
+| `abcd` | `seed.fin-chart.test` | 114 | All pass |
 
 The new sources give no warning. The portal's `int.js` is rebuilt.
 
@@ -1366,13 +1370,14 @@ For the steward, after a restart, so that the rebuilt `int.js` is served:
 4. Save: the chart, refreshed, draws the retracement to 500.00 without the
    78.6 level, and the mark of unsaved changes is gone; the analysis's
    file holds the change. Revert it after, by the form or with git.
-5. B: time set to `2012-02-30` and Save: the field is marked with its
-   error, and nothing is written; Discard changes restores the stored
+5. B: time set to `2012-02-30` and Save: the field shows its error in
+   red, and nothing is written; Discard changes restores the stored
    values.
 6. With Analysis 2 chosen, `f1`'s form shows counts, `-41` and `0`, and no
    date; setting A: bar to `-40` and saving moves the trend line's start
    one bar right on the chart. Revert it after.
-7. No error is logged.
+7. No error is logged, in the browser or on the server, as each pane
+   reports its size when it starts.
 
 ### Files
 

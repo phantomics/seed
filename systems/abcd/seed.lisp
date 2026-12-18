@@ -353,10 +353,12 @@
 
 ;;; The :chentity branch: actions, through the envelope, and the default
 ;;; render of the figures' view.  Requests that only send drafts, or edit
-;;; the ratios' list, the envelope adapter answers itself.
+;;; the ratios' list, the envelope adapter answers itself; any other JSON,
+;;; such as the size the pane reports when it starts, is read as a plist.
 (branch :chentity
   (adapt-from-alist :system :branch :face)
   (seed.modulate2:adapt-envelope #'figures-view-forms)
+  (adapt-from-json :height :width)
   (lambda (state input)
     (destructuring-bind (&key identity uimod action args fields &allow-other-keys) input
       (cond (identity :meta-code-form)

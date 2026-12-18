@@ -45,6 +45,14 @@
       (is-true (search "Select a figure to edit its properties." view))
       (is-false (search "data-seed-collection" view)))))
 
+(def-test the-panes-report-of-its-size-is-answered ()
+  "The size the pane reports when it starts, JSON that is not an envelope,
+   is read and answered with the figures' view, not refused or signalled."
+  (with-clean-analyses (+analysis-lines+)
+    (let ((reply (call-figures (make-session) "{\"height\":1096,\"width\":519}")))
+      (is (stringp reply))
+      (is-true (search "f1, trend line" reply)))))
+
 (def-test selecting-a-figure-shows-its-form ()
   "Selecting a figure shows its form, whose record is its identifier, filled
    from its anchors and parameters, and marks it as edited in the list; a
