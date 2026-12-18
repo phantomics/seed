@@ -576,6 +576,14 @@ submission of an enclosing collection of every figure, which would declare
 every figure's fields in one view and so need names unique across figures
 (SEED-D35)?
 
+**Resolution:** 2026-12-18 — accepted: answered by SEED-D141, in SEED-0029:
+Save writes the selected figure alone, from its drafts and the values its
+form shows. Other figures' drafts are kept and drawn until their own Save
+writes them or they are discarded, and selecting a figure again shows its
+drafts in its form. No enclosing collection of every figure is declared, so
+field names need not be unique across figures (SEED-D35). To be built at
+step 5.
+
 ### SEED-O125 — How do a selection and its drafts arrive in order?
 
 Dragging a figure that is not selected selects it and drafts its anchors.
@@ -585,6 +593,15 @@ figure's record is refused (SEED-D136). Should the client send the
 selection and the drafts in one envelope, applying the selection first, or
 send the selection and wait for the view before sending the drafts?
 
+**Resolution:** 2026-12-18 — accepted: answered by SEED-D142, in SEED-0029,
+with SEED-D136 as amended: neither choice offered. The chart sends the
+selection, then the drafts, as two requests through the client's queue
+(SEED-D105). The selection is therefore applied on the server before the
+drafts are checked, without waiting for the view. The drafts' envelope
+names its figure as its `record`, so drafts that arrived out of order would
+be refused, never attributed to another figure. The envelope's `record` is
+to be built at step 5, and the order of selection and drafts at step 6.
+
 ### SEED-O126 — Which keys drive the chart?
 
 KLineChart handles hotkeys with a listener on the whole document
@@ -592,6 +609,15 @@ KLineChart handles hotkeys with a listener on the whole document
 panning, zooming, choosing a preset to draw, removing a figure — should
 Seed's binder drive through the chart's methods (SEED-D59), and with which
 bindings in the keymapping architecture (SEED-0017)?
+
+**Resolution:** 2026-12-18 — accepted: answered by SEED-D143, in SEED-0029:
+KLineChart's hotkeys can be turned off, through its `hotKey` setting, and
+the chart component disables them when it makes its chart. Panning,
+zooming, choosing a preset to draw and removing the selected figure become
+operations of the chart's modes in the keymapping architecture (SEED-0017).
+They are bound in its tables and carried out through the chart's methods,
+`scrollByDistance`, `zoomAtCoordinate` and `createOverlay`, so that only
+the chart that has the point reacts (SEED-D59). To be built at step 6.
 
 ### SEED-O127 — How does a portal gather the add-ons' client assets?
 
