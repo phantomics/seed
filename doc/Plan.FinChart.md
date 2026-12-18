@@ -35,15 +35,15 @@ decisions:
   - SEED-D137
   - SEED-D138
   - SEED-D139
-  - SEED-DRAFT-finchart-D10
+  - SEED-D140
 open-questions:
   - SEED-O124
   - SEED-O125
   - SEED-O126
   - SEED-O127
-  - SEED-DRAFT-finchart-O5
-  - SEED-DRAFT-finchart-O6
-  - SEED-DRAFT-finchart-O7
+  - SEED-O128
+  - SEED-O129
+  - SEED-O130
 ---
 
 # Financial Charts with KLineChart: Development Plan
@@ -242,7 +242,7 @@ files that are not part of the repository.
 as ISO 8601 text, a date for daily bars and a date and time otherwise, in
 UTC. The bar index is derived when a series is loaded and never stored.
 Stored times are always the series' own: a blind view of an analysis
-(SEED-DRAFT-finchart-D10) presents counts of bars, converting times on the
+(SEED-D140) presents counts of bars, converting times on the
 way to the chart and back, and stores no count. (Amended 2026-12-17.)
 **Alternatives:**
 - Bar indices, as now. Rejected: they go stale when data is added before
@@ -380,7 +380,7 @@ they are retired: the new vocabulary does not build on it (SEED-O36).
 - Both providers, selectable per analysis. Rejected: twice the client
   code for prototypes, and the old path's internals are the problem.
 
-### SEED-DRAFT-finchart-D10 — An analysis may be viewed blind, its bars counted back from its last and its name withheld
+### SEED-D140 — An analysis may be viewed blind, its bars counted back from its last and its name withheld
 
 **Status:** Accepted
 **Context:** Obscuring a chart's dates and the identity of its asset is a
@@ -411,8 +411,8 @@ bars and its figures stay real; revealing it is setting `:blind` false.
   drag's draft in step 5, is a synthetic timestamp, converted on the server
   to the real time of its count before it is checked and stored.
 - **Prices are shown as they are** for now; their rescaling into units from
-  a baseline is open (SEED-DRAFT-finchart-O7), as are counts of calendar
-  units (SEED-DRAFT-finchart-O6).
+  a baseline is open (SEED-O130), as are counts of calendar
+  units (SEED-O129).
 
 **Alternatives:**
 - Counted series, with no dates in their files — rejected for now: a blind
@@ -420,7 +420,7 @@ bars and its figures stay real; revealing it is setting `:blind` false.
   stored form needs no second kind of time.
 - Withholding dates in the client alone, from real timestamps — rejected:
   the dates would still reach the browser, a look at its requests away.
-- Counts of calendar units — deferred (SEED-DRAFT-finchart-O6): the first
+- Counts of calendar units — deferred (SEED-O129): the first
   need is bars, so that weekends and sessions vanish.
 
 ## The Two Systems
@@ -470,7 +470,7 @@ systems gains all three.
   - `abcd`'s `:summary` and `:view`, and its pane layout (the frame stage);
   - styling of figures beyond each preset's defaults;
   - prices rescaled in a blind view, and counts of calendar units
-    (SEED-DRAFT-finchart-O7, SEED-DRAFT-finchart-O6);
+    (SEED-O130, SEED-O129);
   - moving Seed's existing directories into the layout of SEED-D131.
 
 ## Tensions and Risks
@@ -536,7 +536,7 @@ its client's sources by hand. Should add-ons declare their assets, and
 portals gather what the add-ons they load declare — or should a portal
 name each add-on's asset, as it names its other sources now?
 
-### SEED-DRAFT-finchart-O5 — How may figures share their parameters?
+### SEED-O128 — How may figures share their parameters?
 
 A set of figures — the retracements of one analysis, say — may want the
 same levels, changed together. A figure could take its parameters from a
@@ -551,15 +551,15 @@ while in use? And does the properties form (SEED-D137) edit the figure's
 own value or the reference's, and show which a value is? Until it is
 answered, the key `:parameters` is kept from use in figures' stored forms.
 
-### SEED-DRAFT-finchart-O6 — Should a blind view count calendar units?
+### SEED-O129 — Should a blind view count calendar units?
 
 A blind view counts bars, so that weekends and sessions take no counts
-(SEED-DRAFT-finchart-D10). Counting units of time — days, hours or
+(SEED-D140). Counting units of time — days, hours or
 minutes — would keep the gaps between sessions, as the chart places times
 between bars. Should a blind analysis choose between bars and calendar
 units, which unit, and from what end?
 
-### SEED-DRAFT-finchart-O7 — Should a blind view rescale prices?
+### SEED-O130 — Should a blind view rescale prices?
 
 A price level can identify an asset as surely as its name. A blind view
 could show prices as units from a baseline — the first bar's close at 100,
@@ -613,7 +613,7 @@ with a check in a browser.
    sent as synthetic timestamps; the component's formatter writing counts
    wherever the chart writes dates; the name withheld from the chart and
    the list of analyses; and the conversion of a synthetic timestamp back
-   to its real time, ready for step 5's drafts (SEED-DRAFT-finchart-D10;
+   to its real time, ready for step 5's drafts (SEED-D140;
    SEED-D134 as amended). It comes before step 5, so that what the chart
    reports is converted from the first draft.
 6. **Step 5 — Editing.** Drawing a figure from a preset, which creates it;

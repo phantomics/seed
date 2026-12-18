@@ -296,3 +296,7 @@
 (:id "SEED-O125" :kind :open-question :draft "SEED-DRAFT-finchart-O2" :host "SEED-0029" :date "2026-12-15" :by "Andrew Sengul")
 (:id "SEED-O126" :kind :open-question :draft "SEED-DRAFT-finchart-O3" :host "SEED-0029" :date "2026-12-15" :by "Andrew Sengul")
 (:id "SEED-O127" :kind :open-question :draft "SEED-DRAFT-finchart-O4" :host "SEED-0029" :date "2026-12-15" :by "Andrew Sengul")
+(:id "SEED-D140" :kind :decision :draft "SEED-DRAFT-finchart-D10" :host "SEED-0029" :date "2026-12-17" :by "Andrew Sengul")
+(:id "SEED-O128" :kind :open-question :draft "SEED-DRAFT-finchart-O5" :host "SEED-0029" :date "2026-12-17" :by "Andrew Sengul")
+(:id "SEED-O129" :kind :open-question :draft "SEED-DRAFT-finchart-O6" :host "SEED-0029" :date "2026-12-17" :by "Andrew Sengul")
+(:id "SEED-O130" :kind :open-question :draft "SEED-DRAFT-finchart-O7" :host "SEED-0029" :date "2026-12-17" :by "Andrew Sengul")

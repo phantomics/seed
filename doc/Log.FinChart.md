@@ -144,7 +144,7 @@ a level is a line.
 not say whether a parameter at its default is written. A preset's defaults
 may change: SEED-D133 calls the price retracement's 78.6 a one-number
 change from the present client's 76.4. A set of figures may later share
-its parameters through a reference (SEED-DRAFT-finchart-O5).
+its parameters through a reference (SEED-O128).
 **Decision:** A figure read from its stored form takes the defaults of the
 parameters it does not state, and a figure is written with every
 parameter, in its definition's order, so that a saved figure keeps its
@@ -529,7 +529,7 @@ decisions: prices kept as
 integers at their series' precision, and everything derived from them
 exact, where step 2 used double floats; a fifth form, the rectangle; and
 references to shared parameters left for later, as an open question of
-SEED-0029, SEED-DRAFT-finchart-O5. SEED-DRAFT-fin-chart-log-D2,
+SEED-0029, SEED-O128. SEED-DRAFT-fin-chart-log-D2,
 SEED-DRAFT-fin-chart-log-D3 and SEED-DRAFT-fin-chart-log-D4 are revised
 accordingly.
 
@@ -569,7 +569,7 @@ scales, so that its copies nest.
 
 No parameter may be named `id`, `anchors` or `parameters`: the first two
 are keys of every figure's stored form, and the third is kept for the
-reference SEED-DRAFT-finchart-O5 asks about.
+reference SEED-O128 asks about.
 
 ### Tests
 
@@ -612,7 +612,7 @@ Table: Files changed in the amendment: the code at `c009450`, the documents at `
 | `mod/seed.app.fin-chart/bars.lisp` | Modified | Prices read exactly, at a precision given or found |
 | `mod/seed.app.fin-chart/package.lisp`, `seed.app.fin-chart.asd` | Modified | `figure-precision`; the new file |
 | `mod/seed.app.fin-chart/test/` | Modified | The tests, exact; the new tests |
-| `doc/Plan.FinChart.md` | Modified | SEED-DRAFT-finchart-O5 |
+| `doc/Plan.FinChart.md` | Modified | SEED-O128 |
 | `doc/Log.FinChart.md` | Modified | This section; the decisions revised; step 2's commit |
 
 ## Update 2026-12-16 — Step 3: analyses as data
@@ -1012,16 +1012,16 @@ Table: Files changed in step 4b: the code at `0ecc93b`, this Log at `9c80171`.
 
 ## Outstanding Work
 
-- Step 4c of SEED-0029: the blind view (SEED-DRAFT-finchart-D10; SEED-D134
+- Step 4c of SEED-0029: the blind view (SEED-D140; SEED-D134
   as amended), before step 5.
 - Step 5 of SEED-0029: editing — drawing a figure from a preset, dragging
   with the magnet as drafts of its anchors, selection, Save and removal,
   and the keys that drive the chart (SEED-D136; SEED-O124, SEED-O125,
   SEED-O126).
 - Steps 6 to 8, as SEED-0029's Roadmap gives them.
-- Later: references to shared parameters (SEED-DRAFT-finchart-O5); counts
+- Later: references to shared parameters (SEED-O128); counts
   of calendar units and prices rescaled in a blind view
-  (SEED-DRAFT-finchart-O6, SEED-DRAFT-finchart-O7); and a format for
+  (SEED-O129, SEED-O130); and a format for
   regular data in files of fixed-width fields on lines of one width, as
   mainframes keep it, read faster than CSV, a structured data tool that
   series of bars could use.
