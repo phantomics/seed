@@ -859,7 +859,7 @@ Table: Files changed in step 4a: the code at `19b2142`, this Log at `62b2325`.
 
 ## Update 2026-12-17 — Step 4b: KLineChart in the portal
 
-Step 4b of SEED-0029, the second half of step 4: KLineChart in the portal's
+Landed at `0ecc93b`: step 4b of SEED-0029, the second half of step 4: KLineChart in the portal's
 client, the chart component, and `abcd`'s chart showing its analysis's
 bars and saved figures (SEED-D138).
 
@@ -876,7 +876,9 @@ its other libraries, at `ui-browser/static/klinecharts.min.js`, tracked.
 ### Client assets, declared and gathered
 
 The add-on declares its client assets — KLineChart, and the scripts of its
-templates and of its component — and the portal gathers them when it builds
+templates and of its component — with
+`platform/browser/pla.browser.common/common.lisp:declare-client-assets@0ecc93b`,
+and the portal gathers them when it builds
 its `ext.js`, as SEED-DRAFT-fin-chart-log-D8 gives it, answering SEED-O127.
 `portal.demo1` now depends on `seed.mod.fin-chart`, and its `ext.js` is
 rebuilt: before the change, a rebuild here reproduced the tracked file
@@ -885,19 +887,23 @@ its end, and nothing else.
 
 ### The component
 
-`seedChart`, in Parenscript, registers itself with Alpine, as the editor
+`seedChart`, in Parenscript
+(`mod/seed.mod.fin-chart/client.lisp:chart-component-script@0ecc93b`),
+registers itself with Alpine, as the editor
 does. On its element's start it registers the compiled templates with
 KLineChart, once for the page; makes a chart on its element; and asks the
 branch its parameters name for its data, with `(:chart (0))`, through the
 client's `fetchContact`, as the editor asks for its text. Given the reply,
-as SEED-DRAFT-fin-chart-log-D9 gives it, it sets the chart's symbol,
+as SEED-DRAFT-fin-chart-log-D9 gives it
+(`mod/seed.mod.fin-chart/client.lisp:chart-data@0ecc93b`), it sets the chart's symbol,
 period and data loader, which gives the bars once and then creates an
 overlay for each figure, locked. When its element leaves the page, it
 disposes of its chart.
 
 ### The rendering and the branch
 
-`modulate2`'s case renders `:provision-chart`, as decided for now, as the
+`modulate2`'s case renders `:provision-chart`
+(`modulate2/modulate2.lisp:generate-provisioned@0ecc93b`), as decided for now, as the
 registered component: an element with `x-data` naming `seedChart`, the
 system and branch of its value as its parameters, a height to draw in, and
 its label as its accessible name. `modulate2` knows nothing of charts but
@@ -907,7 +913,7 @@ the component's name; the component is the add-on's.
 node labelled Chart, naming `abcd`'s chart branch; its banks are empty
 until figures are drawn and edited (step 5); and it answers the chart's
 request with `chart-data` for the analysis the list of analyses has
-chosen, read as data. Its old body — the dygraphs chart's data, read from
+chosen, read as data (`systems/abcd/seed.lisp:chart-reply@0ecc93b`). Its old body — the dygraphs chart's data, read from
 the old files with their dates rewritten into bar indices, and its handling
 of the old client's figures — is gone with it; the client's dygraphs code,
 and the old figure editor, `:chentity`, remain until steps 6 and 8.
@@ -944,7 +950,7 @@ was chosen failed the test of following the choice.
 
 ### Verification
 
-Table: The test systems after step 4b.
+Table: The test systems at `0ecc93b`.
 
 | Main system | Test system | Checks | Result |
 |---|---|---|---|
@@ -966,7 +972,7 @@ same as a clean worktree at `19b2142` gives.
 
 ### The check in a browser
 
-Left to the steward, as the Roadmap's step 4 ends with it:
+Done by the steward, who found the chart working as listed:
 
 1. With the portal running, choose abcd, then EURCAD Proto in the list of
    analyses: the chart pane shows 48 daily candles, from 2011-12-06 to
@@ -985,7 +991,7 @@ Left to the steward, as the Roadmap's step 4 ends with it:
 
 ### Files
 
-Table: Files changed in step 4b.
+Table: Files changed in step 4b: the code at `0ecc93b`, this Log at `9c80171`.
 
 | File | Action | Description |
 |---|---|---|
@@ -1006,15 +1012,16 @@ Table: Files changed in step 4b.
 
 ## Outstanding Work
 
-- The decisions of this Log — SEED-DRAFT-fin-chart-log-D1 to
-  SEED-DRAFT-fin-chart-log-D9 — are Proposed, for review.
-- The check in a browser that ends step 4, by the steward.
-- References to shared parameters, SEED-DRAFT-finchart-O5, a later step.
-- A format for regular data in files of fixed-width fields on lines of one
-  width, as mainframes keep it, read faster than CSV: considered for later,
-  as a structured data tool that series of bars could use.
+- Step 4c of SEED-0029: the blind view (SEED-DRAFT-finchart-D10; SEED-D134
+  as amended), before step 5.
 - Step 5 of SEED-0029: editing — drawing a figure from a preset, dragging
   with the magnet as drafts of its anchors, selection, Save and removal,
   and the keys that drive the chart (SEED-D136; SEED-O124, SEED-O125,
   SEED-O126).
-- Steps 5 to 8, as SEED-0029's Roadmap gives them.
+- Steps 6 to 8, as SEED-0029's Roadmap gives them.
+- Later: references to shared parameters (SEED-DRAFT-finchart-O5); counts
+  of calendar units and prices rescaled in a blind view
+  (SEED-DRAFT-finchart-O6, SEED-DRAFT-finchart-O7); and a format for
+  regular data in files of fixed-width fields on lines of one width, as
+  mainframes keep it, read faster than CSV, a structured data tool that
+  series of bars could use.

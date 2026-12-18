@@ -35,12 +35,15 @@ decisions:
   - SEED-D137
   - SEED-D138
   - SEED-D139
+  - SEED-DRAFT-finchart-D10
 open-questions:
   - SEED-O124
   - SEED-O125
   - SEED-O126
   - SEED-O127
   - SEED-DRAFT-finchart-O5
+  - SEED-DRAFT-finchart-O6
+  - SEED-DRAFT-finchart-O7
 ---
 
 # Financial Charts with KLineChart: Development Plan
@@ -109,6 +112,8 @@ scenario S3 (SEED-0023) — which Phase A makes safe.
 - No figure is described in hand-written JavaScript.
 - Analyses are data, read and written without running code.
 - Figures are stored in time and value, never in pixels or bar indices.
+- An analysis can be viewed blind, its dates and name withheld, and
+  revealed when useful.
 - The properties form is derived, not hand-built, and is an accessible way
   to reach every figure the chart shows.
 - The charting work records, for the refactor's checkpoint, what it asked
@@ -236,6 +241,9 @@ files that are not part of the repository.
 **Decision:** An anchor is stored as a time and a value. A time is written
 as ISO 8601 text, a date for daily bars and a date and time otherwise, in
 UTC. The bar index is derived when a series is loaded and never stored.
+Stored times are always the series' own: a blind view of an analysis
+(SEED-DRAFT-finchart-D10) presents counts of bars, converting times on the
+way to the chart and back, and stores no count. (Amended 2026-12-17.)
 **Alternatives:**
 - Bar indices, as now. Rejected: they go stale when data is added before
   the first bar, and mean nothing without the file they index.
@@ -372,6 +380,49 @@ they are retired: the new vocabulary does not build on it (SEED-O36).
 - Both providers, selectable per analysis. Rejected: twice the client
   code for prototypes, and the old path's internals are the problem.
 
+### SEED-DRAFT-finchart-D10 — An analysis may be viewed blind, its bars counted back from its last and its name withheld
+
+**Status:** Proposed
+**Context:** Obscuring a chart's dates and the identity of its asset is a
+tool for unbiased trading: an analyst reads the movement without the
+history and expectations its name and timeline bring. The data should stay
+real, so that the analysis can be revealed when useful. Figures are stored
+by time (SEED-D134), and the chart places a time at a fractional bar index,
+interpolated between bars (SEED-DRAFT-fin-chart-log-D6). KLineChart writes
+dates on its time axis, its crosshair, its tooltip and its overlays' labels
+on the axis, all through one formatter, `formatDate`, which `setFormatter`
+replaces.
+**Decision:** An analysis's properties may say `:blind t`. A blind
+analysis is presented without its dates or its name, while its file, its
+bars and its figures stay real; revealing it is setting `:blind` false.
+
+- **Times are counts of bars**, back from the last: the last bar is 0, the
+  one before it −1. A time between two bars is the fraction of the way
+  between their counts, and a time beyond the last bar is counted by its
+  last interval, as the chart places times. Weekends and sessions take no
+  counts.
+- **The chart is sent synthetic timestamps**, a count's worth of days from
+  a fixed origin, never the series' own, and the component's formatter
+  writes counts, such as −47, wherever KLineChart would write a date.
+- **The name is withheld**: the chart is sent no name or ticker, and the
+  list of analyses shows a blind analysis by its place, not by its name or
+  description.
+- **What the chart reports is converted back**: a time it reports, as a
+  drag's draft in step 5, is a synthetic timestamp, converted on the server
+  to the real time of its count before it is checked and stored.
+- **Prices are shown as they are** for now; their rescaling into units from
+  a baseline is open (SEED-DRAFT-finchart-O7), as are counts of calendar
+  units (SEED-DRAFT-finchart-O6).
+
+**Alternatives:**
+- Counted series, with no dates in their files — rejected for now: a blind
+  view keeps the data whole, so that an analysis can be revealed, and the
+  stored form needs no second kind of time.
+- Withholding dates in the client alone, from real timestamps — rejected:
+  the dates would still reach the browser, a look at its requests away.
+- Counts of calendar units — deferred (SEED-DRAFT-finchart-O6): the first
+  need is bars, so that weekends and sessions vanish.
+
 ## The Two Systems
 
 Table: The fin-chart systems, what each holds, and what each depends on.
@@ -408,8 +459,8 @@ systems gains all three.
 ## Scope and Non-Goals
 
 - **In scope:** the two systems; the five presets; analyses as data; the
-  KLineChart provider; editing by drafts; the derived form; `abcd`'s chart,
-  figure editor and list of analyses in `modulate2`.
+  KLineChart provider; the blind view; editing by drafts; the derived form;
+  `abcd`'s chart, figure editor and list of analyses in `modulate2`.
 - **Not in scope:**
   - a second provider (SEED-0012's step C6; SEED-0021's sequence);
   - charts of general series, a different module;
@@ -418,6 +469,8 @@ systems gains all three.
   - the chart branch in the branch-object model (SEED-0009);
   - `abcd`'s `:summary` and `:view`, and its pane layout (the frame stage);
   - styling of figures beyond each preset's defaults;
+  - prices rescaled in a blind view, and counts of calendar units
+    (SEED-DRAFT-finchart-O7, SEED-DRAFT-finchart-O6);
   - moving Seed's existing directories into the layout of SEED-D131.
 
 ## Tensions and Risks
@@ -498,6 +551,23 @@ while in use? And does the properties form (SEED-D137) edit the figure's
 own value or the reference's, and show which a value is? Until it is
 answered, the key `:parameters` is kept from use in figures' stored forms.
 
+### SEED-DRAFT-finchart-O6 — Should a blind view count calendar units?
+
+A blind view counts bars, so that weekends and sessions take no counts
+(SEED-DRAFT-finchart-D10). Counting units of time — days, hours or
+minutes — would keep the gaps between sessions, as the chart places times
+between bars. Should a blind analysis choose between bars and calendar
+units, which unit, and from what end?
+
+### SEED-DRAFT-finchart-O7 — Should a blind view rescale prices?
+
+A price level can identify an asset as surely as its name. A blind view
+could show prices as units from a baseline — the first bar's close at 100,
+say — which keeps every figure's meaning: retracements' ratios, channels'
+proportions, and, on a log scale, every distance. What baseline, how is it
+chosen, how are the units shown, and does a price the chart reports convert
+back as its times do?
+
 ## Prior Art
 
 Table: Prior systems and what this Plan draws from each.
@@ -538,17 +608,25 @@ with a check in a browser.
    the portal's build drawing on the add-on's assets
    (SEED-O127). The chart shows an analysis's bars and saved
    figures (SEED-D132, SEED-D138; C3).
-5. **Step 5 — Editing.** Drawing a figure from a preset, which creates it;
+5. **Step 4c — The blind view.** `:blind` among an analysis's
+   properties; times converted to counts of bars, back from the last, and
+   sent as synthetic timestamps; the component's formatter writing counts
+   wherever the chart writes dates; the name withheld from the chart and
+   the list of analyses; and the conversion of a synthetic timestamp back
+   to its real time, ready for step 5's drafts (SEED-DRAFT-finchart-D10;
+   SEED-D134 as amended). It comes before step 5, so that what the chart
+   reports is converted from the first draft.
+6. **Step 5 — Editing.** Drawing a figure from a preset, which creates it;
    dragging, with the magnet, which drafts its anchors; selection; Save;
    removal (SEED-D136; the interaction half of C4;
    SEED-O124, SEED-O125,
    SEED-O126).
-6. **Step 6 — The properties form.** The form derived from each figure,
+7. **Step 6 — The properties form.** The form derived from each figure,
    the list of figures, the IS specializer for times and the validation of
    floats and times; `:chentity` replaced (SEED-D137; C7).
-7. **Step 7 — The list of analyses.** `:nav`'s list and creation of
+8. **Step 7 — The list of analyses.** `:nav`'s list and creation of
    analyses as `modulate2` forms (SEED-D139).
-8. **Step 8 — Retirement and the Log.** `abcd`'s dygraphs code and its
+9. **Step 8 — Retirement and the Log.** `abcd`'s dygraphs code and its
    conversion of dates into indices removed; its dependency on
    `app.chart` dropped; a checklist in the browser; and the Log's answers
    to what the refactor's checkpoint asks (SEED-O123), among them what
