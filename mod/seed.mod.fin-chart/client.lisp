@@ -36,22 +36,29 @@
                 :return (list :type unit :span (/ interval milliseconds))
               :finally (return (list :type "second" :span (max 1 (round interval 1000))))))))
 
-(defun client-bars (bars precision)
+(defun client-timestamp (time)
+  "TIME, exact, as the chart takes a timestamp: an integer, or a decimal
+   between whole milliseconds."
+  (seed.app.fin-chart::decimal-number time))
+
+(defun client-bars (bars precision &optional (presented #'identity))
   "BARS, at PRECISION, as KLineChart takes them: each a plist of its
-   :timestamp and its prices as decimals, and its :volume if it has one."
+   :timestamp, its time as PRESENTED gives it, and its prices as decimals,
+   and its :volume if it has one."
   (flet ((price (units) (seed.app.fin-chart::from-units units precision)))
     (map 'list (lambda (bar)
-                 (list* :timestamp (bar-time bar)
+                 (list* :timestamp (client-timestamp (funcall presented (bar-time bar)))
                         :open (price (bar-open bar)) :high (price (bar-high bar))
                         :low (price (bar-low bar)) :close (price (bar-close bar))
                         (and (bar-volume bar)
                              (list :volume (seed.app.fin-chart::decimal-number (bar-volume bar))))))
          bars)))
 
-(defun client-figure (figure)
+(defun client-figure (figure &optional (presented #'identity))
   "FIGURE as the chart takes it: its identifier, the name of its template,
-   its points, each a plist of a :timestamp and a :value as a decimal, and
-   its parameters, an object keyed as its template's defaults are."
+   its points, each a plist of a :timestamp, its time as PRESENTED gives it,
+   and a :value as a decimal, and its parameters, an object keyed as its
+   template's defaults are."
   (let ((definition (figure-definition figure))
         (parameters (make-hash-table :test #'equal)))
     (dolist (parameter (definition-parameters definition))
@@ -60,20 +67,28 @@
     (list :id (figure-id figure)
           :template (template-name definition)
           :points (loop :for (time value) :in (figure-anchors figure)
-                        :collect (list :timestamp time
+                        :collect (list :timestamp (client-timestamp (funcall presented time))
                                        :value (seed.app.fin-chart::from-units
                                                value (figure-precision figure))))
           :parameters parameters)))
 
-(defun chart-data (&key (name "") precision (bars (vector)) figures)
+(defun chart-data (&key (name "") precision (bars (vector)) figures blind)
   "What a branch answers its chart with: the NAME of what it shows, the
    PRECISION of its prices, the period of its BARS, its bars, and its
-   FIGURES, as JSON-CONVERT-TO writes a plist."
-  (list :name name
-        :precision (or precision 0)
-        :period (series-period bars)
-        :bars (client-bars bars (or precision 0))
-        :figures (mapcar #'client-figure figures)))
+   FIGURES, as JSON-CONVERT-TO writes a plist.  If BLIND, the chart is
+   presented counts of bars, back from the last (SEED-D140): it is sent no
+   name, every time as the synthetic timestamp of its count, a period of a
+   day, and, under :blind, the origin and unit of the synthetic timestamps,
+   for it to write counts in place of dates."
+  (let ((presented (if blind
+                       (lambda (time) (count-timestamp (time-count bars time)))
+                       #'identity)))
+    (append (list :name (if blind "" name)
+                  :precision (or precision 0)
+                  :period (if blind (list :type "day" :span 1) (series-period bars))
+                  :bars (client-bars bars (or precision 0) presented)
+                  :figures (mapcar (lambda (figure) (client-figure figure presented)) figures))
+            (and blind (list :blind (list :origin +blind-origin+ :unit +blind-unit+))))))
 
 ;;; -----------------------------------------------------------------------
 ;;; The component
@@ -99,9 +114,23 @@
                                              extend-data (@ figure parameters)
                                              lock t)))))
 
-    ;; Show on CHART the reply of its branch: its symbol and precision, its
-    ;; period, its bars, loaded once, and its figures, once the bars are in.
+    ;; The count a blind chart writes for a synthetic TIMESTAMP, whole, with a
+    ;; true minus sign before a count back from the last bar (SEED-D140).
+    (defun seed-chart-count-text (timestamp blind)
+      (let ((count (chain -math (round (/ (- timestamp (@ blind origin)) (@ blind unit))))))
+        (if (< count 0)
+            (+ (chain -string (from-char-code 8722)) (- count))
+            (+ "" count))))
+
+    ;; Show on CHART the reply of its branch: for a blind view, counts in
+    ;; place of dates; its symbol and precision, its period, its bars,
+    ;; loaded once, and its figures, once the bars are in.
     (defun seed-chart-show (chart data)
+      (when (@ data blind)
+        (let ((blind (@ data blind)))
+          (chain chart (set-formatter
+                        (create format-date (lambda (params)
+                                              (seed-chart-count-text (@ params timestamp) blind)))))))
       (chain chart (set-symbol (create ticker (or (@ data name) "")
                                        price-precision (@ data precision)
                                        volume-precision 0)))

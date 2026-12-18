@@ -19,19 +19,22 @@
 (def-test the-prototypes-are-read-as-data ()
   "Both prototype analyses are read from their files as data, with their
    series of bars at two places, the first with a trend line and a price
-   retracement over its bars' low and high, the second with no figures."
+   retracement over its bars' low and high, the second, viewed blind, with a
+   trend line."
   (let ((eurcad (read-analysis (merge-pathnames "eurcad-proto/" *analyses-directory*)))
         (usdjpy (read-analysis (merge-pathnames "usdjpy-proto/" *analyses-directory*))))
     (assert-that eurcad (has-accessors 'analysis-name "EURCAD Proto"
                                        'analysis-precision 2
-                                       'analysis-series "price.csv"))
+                                       'analysis-series "price.csv"
+                                       'analysis-blind nil))
     (assert-that (mapcar #'figure-id (analysis-figures eurcad)) (contains "f1" "f2"))
     (assert-that (mapcar (lambda (figure) (definition-name (figure-definition figure)))
                          (analysis-figures eurcad))
                  (contains :trend-line :price-retracement))
     (is (= 48 (length (analysis-bars eurcad))))
     (is (= 39254 (bar-open (aref (analysis-bars eurcad) 0))))
-    (assert-that usdjpy (has-accessors 'analysis-name "USDJPY Proto" 'analysis-figures nil))
+    (assert-that usdjpy (has-accessors 'analysis-name "USDJPY Proto" 'analysis-blind t))
+    (assert-that (mapcar #'figure-id (analysis-figures usdjpy)) (contains "f1"))
     (is (= 48 (length (analysis-bars usdjpy))))))
 
 (def-test the-analyses-are-found-in-their-directory ()
@@ -147,13 +150,14 @@
 
 (def-test what-cannot-be-read-is-refused-in-the-analysiss-terms ()
   "An analysis that cannot be read signals an ANALYSIS-ERROR: no file;
-   properties not keywords and values; a series that is not a path, or not
+   properties not keywords and values; a :blind neither t nor nil; a series that is not a path, or not
    a file; figures with no precision to read them at; a figure that does
    not suit its definition, named with the analysis; and two figures with
    one identifier."
   (signals analysis-error (read-analysis (uiop:temporary-directory)))
   (dolist (lines '((":properties" "(:name)")
                    (":properties" "(:name \"T\")" ":series" "42")
+                   (":properties" "(:name \"T\" :blind :yes)")
                    (":properties" "(:name \"T\")" ":series" "\"missing.csv\"")
                    (":properties" "(:name \"T\")" ":series" "nil"
                     ":figures" "(:note :id \"n1\" :anchors ((\"2011-12-07\" 390)) :text \"\")")

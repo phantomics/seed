@@ -29,6 +29,9 @@
 (def-suite fc-series :in app.fin-chart
   :description "Series of bars read from CSV")
 
+(def-suite fc-blind :in app.fin-chart
+  :description "Counted time for a blind view: bars counted back from the last, and synthetic timestamps")
+
 ;;; -----------------------------------------------------------------------
 ;;; Helpers
 ;;; -----------------------------------------------------------------------

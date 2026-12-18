@@ -55,4 +55,11 @@
            #:bar-close
            #:bar-volume
            #:series-error
-           #:series-error-message))
+           #:series-error-message
+           ;; counted time, for a blind view (SEED-D140)
+           #:+blind-origin+
+           #:+blind-unit+
+           #:time-count
+           #:count-time
+           #:count-timestamp
+           #:timestamp-count))

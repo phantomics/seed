@@ -133,7 +133,10 @@
           (loop :for ix :from 0 :for dir :in (uiop:subdirectories path)
                 :append (let ((props (and (probe-file (abcd.analysis:analysis-file dir))
                                           (abcd.analysis:read-analysis-properties dir))))
-                          (destructuring-bind (&key (name "") (description "") &allow-other-keys) props
+                          ;; A blind analysis is shown by its place, not its name (SEED-D140).
+                          (destructuring-bind (&key (name "") (description "") blind &allow-other-keys) props
+                            (when blind
+                              (setf name (format nil "Analysis ~d" (1+ ix)) description ""))
                             (and props (list (dx (uic-series :type (:series))
                                                  (list (dx (uicc-button :role ((contact-refreshing
                                                                                 :a (list :point ix))))
@@ -188,14 +191,16 @@
 
 (defun chart-reply (state)
   "What the chart is answered with when it asks for its data (SEED-D138):
-   the chosen analysis's name, precision, bars and figures, read as data."
+   the chosen analysis's name, precision, bars and figures, read as data,
+   and, for a blind analysis, presented as counts of bars (SEED-D140)."
   (let ((directory (chart-analysis-directory state)))
     (if (and directory (probe-file (abcd.analysis:analysis-file directory)))
         (let ((analysis (abcd.analysis:read-analysis directory)))
           (seed.mod.fin-chart:chart-data :name (abcd.analysis:analysis-name analysis)
                                          :precision (abcd.analysis:analysis-precision analysis)
                                          :bars (abcd.analysis:analysis-bars analysis)
-                                         :figures (abcd.analysis:analysis-figures analysis)))
+                                         :figures (abcd.analysis:analysis-figures analysis)
+                                         :blind (abcd.analysis:analysis-blind analysis)))
         (seed.mod.fin-chart:chart-data))))
 
 (defun analysis-chart-view ()

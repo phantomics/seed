@@ -107,3 +107,38 @@
       (assert-that (gethash "parameters" sent) (has-hash-entries "extend" "right"))))
   (assert-that (com.inuoe.jzon:parse (seed.generate::json-convert-to (chart-data)))
                (has-hash-entries "precision" 0)))
+
+(def-test a-blind-chart-is-sent-counts-and-no-name ()
+  "A blind chart is sent no name, its bars a day apart as the synthetic
+   timestamps of their counts, ending at the origin, a daily period, its
+   figures' points at the synthetic timestamps of their counts, and the
+   origin and unit to write counts by (SEED-D140); prices as they are."
+  (let* ((bars (vector (seed.app.fin-chart::make-bar (day 1) 100 100 100 100)
+                       (seed.app.fin-chart::make-bar (day 2) 110 110 110 110)
+                       (seed.app.fin-chart::make-bar (day 5) 120 120 120 120)))
+         (figure (seed.app.fin-chart:read-figure
+                  '(:trend-line :id "t1" :anchors (("2011-12-06" 1) ("2011-12-08" 1.2)))
+                  :precision 1))
+         (data (chart-data :name "Secret" :precision 1 :bars bars :figures (list figure) :blind t))
+         (origin seed.app.fin-chart:+blind-origin+)
+         (unit 86400000))
+    (assert-that data (has-plist-entries :name ""))
+    (assert-that (getf data :period) (contains :type "day" :span 1))
+    (assert-that (mapcar (lambda (bar) (getf bar :timestamp)) (getf data :bars))
+                 (contains (- origin (* 2 unit)) (- origin unit) origin))
+    (assert-that (mapcar (lambda (bar) (getf bar :open)) (getf data :bars)) (contains 10 11 12))
+    (assert-that (mapcar (lambda (point) (getf point :timestamp))
+                         (getf (first (getf data :figures)) :points))
+                 ;; 2011-12-06 is the first bar, two back; 2011-12-08 a third of
+                 ;; the way from the second bar to the third, one day of three.
+                 (contains (- origin (* 2 unit)) (+ (- origin unit) (* 1/3 unit))))
+    (assert-that (getf data :blind)
+                 (contains :origin origin :unit seed.app.fin-chart:+blind-unit+))))
+
+(def-test a-sighted-chart-is-sent-no-blind ()
+  "A chart not viewed blind is sent its name and real times, and nothing
+   under :blind, so that the component writes dates."
+  (let ((data (chart-data :name "Open" :precision 0 :bars (bars-at (day 1) (day 2)))))
+    (assert-that data (has-plist-entries :name "Open"))
+    (is (null (member :blind data)))
+    (is (= (day 1) (getf (first (getf data :bars)) :timestamp)))))

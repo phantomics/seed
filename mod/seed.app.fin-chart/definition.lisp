@@ -65,7 +65,7 @@
 (defparameter +reserved-keys+ '("ID" "ANCHORS" "PARAMETERS")
   "The names of a figure's stored form's own keys, which no parameter may
    take: its identifier, its anchors, and the key kept for a reference to
-   shared parameters (SEED-DRAFT-finchart-O5).")
+   shared parameters (SEED-O128).")
 
 ;;; -----------------------------------------------------------------------
 ;;; Parameters
@@ -101,7 +101,7 @@
   (destructuring-bind (symbol type &rest keys) spec
     (when (member (symbol-name symbol) +reserved-keys+ :test #'string=)
       (definition-error name "a parameter may not be named ~(~a~), a key of every figure's stored form~
-                              ~:[~; or one kept for references to shared parameters (SEED-DRAFT-finchart-O5)~]"
+                              ~:[~; or one kept for references to shared parameters (SEED-O128)~]"
                         symbol (string= "PARAMETERS" (symbol-name symbol))))
     (unless (member type +parameter-types+)
       (definition-error name "the parameter ~(~a~) is of the type ~s, not one of ~{~s~^, ~}"

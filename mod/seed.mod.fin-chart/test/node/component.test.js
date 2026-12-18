@@ -37,6 +37,7 @@ function load() {
           calls: [],
           setSymbol(symbol) { this.calls.push(['setSymbol', symbol]); },
           setPeriod(period) { this.calls.push(['setPeriod', period]); },
+          setFormatter(formatter) { this.formatter = formatter; this.calls.push(['setFormatter']); },
           setDataLoader(loader) { this.loader = loader; this.calls.push(['setDataLoader']); },
           createOverlay(overlay) { this.calls.push(['createOverlay', overlay]); },
         };
@@ -142,4 +143,28 @@ test('a chart leaving the page is disposed of', () => {
   data.destroy();
   data.destroy();
   assert.deepStrictEqual(loaded.calls.filter((call) => call[0] === 'dispose'), [['dispose', 'c1']]);
+});
+
+test('a blind chart writes counts of bars wherever it would write a date', () => {
+  const loaded = load();
+  component(loaded, { id: 'c1', params: { system: 'abcd', branch: 'chart' } }).init();
+  const origin = 946684800000;
+  const day = 86400000;
+  loaded.replies[0](Object.assign({}, reply, { name: '', blind: { origin, unit: day } }));
+  const chart = loaded.charts[0];
+  assert.deepStrictEqual(plain(chart.calls.slice(0, 2)),
+                         [['setFormatter'], ['setSymbol', { ticker: '', pricePrecision: 2, volumePrecision: 0 }]],
+                         'the formatter set before the data');
+  const text = (timestamp, type) => chart.formatter.formatDate({ timestamp, type, template: 'YYYY-MM-DD' });
+  assert.strictEqual(text(origin - 47 * day, 'xAxis'), '\u221247');
+  assert.strictEqual(text(origin, 'crosshair'), '0');
+  assert.strictEqual(text(origin + 3 * day, 'tooltip'), '3');
+  assert.strictEqual(text(origin - day + 1000, 'xAxis'), '\u22121', 'rounded to a whole count');
+});
+
+test('a chart not viewed blind keeps the library\'s dates', () => {
+  const loaded = load();
+  component(loaded, { id: 'c1', params: { system: 'abcd', branch: 'chart' } }).init();
+  loaded.replies[0](reply);
+  assert.ok(!loaded.charts[0].calls.some((call) => call[0] === 'setFormatter'));
 });

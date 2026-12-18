@@ -16,6 +16,7 @@
                (:file "test-definitions")
                (:file "test-figures")
                (:file "test-geometry")
-               (:file "test-series"))
+               (:file "test-series")
+               (:file "test-blind"))
   :perform (test-op (o s)
              (uiop:symbol-call :seed.app.fin-chart.test :run-all-tests)))

@@ -10,7 +10,8 @@
                 #:definition-figures #:definition-families #:definition-magnet
                 #:parameter-name #:parameter-key #:parameter-type #:parameter-default
                 #:figure-id #:figure-definition #:figure-anchors #:figure-precision #:figure-parameter
-                #:bar-time #:bar-open #:bar-high #:bar-low #:bar-close #:bar-volume)
+                #:bar-time #:bar-open #:bar-high #:bar-low #:bar-close #:bar-volume
+                #:time-count #:count-timestamp #:+blind-origin+ #:+blind-unit+)
   (:export ;; compiling definitions for chart libraries (SEED-D132)
            #:compile-figure
            #:template-name

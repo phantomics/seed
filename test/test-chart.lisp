@@ -66,12 +66,44 @@
 
 (def-test the-chart-follows-the-analysis-chosen ()
   "The chart is answered with the analysis the list of analyses has chosen:
-   the second prototype, with its bars and no figures."
+   the second prototype, viewed blind, with no name, its 48 bars counted
+   back to the last at the origin, and its trend line."
   (let ((session (make-session)))
     (choose-analysis session "usdjpy-proto")
     (let ((reply (call-chart session "{\"chart\":[0]}")))
-      (assert-that reply (has-plist-entries :name "USDJPY Proto" :figures nil))
-      (is (= 48 (length (getf reply :bars)))))))
+      (assert-that reply (has-plist-entries :name ""))
+      (is (= 48 (length (getf reply :bars))))
+      (is (= +blind-origin+ (getf (first (last (getf reply :bars))) :timestamp)))
+      (assert-that (getf reply :blind) (has-plist-entries :origin +blind-origin+ :unit +blind-unit+))
+      (assert-that (mapcar (lambda (figure) (getf figure :id)) (getf reply :figures)) (contains "f1")))))
+
+(def-test a-blind-analysis-is-listed-by-its-place ()
+  "The list of analyses shows a blind analysis by its place, without its
+   name or description, and any other by its name."
+  (let ((listed (format nil "~{~a~}"
+                        (mapcar (lambda (entry)
+                                  (seed.modulate::render (make-instance 'seed.modulate::uim-web) entry))
+                                (seed.branch.abcd::manifest-file-listing nil *analyses-directory*)))))
+    (is-true (search "EURCAD Proto" listed))
+    (is-true (search "Analysis 2" listed))
+    (is-false (search "USDJPY" listed))))
+
+(def-test a-blind-charts-times-convert-back-to-the-analysiss ()
+  "A synthetic timestamp a blind chart reports converts back to the real
+   time it counts: each figure's points, sent as counts, return as the
+   anchors' own times; and a sighted analysis's timestamps are its times."
+  (with-analysis (directory ":properties" "(:name \"Blind\" :precision 2 :blind t)"
+                            ":series" "\"price.csv\""
+                            ":figures"
+                            "(:trend-line :id \"f1\" :anchors ((\"2011-12-06\" 389.38) (\"2011-12-10\" 395.5)))")
+    (let* ((analysis (read-analysis directory))
+           (data (seed.mod.fin-chart:chart-data :precision 2 :bars (analysis-bars analysis)
+                                                :figures (analysis-figures analysis) :blind t))
+           (points (getf (first (getf data :figures)) :points)))
+      (assert-that (mapcar (lambda (point) (analysis-time analysis (getf point :timestamp))) points)
+                   (contains (parse-time "2011-12-06") (parse-time "2011-12-10")))))
+  (let ((sighted (read-analysis (merge-pathnames "eurcad-proto/" *analyses-directory*))))
+    (is (= (parse-time "2011-12-06") (analysis-time sighted (parse-time "2011-12-06"))))))
 
 (def-test the-portals-client-holds-the-charts-assets ()
   "The portal's client holds the chart's assets: KLineChart, as pinned, and
@@ -86,3 +118,13 @@
     (is-true (search "KLineChart v10.1.1" ext))
     (is-true (search "seedFinChartTemplates" ext))
     (is-true (search "Alpine.data('seedChart'" ext))))
+
+(def-test the-portals-client-holds-the-add-ons-current-scripts ()
+  "The portal's tracked ext.js ends with the scripts the add-ons now
+   declare, so that a change to an add-on's client is not left unbuilt:
+   rebuild it with (portal.demo1::portal-browser-faculties :ext-js), with
+   *package* the portal's."
+  (let ((ext (uiop:read-file-string (portal-file "ui-browser/build/ext.js")))
+        (scripts (pla.browser.common:client-asset-scripts)))
+    (is (and (>= (length ext) (length scripts))
+             (string= scripts ext :start2 (- (length ext) (length scripts)))))))

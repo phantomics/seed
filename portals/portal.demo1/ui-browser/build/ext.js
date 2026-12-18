@@ -3759,7 +3759,18 @@ function seedChartFigures(chart, figures) {
                             });
     };
 };
+function seedChartCountText(timestamp, blind) {
+    var count = Math.round((timestamp - blind.origin) / blind.unit);
+    return count < 0 ? String.fromCharCode(8722) + -count : '' + count;
+};
 function seedChartShow(chart, data) {
+    if (data.blind) {
+        var blind2 = data.blind;
+        chart.setFormatter({ formatDate : function (params) {
+            __PS_MV_REG = [];
+            return seedChartCountText(params.timestamp, blind2);
+        } });
+    };
     chart.setSymbol({ ticker : data.name || '',
                       pricePrecision : data.precision,
                       volumePrecision : 0

@@ -22,4 +22,5 @@
                (:file "figure")
                (:file "evaluate")
                (:file "presets")
-               (:file "bars")))
+               (:file "bars")
+               (:file "blind")))

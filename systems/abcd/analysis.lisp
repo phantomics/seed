@@ -8,7 +8,9 @@
 ;;;; read and written through Philo, which reads with *READ-EVAL* false, so
 ;;;; nothing in it is run.  Numbers are read and printed with double floats
 ;;;; as the default, so that a decimal reads as the number it writes and
-;;;; prints as it was written (SEED-DRAFT-fin-chart-log-D2).
+;;;; prints as it was written (SEED-DRAFT-fin-chart-log-D2).  An analysis
+;;;; whose properties say :blind t is viewed blind (SEED-D140): its file
+;;;; keeps its real times, and the chart is shown counts of bars.
 
 (defpackage #:abcd.analysis
   (:use #:cl)
@@ -16,7 +18,8 @@
   (:import-from #:seed.generate #:philo #:philo-append)
   (:import-from #:seed.app.fin-chart #:read-figure #:figure-form #:figure-id #:figure-precision
                 #:read-bars #:figure-error #:figure-error-message
-                #:series-error #:series-error-message)
+                #:series-error #:series-error-message
+                #:count-time #:timestamp-count)
   (:export #:*analyses-directory*
            #:analysis
            #:analysis-directory
@@ -25,6 +28,7 @@
            #:analysis-precision
            #:analysis-series
            #:analysis-figures
+           #:analysis-blind
            #:analysis-error
            #:analysis-error-message
            #:analysis-file
@@ -34,7 +38,8 @@
            #:analysis-bars
            #:find-figure
            #:write-figure
-           #:remove-figure))
+           #:remove-figure
+           #:analysis-time))
 
 (in-package #:abcd.analysis)
 
@@ -60,13 +65,15 @@
 (defstruct analysis
   "An analysis read from its file: its directory, its name and description,
    the precision of its prices in decimal places, the path of its series of
-   bars relative to its directory, if it has one, and its figures."
+   bars relative to its directory, if it has one, its figures, and whether
+   it is viewed blind."
   (directory nil :read-only t)
   (name "" :read-only t)
   (description "" :read-only t)
   (precision nil :read-only t)
   (series nil :read-only t)
-  (figures nil :read-only t))
+  (figures nil :read-only t)
+  (blind nil :read-only t))
 
 (defun analysis-file (directory)
   "The file of the analysis in DIRECTORY."
@@ -105,6 +112,8 @@
          (forms (with-decimals (philo path :figures :region t))))
     (unless (stringp name)
       (analysis-error "The analysis in ~a has the name ~s, not text." directory name))
+    (unless (member (getf properties :blind) '(nil t))
+      (analysis-error "The analysis ~s has :blind ~s, not t or nil." name (getf properties :blind)))
     (unless (or (null series) (stringp series))
       (analysis-error "The analysis ~s has the series ~s, not the path of a file of bars." name series))
     (let ((precision (or (getf properties :precision)
@@ -128,7 +137,8 @@
                        :description (getf properties :description "")
                        :precision precision
                        :series series
-                       :figures figures)))))
+                       :figures figures
+                       :blind (getf properties :blind))))))
 
 (defun read-series (directory series name &optional precision)
   "The bars of the file SERIES, relative to DIRECTORY, and their precision,
@@ -188,3 +198,12 @@
       (setf (philo path :figures :range (list 0 (length forms)))
             (append (subseq forms 0 position) (subseq forms (1+ position)))))
     (read-analysis (analysis-directory analysis))))
+
+(defun analysis-time (analysis timestamp)
+  "The time, in milliseconds, a TIMESTAMP the chart of ANALYSIS reports
+   stands for: for a blind analysis, a synthetic timestamp, converted back to
+   the real time of its count of bars, to the nearest millisecond
+   (SEED-D140); for any other, the timestamp itself."
+  (if (analysis-blind analysis)
+      (round (count-time (analysis-bars analysis) (timestamp-count timestamp)))
+      (round timestamp)))
