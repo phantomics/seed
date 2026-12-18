@@ -67,7 +67,7 @@ the work met them.
 
 ### SEED-DRAFT-fin-chart-log-D1 — A price retracement measures back from the move's end, and its levels run right from the earlier anchor
 
-**Status:** Proposed
+**Status:** Accepted
 **Context:** SEED-D133 names the price and time retracements and their
 default levels, and SEED-0012's sketch writes a level `:from a :to b`,
 without saying where 0% falls or how far a level runs. KLineChart's own
@@ -96,7 +96,7 @@ the move's direction, where measuring from the move's end does not.
 
 ### SEED-DRAFT-fin-chart-log-D2 — The evaluator derives segments, circles, rectangles, text and labels, exactly, with values in units of their series' precision
 
-**Status:** Proposed
+**Status:** Accepted
 **Context:** The evaluator in Lisp and the templates compiled for a chart
 library must derive the same geometry, which the agreement tests of step 4
 compare (SEED-D132). Figures store times as ISO 8601 text (SEED-D134);
@@ -139,7 +139,7 @@ a level is a line.
 
 ### SEED-DRAFT-fin-chart-log-D3 — A figure's stored form states every parameter
 
-**Status:** Proposed
+**Status:** Accepted
 **Context:** SEED-D135's example states a trend line's extension; it does
 not say whether a parameter at its default is written. A preset's defaults
 may change: SEED-D133 calls the price retracement's 78.6 a one-number
@@ -159,7 +159,7 @@ after a change of default.
 
 ### SEED-DRAFT-fin-chart-log-D4 — Operators are matched by name, and a family's ratios are a parameter of their own
 
-**Status:** Proposed
+**Status:** Accepted
 **Context:** SEED-D133 lists the primitives — segment, level, parallel,
 circle, text and label — and families; SEED-0012's sketch writes a family
 as a base, a transform and ratios, the ratios inside the family's clause:
@@ -191,7 +191,7 @@ package, and names as common as `text` and `level` clash with others.
 
 ### SEED-DRAFT-fin-chart-log-D5 — abcd's analyses are a system of their own, abcd/analysis
 
-**Status:** Proposed
+**Status:** Accepted
 **Context:** SEED-0029's table of systems gives `abcd` the reading and
 writing of its analyses through Philo, and its tests through
 `portal.demo1`. But `abcd` is loaded only when it is chosen in the portal,
@@ -212,7 +212,7 @@ branches the portal loads nor the tests could reach them. The functions in
 
 ### SEED-DRAFT-fin-chart-log-D6 — A template places a time between bars by interpolation, and extends a segment by the order of its ends in time
 
-**Status:** Proposed
+**Status:** Accepted
 **Context:** A compiled template turns shapes in data space into pixels
 through the chart's axes (SEED-D132). KLineChart's public conversion of a
 time, `convertTimestampToPixel`, snaps it to a whole bar, while a time
@@ -237,7 +237,7 @@ space on the chart, so a fixed interval misplaces every time after one.
 
 ### SEED-DRAFT-fin-chart-log-D7 — The compiled templates are tested in data space against the evaluator, and in pixels against stub axes
 
-**Status:** Proposed
+**Status:** Accepted
 **Context:** SEED-D132 has the agreement tests run the compiled templates
 in Node against stub axes, for the same anchors as the evaluator in Lisp,
 comparing the results. A template works in two stages, shapes in data
@@ -257,7 +257,7 @@ whether the shapes or their placing were wrong.
 
 ### SEED-DRAFT-fin-chart-log-D8 — Add-ons declare their client assets, and a portal gathers them into its ext.js
 
-**Status:** Proposed
+**Status:** Accepted
 **Context:** SEED-D131 gives `seed.mod.fin-chart` its own client assets,
 KLineChart and its compiled templates, for a portal's build to draw on, and
 SEED-O127 asks whether add-ons should declare them for portals to gather,
@@ -281,7 +281,7 @@ scripts need the libraries `ext.js` holds.
 
 ### SEED-DRAFT-fin-chart-log-D9 — A chart is sent its series as decimals, with the period of its shortest interval, and its figures as their templates take them
 
-**Status:** Proposed
+**Status:** Accepted
 **Context:** The chart component loads its bars and figures from its
 branch by request (SEED-D138). KLineChart takes bars as objects of a
 timestamp and prices, a symbol with a precision for its axis, and a
