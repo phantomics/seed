@@ -47,7 +47,7 @@ open-questions:
   - SEED-O128
   - SEED-O129
   - SEED-O130
-  - SEED-DRAFT-finchart-O8
+  - SEED-O131
 ---
 
 # Financial Charts with KLineChart: Development Plan
@@ -662,7 +662,7 @@ proportions, and, on a log scale, every distance. What baseline, how is it
 chosen, how are the units shown, and does a price the chart reports convert
 back as its times do?
 
-### SEED-DRAFT-finchart-O8 — How is a figure created without a pointer?
+### SEED-O131 — How is a figure created without a pointer?
 
 A figure is created by drawing it on the chart, placing its anchors with a
 pointer (SEED-D136); KLineChart places no point from the keyboard, so the
@@ -741,7 +741,7 @@ with a check in a browser.
    removal from the selected figure's form; KLineChart's removal of a
    figure on a right-click prevented; and its hotkeys disabled (SEED-D136,
    SEED-D143; the interaction half of C4). Creating a figure without a
-   pointer is left open (SEED-DRAFT-finchart-O8).
+   pointer is left open (SEED-O131).
 8. **Step 6b — The chart's keys.** A mode of the chart in the keymapping
    architecture, entered by engaging the chart: panning, zooming, choosing
    a preset to draw and removing the selected figure, through the

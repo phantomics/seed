@@ -1420,7 +1420,7 @@ Log at `37bd832` and `33378a2`.
   disabled (SEED-D136, SEED-D142, SEED-D143).
 - Step 6b, the chart's keys: its mode, and add-ons' modes in the page's
   manifest (SEED-D143). Creating a figure without a pointer is open
-  (SEED-DRAFT-finchart-O8).
+  (SEED-O131).
 - Steps 7 and 8, as SEED-0029's Roadmap gives them.
 - Later: references to shared parameters (SEED-O128); counts
   of calendar units and prices rescaled in a blind view
