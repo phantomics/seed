@@ -1010,10 +1010,139 @@ Table: Files changed in step 4b: the code at `0ecc93b`, this Log at `9c80171`.
 | `test/helpers-fin-chart.lisp`, `seed.fin-chart.test.asd` | Modified | The suite; the file |
 | `doc/Log.FinChart.md` | Modified | This section and its decisions; step 4a's commit |
 
+## Update 2026-12-17 — Step 4c: the blind view
+
+Step 4c of SEED-0029: an analysis viewed blind, its dates and name
+withheld, its data kept whole (SEED-D140; SEED-D134 as amended), before
+step 5, so that what the chart reports is converted from its first draft.
+
+### Counted time
+
+`seed.app.fin-chart` counts a time among a series' bars, exactly:
+`time-count` gives the last bar 0 and each bar before it one less, a time
+between two bars the fraction of the way between their counts, and a time
+beyond them a count by the first or last interval — a day, for a series of
+one bar — so that weekends and sessions take no counts, and a count falls
+where the chart places its time (SEED-DRAFT-fin-chart-log-D6).
+`count-time` is its inverse, exact. A count is sent to the chart as a
+synthetic timestamp, a count's worth of days from a fixed origin,
+2000-01-01, with `count-timestamp`, and converted back with
+`timestamp-count`.
+
+### The blind chart
+
+An analysis whose properties say `:blind t` is viewed blind; any other
+value but `nil` is refused. `chart-data`, given `:blind`, sends no name,
+every time of its bars and its figures' points as the synthetic timestamp
+of its count, a period of a day, and, under `:blind`, the origin and unit
+of the synthetic timestamps. A chart not viewed blind is sent nothing under
+`:blind`. The component, given a reply with `:blind`, sets KLineChart's
+formatter before its data, so that wherever the chart would write a date —
+its time axis, crosshair, tooltip and overlays' labels — it writes the
+count, whole, with a true minus sign before a count back from the last bar:
+`−47`. Prices are shown as they are (SEED-O130).
+
+The list of analyses shows a blind analysis by its place — Analysis 2 —
+without its name or description. `analysis-time`, in `abcd/analysis`,
+converts a timestamp a blind analysis's chart reports back to the real time
+it counts, to the nearest millisecond, ready for step 5's drafts; for an
+analysis not viewed blind, a timestamp is its time.
+
+`usdjpy-proto` is now viewed blind, and has a trend line over the same
+move as `eurcad-proto`'s, so that the two prototypes show the same bars
+sighted and blind. The code's references to the open question of shared
+parameters now name it as numbered, SEED-O128.
+
+### Tests
+
+- `seed.app.fin-chart.test` gains the suite `fc-blind`: bars counted back
+  from the last, a weekend taking no count; a time between bars, a third of
+  the way through a weekend; times beyond the bars; a single bar counted by
+  days; a series without bars refused; counts converted back exactly; and
+  synthetic timestamps, a day apart and ending at the origin, converted
+  back.
+- `seed.mod.fin-chart.test` gains tests of a blind chart's data — no name,
+  synthetic times for bars and points, the origin and unit — and of a
+  sighted chart's, with nothing under `:blind`; and two tests in Node: a
+  blind chart sets its formatter before its data and writes `−47`, `0` and
+  `3`, rounding to whole counts, and a chart not viewed blind keeps the
+  library's dates.
+- `seed.fin-chart.test`: the prototypes, the second blind with its trend
+  line; a `:blind` neither `t` nor `nil` refused; the chart of the blind
+  prototype answered with no name, its last bar at the origin, and its
+  figure; a blind analysis listed by its place; and a blind chart's times
+  converted back to the anchors' own, among them a time beyond the bars.
+  It also gains a test that the portal's tracked `ext.js` ends with the
+  scripts the add-ons now declare: the component's change left it
+  unbuilt, which nothing had caught, and the test failed until it was
+  rebuilt.
+
+Six mutants were run, each failing the tests meant for it: times counted
+in days from the last bar, gaps and all, failed the tests of counting and
+of a blind chart's data; counts converted back to the bar at or before
+them failed the test of converting back; a blind chart sent its name failed
+the tests of its data, in the add-on and through the portal; the formatter
+set after the data failed its test in Node; a blind analysis listed by its
+name failed the test of the list and the others of the blind prototype; and
+a blind chart's timestamps taken as real times failed the test of
+converting them back.
+
+### Verification
+
+Table: The test systems after step 4c.
+
+| Main system | Test system | Checks | Result |
+|---|---|---|---|
+| `seed.generate` | `seed.generate.test` | 65 | All pass |
+| `seed.modulate2` | `seed.modulate2.test` | 464 | All pass |
+| `seed.keys` | `seed.keys.test` | 133 | All pass |
+| `seed.bridge.classic` | `seed.bridge.classic.test` | 34 | All pass |
+| `portal.demo1` | `seed.cms.test` | 299 | All pass |
+| `pla.browser.maple` | `seed.client.test` | 74, and 78 jsdom tests | All pass |
+| `seed.contact.http` | `seed.contact.http.test` | 39 | All pass |
+| `seed.app.fin-chart` | `seed.app.fin-chart.test` | 208 | All pass |
+| `seed.mod.fin-chart` | `seed.mod.fin-chart.test` | 52, and 18 tests in Node | All pass |
+| `abcd` | `seed.fin-chart.test` | 66 | All pass |
+
+The new sources give no warning.
+
+### The check in a browser
+
+For the steward:
+
+1. In the list of analyses, the first prototype is listed as EURCAD Proto,
+   the second as Analysis 2, with no description.
+2. Analysis 2's chart shows the same 48 candles as EURCAD Proto's, with no
+   gaps for weekends, and its time axis, crosshair and tooltip show counts
+   — `−47` at the first bar, `0` at the last — never a date; no ticker or
+   name appears.
+3. Its trend line runs from the bar counted `−41`, the low of 377.68, to
+   the last bar, `0`, at 509.56, and on past the right edge; the prices on
+   the axis are as in EURCAD Proto.
+4. EURCAD Proto's chart still shows dates, as before.
+5. No error is logged.
+
+### Files
+
+Table: Files changed in step 4c.
+
+| File | Action | Description |
+|---|---|---|
+| `mod/seed.app.fin-chart/blind.lisp` | Created | Counted time: counts of bars, their inverse, and synthetic timestamps |
+| `mod/seed.app.fin-chart/package.lisp`, `seed.app.fin-chart.asd`, `definition.lisp` | Modified | The exports; the file; SEED-O128 named as numbered |
+| `mod/seed.app.fin-chart/test/test-blind.lisp` | Created | The suite `fc-blind` |
+| `mod/seed.app.fin-chart/test/helpers.lisp`, `seed.app.fin-chart.test.asd` | Modified | The suite; the file |
+| `mod/seed.mod.fin-chart/client.lisp`, `package.lisp` | Modified | A blind chart's data; the component's formatter of counts; the imports |
+| `mod/seed.mod.fin-chart/test/test-client.lisp`, `test/node/component.test.js` | Modified | Blind and sighted data; the formatter in Node |
+| `systems/abcd/analysis.lisp` | Modified | `:blind` read and checked; `analysis-time` |
+| `systems/abcd/seed.lisp` | Modified | A blind analysis listed by its place; its chart sent blind |
+| `systems/abcd/analyses/usdjpy-proto/analysis.lisp` | Modified | Viewed blind, with a trend line |
+| `portals/portal.demo1/ui-browser/build/ext.js` | Modified | The component's formatter, rebuilt |
+| `test/test-analysis.lisp`, `test/test-chart.lisp` | Modified | The blind prototype; the list, the reply and the conversion back; `ext.js` current |
+| `doc/Log.FinChart.md` | Modified | This section; step 4b's commits |
+
 ## Outstanding Work
 
-- Step 4c of SEED-0029: the blind view (SEED-D140; SEED-D134
-  as amended), before step 5.
 - Step 5 of SEED-0029: editing — drawing a figure from a preset, dragging
   with the magnet as drafts of its anchors, selection, Save and removal,
   and the keys that drive the chart (SEED-D136; SEED-O124, SEED-O125,
