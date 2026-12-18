@@ -382,7 +382,7 @@ they are retired: the new vocabulary does not build on it (SEED-O36).
 
 ### SEED-DRAFT-finchart-D10 — An analysis may be viewed blind, its bars counted back from its last and its name withheld
 
-**Status:** Proposed
+**Status:** Accepted
 **Context:** Obscuring a chart's dates and the identity of its asset is a
 tool for unbiased trading: an analyst reads the movement without the
 history and expectations its name and timeline bring. The data should stay
