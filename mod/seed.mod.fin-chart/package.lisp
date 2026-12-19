@@ -14,7 +14,7 @@
                 #:time-count #:count-time #:count-timestamp #:+blind-origin+ #:+blind-unit+
                 #:parameter-options #:read-figure #:figure-error #:figure-error-message
                 #:parse-time #:format-time #:parse-decimal #:to-units #:units-text #:decimal-text)
-  (:import-from #:seed.modulate2 #:construct)
+  (:import-from #:seed.modulate2 #:construct #:make-control)
   (:export ;; compiling definitions for chart libraries (SEED-D132)
            #:compile-figure
            #:template-name
@@ -26,6 +26,7 @@
            #:client-bars
            #:client-figure
            #:chart-data
+           #:chart-preset-controls
            #:chart-component-script
            ;; the properties form (SEED-D137)
            #:anchor-field
@@ -33,4 +34,5 @@
            #:figure-title
            #:figure-fields
            #:figure-collection
-           #:submitted-figure))
+           #:submitted-figure
+           #:new-figure))

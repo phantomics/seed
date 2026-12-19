@@ -52,6 +52,7 @@
            #:adapt-envelope
            #:envelope-rejected
            #:field-draft
+           #:branch-drafts
            #:reported-focus
            #:reported-place
            #:clear-drafts

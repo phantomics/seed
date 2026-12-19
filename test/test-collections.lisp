@@ -472,6 +472,17 @@
       (assert-that output (has-plist-entries :error (has-type 'string)))
       (is-true final))))
 
+(def-test another-branchs-drafts-are-read-from-the-session ()
+  "A branch reads the drafts the session keeps for another branch, as a
+   chart reads its figures' form's (SEED-D136); a session without them, or
+   none, has none."
+  (let ((session (make-session)))
+    (in-cms (:cms) (adapt session (envelope :drafts '(("title" . "Hello")))))
+    (assert-that (branch-drafts session :demo.access :cms)
+                 (contains (has-plist-entries :field :title :record 3 :value "Hello")))
+    (is (null (branch-drafts session :demo.access :wiki)))
+    (is (null (branch-drafts nil :demo.access :cms)))))
+
 (def-test envelope-drafts-keyed-by-branch ()
   "One branch's drafts are not another's."
   (let ((session (make-session)))

@@ -665,7 +665,7 @@
 ;;; uim-web sorting default can differ from a future uim-terminal one.  A
 ;;; node tagged :bare opts out.
 
-(defun make-control (action label &key target args submitting
+(defun make-control (action label &key target args submitting operation
                                       (context seed.generate:*branch-context*))
   "Build a control manifestation: a leaf with interface role :controls and
    modality :activating. ACTION is a keyword naming the action and LABEL the
@@ -673,11 +673,16 @@
    upon — a name, or a position for an anonymous member — never a path.
    ARGS is a plist of arguments posted with the action. SUBMITTING makes the
    control submit a collection: T for its nearest enclosing collection, or
-   a collection's name.  CONTEXT is the branch the control acts in: by
+   a collection's name.  OPERATION, given in place of an action, makes the
+   control run an operation of the client's library of handlers (SEED-D69)
+   rather than post anything: a list of a mode, the operation and its
+   arguments, as a mode's table names it, such as (:chart :draw
+   \"seed-trend-line\").  CONTEXT is the branch the control acts in: by
    default the one bound as it is built; a control a rendering generates
    takes its node's (SEED-D126)."
   (make-instance 'mfn-atom
-                 :value (list :action action :label label :target target :args args)
+                 :value (list :action action :label label :target target :args args
+                              :operation operation)
                  :as (list :controls)
                  :by (if submitting (list :submitting :activating) (list :activating))
                  :context context
@@ -1486,6 +1491,20 @@
                      item-html))))))))))
 
 
+(defun operation-attributes (operation)
+  "The attributes by which a control runs OPERATION, a list of a mode, the
+   operation and its arguments, in the client: the operation's name, as
+   mode:operation, and its arguments, as a JSON array, keywords written as
+   names in lower case."
+  (destructuring-bind (mode name &rest arguments) operation
+    (list :data-seed-operation (format nil "~(~a~):~(~a~)" mode name)
+          :data-seed-arguments (com.inuoe.jzon:stringify
+                                (map 'vector (lambda (argument)
+                                               (if (keywordp argument)
+                                                   (string-downcase (symbol-name argument))
+                                                   argument))
+                                     arguments)))))
+
 (defun field-draft-value (m)
   "The draft of the field M for its record, if the reported state holds one."
   (and (rendered-collections m)
@@ -1621,11 +1640,14 @@
               ;; A control: a button the client's delegated listener handles
               ;; by its data-action, posting data-args and data-target, and
               ;; gathering the collection named by data-seed-submits.
-              (destructuring-bind (&key action label target args) value
+              (destructuring-bind (&key action label target args operation) value
                 `(:button :class ,(format nil "button mfn-control~@[ ~a~]"
                                           (when action (string-downcase (string action))))
-                          ,@(when action
+                          ;; A control running an operation in the client
+                          ;; posts no action.
+                          ,@(when (and action (not operation))
                               (list :data-action (string-downcase (string action))))
+                          ,@(when operation (operation-attributes operation))
                           ,@(when args
                               (list :data-args (seed.generate::json-convert-to args)))
                           ,@(when target
@@ -2354,6 +2376,13 @@
               (values (list :error (envelope-rejected-message condition)) t))
             (membership-error (condition)
               (values (list :error (membership-error-message condition)) t)))))))
+
+(defun branch-drafts (state system branch)
+  "The drafts the session STATE keeps for BRANCH of SYSTEM, each a plist of
+   its :field, :collection, :record and :value: for a branch that draws
+   what another's view declares, as a chart draws the drafts of its figures'
+   form (SEED-D136)."
+  (and state (getf (getf (funcall state system :seed-reported) branch) :drafts)))
 
 (defun field-draft (field record)
   "The draft of FIELD for RECORD that the running branch's client reports,

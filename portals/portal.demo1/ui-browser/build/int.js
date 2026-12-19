@@ -148,6 +148,30 @@ function seedRefresh(control, data) {
     __PS_MV_REG = [];
     return seedRefreshRegions(regions);
 };
+function seedReloadView(system, branch) {
+    var bodies = [];
+    document.querySelectorAll('[data-seed-system=\"' + system + '\"][data-seed-region=\"' + branch + '\"]').forEach(function (region) {
+        return region.querySelectorAll('[hx-post]').forEach(function (body) {
+            return bodies.push(body);
+        });
+    });
+    __PS_MV_REG = [];
+    return bodies.length > 0 ? bodies.forEach(function (body) {
+        return htmx.trigger(body, 'reload');
+    }) : seedRefreshRegions([document.getElementById('main')]);
+};
+function seedRunOperation(control) {
+    var name = control.dataset.seedOperation;
+    var operation = seedNavOperations[name];
+    var args = JSON.parse(control.dataset.seedArguments || '[]');
+    var pane = seedPane(control);
+    __PS_MV_REG = [];
+    return operation ? operation({ pane : pane,
+                                   place : pane && seedNavPlace(pane),
+                                   point : control,
+                                   target : control
+                                 }, args) : console.error('Seed: no operation', name);
+};
 function seedActivate(control) {
     var context = seedContext(control);
     var envelope = context && seedEnvelope(control, context);
@@ -203,11 +227,16 @@ function seedSendDraft(field) {
 document.addEventListener('click', function (event) {
     if (event.target.closest) {
         var listOp = event.target.closest('[data-seed-list-op]');
+        var operation = event.target.closest('[data-seed-operation]');
         var control = event.target.closest('[data-action]');
         if (listOp) {
             event.preventDefault();
             __PS_MV_REG = [];
             return seedEditList(listOp);
+        } else if (operation) {
+            event.preventDefault();
+            __PS_MV_REG = [];
+            return seedRunOperation(operation);
         } else if (control && !control.dataset.seedField) {
             event.preventDefault();
             __PS_MV_REG = [];

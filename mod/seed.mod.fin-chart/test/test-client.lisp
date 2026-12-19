@@ -142,3 +142,30 @@
     (assert-that data (has-plist-entries :name "Open"))
     (is (null (member :blind data)))
     (is (= (day 1) (getf (first (getf data :bars)) :timestamp)))))
+
+(def-test a-figure-is-sent-with-its-fields ()
+  "A figure is sent with the fields of its form for each point, the names
+   of its time's and its value's, which a drag on the chart drafts
+   (SEED-D136)."
+  (let ((figure (seed.app.fin-chart:read-figure
+                 '(:trend-line :id "t1" :anchors (("2011-12-06" 1) ("2011-12-08" 2))) :precision 0)))
+    (assert-that (getf (client-figure figure) :fields)
+                 (contains '("aTime" "aValue") '("bTime" "bValue")))))
+
+(def-test a-chart-is-editable-only-if-its-reply-names-an-editing-view ()
+  "A chart's data names the view editing its figures, and the figure it
+   has selected, when the branch gives them, and nothing else does."
+  (let ((editing (list :system "abcd" :branch "chentity" :selected "f1")))
+    (assert-that (getf (chart-data :editing editing) :editing)
+                 (has-plist-entries :system "abcd" :branch "chentity" :selected "f1"))
+    (is (null (member :editing (chart-data))))))
+
+(def-test a-control-runs-the-charts-drawing-of-each-preset ()
+  "A chart's control bank has a control for each figure definition,
+   labelled in words, which runs the chart's operation drawing it in the
+   client rather than posting an action."
+  (let ((controls (chart-preset-controls)))
+    (assert-that (mapcar (lambda (control) (getf (seed.modulate2:mfn-value control) :label)) controls)
+                 (contains "Channel" "Note" "Price retracement" "Time retracement" "Trend line"))
+    (assert-that (getf (seed.modulate2:mfn-value (first (last controls))) :operation)
+                 (contains :chart :draw "seed-trend-line"))))

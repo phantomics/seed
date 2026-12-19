@@ -841,8 +841,9 @@
                                    (chain htmx (trigger element (@ event next)))))))))))
 
 ;; The client side of the control protocol (SEED-D26, SEED-D27, SEED-D31,
-;; SEED-D33, SEED-D34, SEED-D35) and of list edits
-;; (SEED-DRAFT-classiccms-D22).  Markup declares controls, collections,
+;; SEED-D33, SEED-D34, SEED-D35), of list edits
+;; (SEED-DRAFT-classiccms-D22), and of controls running operations in the
+;; client (SEED-D69).  Markup declares controls, collections,
 ;; fields, the branch context and regions as attributes, and these functions
 ;; interpret them; generated markup carries no handler code.  Listeners on
 ;; the document handle every control and field.
@@ -999,6 +1000,36 @@
                                    (chain document (get-element-by-id "main"))))))
         (seed-refresh-regions regions)))
 
+    ;; Reload the view of SYSTEM's BRANCH alone, leaving the rest of the
+    ;; page as it is: each body its regions load from the server, or, if the
+    ;; page has none, the page.  A widget that reports to another branch's
+    ;; view, as a chart reports to its figures' form, reloads that view
+    ;; without being reloaded itself (SEED-D136).
+    (defun seed-reload-view (system branch)
+      (let ((bodies (list)))
+        (chain document
+               (query-selector-all (+ "[data-seed-system=\"" system "\"][data-seed-region=\"" branch "\"]"))
+               (for-each (lambda (region)
+                           (chain region (query-selector-all "[hx-post]")
+                                  (for-each (lambda (body) (chain bodies (push body))))))))
+        (if (> (@ bodies length) 0)
+            (chain bodies (for-each (lambda (body) (chain htmx (trigger body "reload")))))
+            (seed-refresh-regions (list (chain document (get-element-by-id "main")))))))
+
+    ;; Run the operation a control names in the client's library of
+    ;; handlers (SEED-D69), with its arguments, as a press of a mode's key
+    ;; runs it: the control is the point, in its pane.  Nothing is posted.
+    (defun seed-run-operation (control)
+      (let* ((name (@ control dataset seed-operation))
+             (operation (getprop seed-nav-operations name))
+             (args (chain -j-s-o-n (parse (or (@ control dataset seed-arguments) "[]"))))
+             (pane (seed-pane control)))
+        (if operation
+            (funcall operation (create pane pane place (and pane (seed-nav-place pane))
+                                       point control target control)
+                     args)
+            (chain console (error "Seed: no operation" name)))))
+
     ;; Post a control's action, with the collection it submits, to its
     ;; branch, then refresh — unless the branch rejects it.
     (defun seed-activate (control)
@@ -1058,10 +1089,14 @@
             (lambda (event)
               (when (@ event target closest)
                 (let ((list-op (chain event target (closest "[data-seed-list-op]")))
+                      (operation (chain event target (closest "[data-seed-operation]")))
                       (control (chain event target (closest "[data-action]"))))
                   (cond (list-op
                          (chain event (prevent-default))
                          (seed-edit-list list-op))
+                        (operation
+                         (chain event (prevent-default))
+                         (seed-run-operation operation))
                         ((and control (not (@ control dataset seed-field)))
                          (chain event (prevent-default))
                          (seed-activate control))))))))

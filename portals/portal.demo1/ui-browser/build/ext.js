@@ -3748,39 +3748,177 @@ function seedChartRegisterOverlays() {
         return seedChartOverlaysRegistered = true;
     };
 };
-function seedChartFigures(chart, figures) {
-    for (var figure = null, _js_idx1 = 0; _js_idx1 < figures.length; _js_idx1 += 1) {
-        figure = figures[_js_idx1];
-        chart.createOverlay({ name : figure.template,
-                              id : figure.id,
-                              points : figure.points,
-                              extendData : figure.parameters,
-                              lock : true
-                            });
+if ('undefined' === typeof seedChartOperationsRegistered) {
+    var seedChartOperationsRegistered = false;
+};
+function seedChartRegisterOperations() {
+    if (!seedChartOperationsRegistered) {
+        seedNavOperations['chart:draw'] = function (context, args) {
+            var element = context.pane && context.pane.querySelector('[x-data=\"seedChart\"]');
+            return element ? Alpine.$data(element).draw(args[0]) : false;
+        };
+        return seedChartOperationsRegistered = true;
     };
+};
+function seedChartTimeText(timestamp, blind) {
+    if (blind) {
+        return '' + Math.round(((timestamp - blind.origin) * 100) / blind.unit) / 100;
+    } else {
+        var text = (new Date(Math.round(timestamp))).toISOString();
+        if (text.endsWith('T00:00:00.000Z')) {
+            __PS_MV_REG = [];
+            return text.slice(0, 10);
+        } else if (text.endsWith('.000Z')) {
+            __PS_MV_REG = [];
+            return text.slice(0, 19) + 'Z';
+        } else {
+            __PS_MV_REG = [];
+            return text;
+        };
+    };
+};
+function seedChartValueText(value, precision) {
+    return value.toFixed(precision);
+};
+function seedChartPoints(overlay) {
+    return overlay.points.map(function (point) {
+        return { timestamp : point.timestamp, value : point.value };
+    });
+};
+function seedChartDrafts(view, figure, before, points) {
+    var drafts = {  };
+    for (var index = 0; index < points.length; index += 1) {
+        var point = points[index];
+        var was = before && before[index];
+        var names = figure.fields[index];
+        if (names && (!was || point.timestamp !== was.timestamp || point.value !== was.value)) {
+            drafts[names[0]] = seedChartTimeText(point.timestamp, view.data.blind);
+            drafts[names[1]] = seedChartValueText(point.value, view.data.precision);
+        };
+    };
+    __PS_MV_REG = [];
+    return drafts;
+};
+function seedChartSend(view, envelope, after) {
+    var editing1 = view.data.editing;
+    __PS_MV_REG = [];
+    return seedPost(view.element, editing1, envelope, function (data) {
+        if (data && data.error) {
+            console.error('Seed:', data.error);
+        } else {
+            seedReloadView(editing1.system, editing1.branch);
+        };
+        __PS_MV_REG = [];
+        return after ? after(data) : null;
+    });
+};
+function seedChartSelect(view, id) {
+    var editing2 = view.data.editing;
+    if (id !== editing2.selected) {
+        editing2.selected = id;
+        __PS_MV_REG = [];
+        return seedChartSend(view, seedMakeEnvelope(editing2, 'select', { id : id }, null, null, null, null), null);
+    };
+};
+function seedChartMoved(view, figure, overlay) {
+    seedChartSelect(view, figure.id);
+    var drafts = seedChartDrafts(view, figure, view.pressed, seedChartPoints(overlay));
+    var envelope = seedMakeEnvelope(view.data.editing, null, null, null, null, null, figure.id);
+    view.pressed = null;
+    if (Object.keys(drafts).length > 0) {
+        Object.assign(envelope.drafts, drafts);
+        __PS_MV_REG = [];
+        return seedChartSend(view, envelope, null);
+    };
+};
+function seedChartCreate(view, overlay) {
+    var envelope = seedMakeEnvelope(view.data.editing, 'create', { template : overlay.name, anchors : seedChartPoints(overlay).map(function (point) {
+        __PS_MV_REG = [];
+        return [seedChartTimeText(point.timestamp, view.data.blind), seedChartValueText(point.value, view.data.precision)];
+    }) }, null, null, null, null);
+    __PS_MV_REG = [];
+    return seedChartSend(view, envelope, function () {
+        __PS_MV_REG = [];
+        return seedChartReload(view);
+    });
+};
+function seedChartKeep(event) {
+    return event.preventDefault ? event.preventDefault() : null;
+};
+function seedChartOverlay(view, figure) {
+    var overlay = { name : figure.template,
+                    id : figure.id,
+                    points : figure.points,
+                    extendData : figure.parameters,
+                    lock : !view.data.editing
+                  };
+    if (view.data.editing) {
+        overlay.onSelected = function () {
+            __PS_MV_REG = [];
+            return seedChartSelect(view, figure.id);
+        };
+        overlay.onPressedMoveStart = function (event) {
+            __PS_MV_REG = [];
+            return view.pressed = seedChartPoints(event.overlay);
+        };
+        overlay.onPressedMoveEnd = function (event) {
+            __PS_MV_REG = [];
+            return seedChartMoved(view, figure, event.overlay);
+        };
+        overlay.onRightClick = seedChartKeep;
+    };
+    return overlay;
+};
+function seedChartFigures(view) {
+    for (var figure = null, _js_arrvar4 = view.data.figures, _js_idx3 = 0; _js_idx3 < _js_arrvar4.length; _js_idx3 += 1) {
+        figure = _js_arrvar4[_js_idx3];
+        view.chart.createOverlay(seedChartOverlay(view, figure));
+    };
+};
+function seedChartDraw(view, template) {
+    if (view && view.data && view.data.editing) {
+        view.chart.createOverlay({ name : template, onDrawEnd : function (event) {
+            __PS_MV_REG = [];
+            return seedChartCreate(view, event.overlay);
+        } });
+        return true;
+    } else {
+        return false;
+    };
+};
+function seedChartReload(view) {
+    __PS_MV_REG = [];
+    return fetchContact(view.element, view.params, { chart : [0] }, function (data) {
+        view.data = data;
+        view.chart.removeOverlay();
+        __PS_MV_REG = [];
+        return seedChartFigures(view);
+    });
 };
 function seedChartCountText(timestamp, blind) {
     var count = Math.round((timestamp - blind.origin) / blind.unit);
     return count < 0 ? String.fromCharCode(8722) + -count : '' + count;
 };
-function seedChartShow(chart, data) {
+function seedChartShow(view, data) {
+    var chart5 = view.chart;
+    view.data = data;
     if (data.blind) {
-        var blind2 = data.blind;
-        chart.setFormatter({ formatDate : function (params) {
+        var blind6 = data.blind;
+        chart5.setFormatter({ formatDate : function (params) {
             __PS_MV_REG = [];
-            return seedChartCountText(params.timestamp, blind2);
+            return seedChartCountText(params.timestamp, blind6);
         } });
     };
-    chart.setSymbol({ ticker : data.name || '',
-                      pricePrecision : data.precision,
-                      volumePrecision : 0
-                    });
-    chart.setPeriod(data.period);
-    return chart.setDataLoader({ getBars : function (request) {
+    chart5.setSymbol({ ticker : data.name || '',
+                       pricePrecision : data.precision,
+                       volumePrecision : 0
+                     });
+    chart5.setPeriod(data.period);
+    return chart5.setDataLoader({ getBars : function (request) {
         if (request.type === 'init') {
             request.callback(data.bars, false);
             __PS_MV_REG = [];
-            return seedChartFigures(chart, data.figures);
+            return seedChartFigures(view);
         } else {
             __PS_MV_REG = [];
             return request.callback([], false);
@@ -3788,21 +3926,33 @@ function seedChartShow(chart, data) {
     } });
 };
 Alpine.data('seedChart', function () {
-    var chart = null;
+    var view = null;
     return { init : function () {
         var element = this.$el;
         var params = seedParams(element);
         seedChartRegisterOverlays();
-        chart = klinecharts.init(element);
+        seedChartRegisterOperations();
+        view = { element : element,
+              params : params,
+              data : null,
+              pressed : null,
+              chart : klinecharts.init(element, { hotkey : { enabled : false } })
+            };
         __PS_MV_REG = [];
         return params.branch ? fetchContact(element, params, { chart : [0] }, function (data) {
             __PS_MV_REG = [];
-            return seedChartShow(chart, data);
+            return seedChartShow(view, data);
         }) : null;
-    }, destroy : function () {
-        if (chart) {
-            klinecharts.dispose(chart);
-            return chart = null;
+    },
+             draw : function (template) {
+        __PS_MV_REG = [];
+        return seedChartDraw(view, template);
+    },
+             destroy : function () {
+        if (view) {
+            klinecharts.dispose(view.chart);
+            return view = null;
         };
-    } };
+    }
+           };
 });

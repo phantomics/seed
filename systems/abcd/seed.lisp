@@ -160,18 +160,46 @@
   (nth (or (of-state :- :chart-point) 0)
        (uiop:subdirectories abcd.analysis:*analyses-directory*)))
 
+(defun drafted-figures (state analysis bars)
+  "ANALYSIS's figures as their drafts in the figures' form leave them
+   (SEED-D136), so that a figure dragged and left for another is drawn
+   where it was left (SEED-D141): each read back from its drafts, if it has
+   any that can be read, and else as it is stored.  Drafts are those of the
+   figures' branch, for this analysis alone; BARS are its bars, which a
+   blind analysis's counts are read among."
+  (let ((drafts (and (equal (analysis-key analysis) (of-state :- :figure-analysis))
+                     (seed.modulate2:branch-drafts state *system* :chentity))))
+    (mapcar (lambda (figure)
+              (let ((fields (loop :for draft :in drafts
+                                  :when (equal (seed.app.fin-chart:figure-id figure) (getf draft :record))
+                                    :append (list (getf draft :field) (getf draft :value)))))
+                (or (and fields
+                         (seed.mod.fin-chart:submitted-figure figure fields
+                                                              :blind (abcd.analysis:analysis-blind analysis)
+                                                              :bars bars))
+                    figure)))
+            (abcd.analysis:analysis-figures analysis))))
+
 (defun chart-reply (state)
   "What the chart is answered with when it asks for its data (SEED-D138):
    the chosen analysis's name, precision, bars and figures, read as data,
-   and, for a blind analysis, presented as counts of bars (SEED-D140)."
+   the figures as their drafts leave them, and, for a blind analysis,
+   presented as counts of bars (SEED-D140); and the view editing its
+   figures, the figures' branch, with the figure it has selected, to which
+   the chart reports what is done to them (SEED-D136, SEED-D142)."
   (let ((directory (chart-analysis-directory state)))
     (if (and directory (probe-file (abcd.analysis:analysis-file directory)))
-        (let ((analysis (abcd.analysis:read-analysis directory)))
+        (let* ((analysis (abcd.analysis:read-analysis directory))
+               (bars (abcd.analysis:analysis-bars analysis))
+               (selected (selected-figure state analysis)))
           (seed.mod.fin-chart:chart-data :name (abcd.analysis:analysis-name analysis)
                                          :precision (abcd.analysis:analysis-precision analysis)
-                                         :bars (abcd.analysis:analysis-bars analysis)
-                                         :figures (abcd.analysis:analysis-figures analysis)
-                                         :blind (abcd.analysis:analysis-blind analysis)))
+                                         :bars bars
+                                         :figures (drafted-figures state analysis bars)
+                                         :blind (abcd.analysis:analysis-blind analysis)
+                                         :editing (list* :system "abcd" :branch "chentity"
+                                                         (and selected
+                                                              (list :selected (seed.app.fin-chart:figure-id selected))))))
         (seed.mod.fin-chart:chart-data))))
 
 (defun analysis-chart-view ()
@@ -179,17 +207,21 @@
    fills from this branch."
   (dx (:as :analysis-chart :by :provision-chart :label "Chart") (list :abcd :chart)))
 
-;;; The chart (SEED-0029, step 4): its pane holds a :provision-chart node,
-;;; which the client's component seedChart fills, asking this branch for its
-;;; data with (:chart (0)), as the editor asks for its text.  Its banks are
-;;; empty until figures are drawn and edited on it (step 5).
+;;; The chart (SEED-0029, steps 4 and 6a): its pane holds a :provision-chart
+;;; node, which the client's component seedChart fills, asking this branch
+;;; for its data with (:chart (0)), as the editor asks for its text, and
+;;; reporting what is done to its figures to the figures' branch.  Its
+;;; primary control bank holds a control for each preset, which draws a
+;;; figure of it on the chart, in the client.
 (branch :chart
   (adapt-from-json :chart)
   (adapt-from-alist :system :branch :face)
   (lambda (state input)
     (destructuring-bind (&key identity uimod chart &allow-other-keys) input
       (cond (identity :chart)
-            ((member uimod '(:cbank-primary :cbank-secondary))
+            ((eq uimod :cbank-primary)
+             (dx (:as :controls) (seed.mod.fin-chart:chart-preset-controls)))
+            ((eq uimod :cbank-secondary)
              (dx (uic-series :type (:ui :controls) :map #'buttonize) (list)))
             (chart (chart-reply state))
             (state (render (funcall state nil :medium)
@@ -238,7 +270,7 @@
 (defun figure-form-view (analysis figure)
   "FIGURE's form, derived from its definition (SEED-D137), presenting the
    times of a blind ANALYSIS as counts of its bars, with Save, which submits
-   it, and Discard changes."
+   it, Discard changes, and Remove figure."
   (let ((blind (abcd.analysis:analysis-blind analysis))
         (id (seed.app.fin-chart:figure-id figure)))
     (seed.mod.fin-chart:figure-collection
@@ -248,6 +280,8 @@
                                 (seed.modulate2:make-control :save "Save" :submitting t
                                                              :args (list :id id))
                                 (seed.modulate2:make-control :discard "Discard changes"
+                                                             :args (list :id id))
+                                (seed.modulate2:make-control :remove "Remove figure"
                                                              :args (list :id id)))))))
 
 (defun figures-view-forms (state)
@@ -298,7 +332,7 @@
                        (dx (:as :figure-edit :by :observing)
                            "Select a figure to edit its properties."))))))))
 
-(defparameter +figure-actions+ '(:select :save :discard)
+(defparameter +figure-actions+ '(:select :save :discard :create :remove)
   "The actions the figures' branch declares.")
 
 (defun figure-action (name)
@@ -351,6 +385,60 @@
            (list :ok t))
           (t (list :error (format nil "The figure ~s is not the one selected." (getf args :id)))))))
 
+(defun next-figure-id (analysis)
+  "An identifier for a new figure of ANALYSIS: f followed by one more than
+   the highest number among its identifiers of that form, as f3 after f1
+   and f2."
+  (format nil "f~d"
+          (1+ (loop :for figure :in (abcd.analysis:analysis-figures analysis)
+                    :for id := (seed.app.fin-chart:figure-id figure)
+                    :maximize (or (and (< 1 (length id)) (char= #\f (char id 0))
+                                       (every #'digit-char-p (subseq id 1))
+                                       (parse-integer id :start 1))
+                                  0)))))
+
+(defun figures-create (state analysis args)
+  "Create the figure drawn on the chart (SEED-D136): of the preset whose
+   template the arguments name, its anchors as the chart presents them;
+   give it the next identifier, write it into the analysis's file at once,
+   and select it for its form.  Answer its identifier, or why it was
+   refused."
+  (let ((definition (find (getf args :template) (seed.app.fin-chart:chart-figures)
+                          :key #'seed.mod.fin-chart:template-name :test #'equal)))
+    (cond ((null analysis) (list :error "No analysis is chosen."))
+          ((null definition) (list :error (format nil "There is no preset ~s." (getf args :template))))
+          (t (let ((id (next-figure-id analysis))
+                   (blind (abcd.analysis:analysis-blind analysis)))
+               (multiple-value-bind (figure errors)
+                   (seed.mod.fin-chart:new-figure definition id (getf args :anchors)
+                                                  :precision (abcd.analysis:analysis-precision analysis)
+                                                  :blind blind
+                                                  :bars (and blind (abcd.analysis:analysis-bars analysis)))
+                 (if errors
+                     (list :error (getf (first errors) :message))
+                     (handler-case
+                         (progn (abcd.analysis:write-figure analysis figure)
+                                (of-state :- :figure-selection id)
+                                (list :ok t :id id))
+                       (abcd.analysis:analysis-error (condition)
+                         (list :error (abcd.analysis:analysis-error-message condition)))))))))))
+
+(defun figures-remove (state analysis args)
+  "Remove the selected figure, whose identifier the control's arguments
+   carry, from the analysis's file at once, with its drafts and errors, and
+   select none."
+  (let ((figure (selected-figure state analysis))
+        (id (getf args :id)))
+    (cond ((and figure (equal id (seed.app.fin-chart:figure-id figure)))
+           ;; The drafts are cleared while the view still declares the figure's fields.
+           (seed.modulate2:clear-drafts :figure id)
+           (handler-case (progn (abcd.analysis:remove-figure analysis id)
+                                (of-state :- :figure-selection nil)
+                                (list :ok t))
+             (abcd.analysis:analysis-error (condition)
+               (list :error (abcd.analysis:analysis-error-message condition)))))
+          (t (list :error (format nil "The figure ~s is not the one selected." id))))))
+
 ;;; The :chentity branch: actions, through the envelope, and the default
 ;;; render of the figures' view.  Requests that only send drafts, or edit
 ;;; the ratios' list, the envelope adapter answers itself; any other JSON,
@@ -372,6 +460,8 @@
                        (:select  (figures-select state analysis args))
                        (:save    (figures-save state analysis args fields))
                        (:discard (figures-discard state analysis args))
+                       (:create  (figures-create state analysis args))
+                       (:remove  (figures-remove state analysis args))
                        (t (list :error (format nil "The figures have no action ~s." action))))
                      (render (funcall state nil :medium)
                              (dx (uic-frame :type (:meta-code)) (figures-view state))))))))))

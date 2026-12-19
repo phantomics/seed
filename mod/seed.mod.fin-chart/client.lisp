@@ -54,11 +54,16 @@
                              (list :volume (seed.app.fin-chart::decimal-number (bar-volume bar))))))
          bars)))
 
+(defun client-field (name)
+  "The field NAME, a keyword, as the client names it: aTime."
+  (symbol-munger:lisp->camel-case name))
+
 (defun client-figure (figure &optional (presented #'identity))
   "FIGURE as the chart takes it: its identifier, the name of its template,
    its points, each a plist of a :timestamp, its time as PRESENTED gives it,
-   and a :value as a decimal, and its parameters, an object keyed as its
-   template's defaults are."
+   and a :value as a decimal, its parameters, an object keyed as its
+   template's defaults are, and the fields of its form for each point, the
+   names of its time's and its value's, which a drag drafts (SEED-D136)."
   (let ((definition (figure-definition figure))
         (parameters (make-hash-table :test #'equal)))
     (dolist (parameter (definition-parameters definition))
@@ -70,16 +75,23 @@
                         :collect (list :timestamp (client-timestamp (funcall presented time))
                                        :value (seed.app.fin-chart::from-units
                                                value (figure-precision figure))))
-          :parameters parameters)))
+          :parameters parameters
+          :fields (loop :for anchor :in (definition-anchors definition)
+                        :collect (list (client-field (anchor-field anchor :time))
+                                       (client-field (anchor-field anchor :value)))))))
 
-(defun chart-data (&key (name "") precision (bars (vector)) figures blind)
+(defun chart-data (&key (name "") precision (bars (vector)) figures blind editing)
   "What a branch answers its chart with: the NAME of what it shows, the
    PRECISION of its prices, the period of its BARS, its bars, and its
    FIGURES, as JSON-CONVERT-TO writes a plist.  If BLIND, the chart is
    presented counts of bars, back from the last (SEED-D140): it is sent no
    name, every time as the synthetic timestamp of its count, a period of a
    day, and, under :blind, the origin and unit of the synthetic timestamps,
-   for it to write counts in place of dates."
+   for it to write counts in place of dates.  EDITING, if given, makes the
+   figures editable on the chart: a plist naming the :system and :branch of
+   the view whose form declares their fields, to which the chart reports
+   its selections, drafts and figures drawn, and the figure it has
+   :selected, if any (SEED-D136, SEED-D142)."
   (let ((presented (if blind
                        (lambda (time) (count-timestamp (time-count bars time)))
                        #'identity)))
@@ -88,11 +100,29 @@
                   :period (if blind (list :type "day" :span 1) (series-period bars))
                   :bars (client-bars bars (or precision 0) presented)
                   :figures (mapcar (lambda (figure) (client-figure figure presented)) figures))
-            (and blind (list :blind (list :origin +blind-origin+ :unit +blind-unit+))))))
+            (and blind (list :blind (list :origin +blind-origin+ :unit +blind-unit+)))
+            (and editing (list :editing editing)))))
+
+(defun chart-preset-controls ()
+  "A control for each figure definition, which runs the chart's operation
+   drawing a figure of it, in the client, rather than posting an action:
+   for a chart's control bank, reached as any control is (SEED-D69)."
+  (loop :for definition :in (chart-figures)
+        :collect (make-control :draw (preset-label definition)
+                               :operation (list :chart :draw (template-name definition)))))
 
 ;;; -----------------------------------------------------------------------
 ;;; The component
 ;;; -----------------------------------------------------------------------
+
+;;; A chart whose reply names the view editing its figures (SEED-D136) is
+;;; editable: a figure pressed is selected there, before anything else is
+;;; sent of it (SEED-D142); a drag's end sends drafts of the anchors it
+;;; moved, as the form presents them (SEED-DRAFT-fin-chart-log-D10); a
+;;; figure drawn from a preset is sent to be created, at once; and each
+;;; reloads the editing view alone, so that the chart keeps its scroll and
+;;; zoom.  KLineChart's hotkeys are disabled (SEED-D143), and its removal of
+;;; a figure on a right-click prevented, since the file would keep it.
 
 (defparameter +chart-component+
   '((defvar seed-chart-overlays-registered false)
@@ -104,15 +134,155 @@
           (chain klinecharts (register-overlay (getprop seed-fin-chart-templates name))))
         (setf seed-chart-overlays-registered t)))
 
-    ;; An overlay for each of a chart's figures, locked until figures are
-    ;; edited on the chart (SEED-0029, step 5).
-    (defun seed-chart-figures (chart figures)
-      (dolist (figure figures)
-        (chain chart (create-overlay (create name (@ figure template)
-                                             id (@ figure id)
-                                             points (@ figure points)
-                                             extend-data (@ figure parameters)
-                                             lock t)))))
+    ;; Register the chart's operations in the client's library of handlers
+    ;; (SEED-D69), once, when the first chart starts, after the client has
+    ;; loaded: drawing a figure from a preset, on the chart in the pane of
+    ;; the control, or the key, that runs it.
+    (defvar seed-chart-operations-registered false)
+
+    (defun seed-chart-register-operations ()
+      (unless seed-chart-operations-registered
+        (setf (getprop seed-nav-operations "chart:draw")
+              (lambda (context args)
+                (let ((element (and (@ context pane)
+                                    (chain (@ context pane) (query-selector "[x-data=\"seedChart\"]")))))
+                  (if element
+                      (chain -alpine ($data element) (draw (aref args 0)))
+                      false))))
+        (setf seed-chart-operations-registered t)))
+
+    ;; A time the chart reports, as the form presents it: in a blind view,
+    ;; the count of its synthetic TIMESTAMP, to two places; else ISO 8601, a
+    ;; date at midnight, and a date and time otherwise.
+    (defun seed-chart-time-text (timestamp blind)
+      (if blind
+          (+ "" (/ (chain -math (round (/ (* (- timestamp (@ blind origin)) 100) (@ blind unit))))
+                   100))
+          (let ((text (chain (new (-date (chain -math (round timestamp)))) (to-i-s-o-string))))
+            (cond ((chain text (ends-with "T00:00:00.000Z")) (chain text (slice 0 10)))
+                  ((chain text (ends-with ".000Z")) (+ (chain text (slice 0 19)) "Z"))
+                  (t text)))))
+
+    ;; A value the chart reports, as the form presents it: rounded to the
+    ;; series' PRECISION, with all its places.
+    (defun seed-chart-value-text (value precision)
+      (chain value (to-fixed precision)))
+
+    ;; The times and values of OVERLAY's points.
+    (defun seed-chart-points (overlay)
+      (chain (@ overlay points)
+             (map (lambda (point) (create timestamp (@ point timestamp) value (@ point value))))))
+
+    ;; The drafts of FIGURE's fields its POINTS give after a drag: the time
+    ;; and value of each anchor the drag moved from where it was BEFORE.
+    (defun seed-chart-drafts (view figure before points)
+      (let ((drafts (create)))
+        (dotimes (index (length points))
+          (let ((point (aref points index))
+                (was (and before (aref before index)))
+                (names (aref (@ figure fields) index)))
+            (when (and names
+                       (or (not was)
+                           (not (= (@ point timestamp) (@ was timestamp)))
+                           (not (= (@ point value) (@ was value)))))
+              (setf (getprop drafts (aref names 0))
+                    (seed-chart-time-text (@ point timestamp) (@ view data blind))
+                    (getprop drafts (aref names 1))
+                    (seed-chart-value-text (@ point value) (@ view data precision))))))
+        drafts))
+
+    ;; Send ENVELOPE to the view editing VIEW's figures, through the client's
+    ;; queue, then reload that view alone; and give AFTER the reply, if given.
+    (defun seed-chart-send (view envelope after)
+      (let ((editing (@ view data editing)))
+        (seed-post (@ view element) editing envelope
+                   (lambda (data)
+                     (if (and data (@ data error))
+                         (chain console (error "Seed:" (@ data error)))
+                         (seed-reload-view (@ editing system) (@ editing branch)))
+                     (when after (funcall after data))))))
+
+    ;; Select the figure ID for its form, unless it is selected already.
+    (defun seed-chart-select (view id)
+      (let ((editing (@ view data editing)))
+        (unless (= id (@ editing selected))
+          (setf (@ editing selected) id)
+          (seed-chart-send view (seed-make-envelope editing "select" (create id id) nil nil nil nil)
+                           nil))))
+
+    ;; Send the drafts of the anchors a drag of FIGURE's OVERLAY moved, the
+    ;; figure selected first, naming the figure as their record.
+    (defun seed-chart-moved (view figure overlay)
+      (seed-chart-select view (@ figure id))
+      (let ((drafts (seed-chart-drafts view figure (@ view pressed) (seed-chart-points overlay)))
+            (envelope (seed-make-envelope (@ view data editing) nil nil nil nil nil (@ figure id))))
+        (setf (@ view pressed) nil)
+        (when (> (@ (chain -object (keys drafts)) length) 0)
+          (chain -object (assign (@ envelope drafts) drafts))
+          (seed-chart-send view envelope nil))))
+
+    ;; Send the figure drawn as OVERLAY to be created, its anchors as the
+    ;; form presents them; then show the chart's figures again, the new one
+    ;; with the identifier it was given, or, if it was refused, without it.
+    (defun seed-chart-create (view overlay)
+      (let ((envelope (seed-make-envelope
+                       (@ view data editing) "create"
+                       (create template (@ overlay name)
+                               anchors (chain (seed-chart-points overlay)
+                                              (map (lambda (point)
+                                                     (list (seed-chart-time-text (@ point timestamp)
+                                                                                 (@ view data blind))
+                                                           (seed-chart-value-text (@ point value)
+                                                                                  (@ view data precision)))))))
+                       nil nil nil nil)))
+        (seed-chart-send view envelope (lambda () (seed-chart-reload view)))))
+
+    ;; A right-click on a figure removes it from the chart alone, which the
+    ;; file would keep: prevented.
+    (defun seed-chart-keep (event)
+      (when (@ event prevent-default)
+        (chain event (prevent-default))))
+
+    ;; The overlay of FIGURE: locked, unless VIEW's figures are editable.
+    (defun seed-chart-overlay (view figure)
+      (let ((overlay (create name (@ figure template)
+                             id (@ figure id)
+                             points (@ figure points)
+                             extend-data (@ figure parameters)
+                             lock (not (@ view data editing)))))
+        (when (@ view data editing)
+          (setf (@ overlay on-selected) (lambda () (seed-chart-select view (@ figure id)))
+                (@ overlay on-pressed-move-start)
+                (lambda (event) (setf (@ view pressed) (seed-chart-points (@ event overlay))))
+                (@ overlay on-pressed-move-end) (lambda (event) (seed-chart-moved view figure (@ event overlay)))
+                (@ overlay on-right-click) seed-chart-keep))
+        overlay))
+
+    ;; An overlay for each of VIEW's figures.
+    (defun seed-chart-figures (view)
+      (dolist (figure (@ view data figures))
+        (chain (@ view chart) (create-overlay (seed-chart-overlay view figure)))))
+
+    ;; Put VIEW's chart into drawing a figure from the preset TEMPLATE, if its
+    ;; figures are editable; when the drawing ends, it is sent to be created.
+    ;; True if it was.
+    (defun seed-chart-draw (view template)
+      (if (and view (@ view data) (@ view data editing))
+          (progn (chain (@ view chart)
+                        (create-overlay (create name template
+                                                on-draw-end (lambda (event)
+                                                              (seed-chart-create view (@ event overlay))))))
+                 t)
+          false))
+
+    ;; Ask VIEW's branch for its data again, and show its figures afresh,
+    ;; leaving its bars, scroll and zoom as they are.
+    (defun seed-chart-reload (view)
+      (fetch-contact (@ view element) (@ view params) (create chart (list 0))
+                     (lambda (data)
+                       (setf (@ view data) data)
+                       (chain (@ view chart) (remove-overlay))
+                       (seed-chart-figures view))))
 
     ;; The count a blind chart writes for a synthetic TIMESTAMP, whole, with a
     ;; true minus sign before a count back from the last bar (SEED-D140).
@@ -122,48 +292,59 @@
             (+ (chain -string (from-char-code 8722)) (- count))
             (+ "" count))))
 
-    ;; Show on CHART the reply of its branch: for a blind view, counts in
-    ;; place of dates; its symbol and precision, its period, its bars,
-    ;; loaded once, and its figures, once the bars are in.
-    (defun seed-chart-show (chart data)
-      (when (@ data blind)
-        (let ((blind (@ data blind)))
-          (chain chart (set-formatter
-                        (create format-date (lambda (params)
-                                              (seed-chart-count-text (@ params timestamp) blind)))))))
-      (chain chart (set-symbol (create ticker (or (@ data name) "")
-                                       price-precision (@ data precision)
-                                       volume-precision 0)))
-      (chain chart (set-period (@ data period)))
-      (chain chart (set-data-loader
-                    (create get-bars
-                            (lambda (request)
-                              (if (= (@ request type) "init")
-                                  (progn (chain request (callback (@ data bars) false))
-                                         (seed-chart-figures chart (@ data figures)))
-                                  (chain request (callback (list) false))))))))
+    ;; Show on VIEW's chart the reply DATA of its branch: for a blind view,
+    ;; counts in place of dates; its symbol and precision, its period, its
+    ;; bars, loaded once, and its figures, once the bars are in.
+    (defun seed-chart-show (view data)
+      (let ((chart (@ view chart)))
+        (setf (@ view data) data)
+        (when (@ data blind)
+          (let ((blind (@ data blind)))
+            (chain chart (set-formatter
+                          (create format-date (lambda (params)
+                                                (seed-chart-count-text (@ params timestamp) blind)))))))
+        (chain chart (set-symbol (create ticker (or (@ data name) "")
+                                         price-precision (@ data precision)
+                                         volume-precision 0)))
+        (chain chart (set-period (@ data period)))
+        (chain chart (set-data-loader
+                      (create get-bars
+                              (lambda (request)
+                                (if (= (@ request type) "init")
+                                    (progn (chain request (callback (@ data bars) false))
+                                           (seed-chart-figures view))
+                                    (chain request (callback (list) false)))))))))
 
     ;; The chart a :provision-chart node renders (SEED-D138): it loads its
     ;; bars and figures from the branch its parameters name, with the
-    ;; request (:chart (0)), as the editor loads its text, and is disposed of
-    ;; when its element leaves the page.
+    ;; request (:chart (0)), as the editor loads its text, draws a figure
+    ;; from a preset when asked, and is disposed of when its element leaves
+    ;; the page.  Its state is kept apart from Alpine's reactive data.
     (chain -alpine
            (data "seedChart"
                  (lambda ()
-                   (let ((chart nil))
+                   (let ((view nil))
                      (create
                       init (lambda ()
                              (let* ((element (@ this $el))
                                     (params (seed-params element)))
                                (seed-chart-register-overlays)
-                               (setf chart (chain klinecharts (init element)))
+                               (seed-chart-register-operations)
+                               (setf view (create element element
+                                                  params params
+                                                  data nil
+                                                  pressed nil
+                                                  chart (chain klinecharts
+                                                               (init element
+                                                                     (create hotkey (create enabled false))))))
                                (when (@ params branch)
                                  (fetch-contact element params (create chart (list 0))
-                                                (lambda (data) (seed-chart-show chart data))))))
+                                                (lambda (data) (seed-chart-show view data))))))
+                      draw (lambda (template) (seed-chart-draw view template))
                       destroy (lambda ()
-                                (when chart
-                                  (chain klinecharts (dispose chart))
-                                  (setf chart nil)))))))))
+                                (when view
+                                  (chain klinecharts (dispose (@ view chart)))
+                                  (setf view nil)))))))))
   "The chart component, in Parenscript, and the functions it uses.")
 
 (defun chart-component-script ()

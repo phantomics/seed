@@ -110,3 +110,49 @@
         (scripts (pla.browser.common:client-asset-scripts)))
     (is (and (>= (length ext) (length scripts))
              (string= scripts ext :start2 (- (length ext) (length scripts)))))))
+
+(def-test the-charts-bank-holds-a-control-for-each-preset ()
+  "The chart's primary control bank holds a control for each preset, which
+   runs the chart's drawing of it in the client and posts no action."
+  (let ((bank (seed.modulate::render (make-instance 'seed.modulate::uim-web)
+                                     (call-chart (make-session) '(:uimod :cbank-primary)))))
+    (is (= 5 (count-matches "data-seed-operation=\"chart:draw\"" bank)))
+    (is-true (search "seed-price-retracement" bank))
+    (is-false (search "data-action" bank))))
+
+(defun count-matches (text in)
+  "How many times TEXT occurs in IN."
+  (loop :for start := 0 :then (+ position (length text))
+        :for position := (search text in :start2 start)
+        :while position :count t))
+
+(def-test the-chart-names-the-view-editing-its-figures ()
+  "The chart's reply names the figures' branch as the view editing its
+   figures, and the figure it has selected once one is (SEED-D136,
+   SEED-D142)."
+  (with-clean-analyses (+analysis-lines+)
+    (let ((session (make-session)))
+      (let ((editing (getf (call-chart session "{\"chart\":[0]}") :editing)))
+        (assert-that editing (has-plist-entries :system "abcd" :branch "chentity"))
+        (is (null (member :selected editing))))
+      (select-figure session "f1")
+      (assert-that (getf (call-chart session "{\"chart\":[0]}") :editing)
+                   (has-plist-entries :selected "f1")))))
+
+(def-test the-chart-draws-figures-as-their-drafts-leave-them ()
+  "The chart draws a figure from its drafts in the figures' form, so that a
+   figure dragged and left for another is drawn where it was left; a figure
+   whose drafts cannot be read is drawn as it is stored (SEED-D136,
+   SEED-D141)."
+  (with-clean-analyses (+analysis-lines+)
+    (let ((session (make-session)))
+      (flet ((f1-values ()
+               (mapcar (lambda (point) (getf point :value))
+                       (getf (first (getf (call-chart session "{\"chart\":[0]}") :figures)) :points))))
+        (select-figure session "f1")
+        (call-figures session (envelope :drafts '(("bValue" . "396.00")) :record "f1"))
+        (select-figure session "n1")
+        (assert-that (f1-values) (contains 389.38d0 396))
+        (select-figure session "f1")
+        (call-figures session (envelope :drafts '(("bValue" . "396.005")) :record "f1"))
+        (assert-that (f1-values) (contains 389.38d0 395.5d0))))))

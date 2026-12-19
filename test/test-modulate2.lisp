@@ -294,6 +294,19 @@
   (signals error
     (generate (make-web-medium) (make-control :remove "×" :target '(0 1)))))
 
+(def-test render-control-running-an-operation ()
+  "A control made with an operation renders the operation's name, as
+   mode:operation, and its arguments, as a JSON array with keywords as
+   names, for the client to run it; it posts no action."
+  (let ((tree (generate (make-web-medium)
+                        (make-control :draw "Trend line" :operation '(:chart :draw "seed-trend-line" :next)))))
+    (assert-that (tree-attrs tree)
+                 (has-plist-entries :data-seed-operation "chart:draw")
+                 (hasnt-plist-keys :data-action :data-args))
+    (assert-that (coerce (com.inuoe.jzon:parse (tree-attr tree :data-seed-arguments)) 'list)
+                 (contains "seed-trend-line" "next"))
+    (is (equal "Trend line" (tree-text tree)))))
+
 (def-test render-controls-sequence-as-toolbar ()
   "A sequence whose AS role is :controls renders with the ARIA role toolbar,
    as a control bank does."

@@ -207,3 +207,66 @@
         (is-true (search "Select a figure to edit its properties." view))
         (is-false (search "unsaved changes" view)))
       (is (null (figure-drafts session))))))
+
+(defun create-figure (session template &rest anchors)
+  "Create a figure of TEMPLATE with ANCHORS, each a list of its time and
+   value as the chart presents them, as the chart does when a drawing ends."
+  (call-figures session (envelope :action "create"
+                                  :args (list (cons "template" template)
+                                              (cons "anchors" (map 'vector (lambda (anchor) (coerce anchor 'vector))
+                                                                   anchors))))))
+
+(def-test a-figure-drawn-is-created-at-once-and-selected ()
+  "A figure drawn on the chart is created at once, with the next
+   identifier, written into the analysis's file with its preset's defaults,
+   and selected for its form (SEED-D136)."
+  (with-clean-analyses (+analysis-lines+)
+    (let ((session (make-session)))
+      (assert-that (create-figure session "seed-price-retracement"
+                                  '("2011-12-06" "389.38") '("2011-12-08" "395.50"))
+                   (has-plist-entries :ok t :id "f2"))
+      (assert-that (stored-figure "f2")
+                   (contains :price-retracement :id "f2"
+                             :anchors '(("2011-12-06" 389.38d0) ("2011-12-08" 395.5d0))
+                             :levels '(0 23.6d0 38.2d0 50 61.8d0 78.6d0 100)))
+      (is-true (search "Editing f2, price retracement" (figures-view session))))))
+
+(def-test a-figure-drawn-in-a-blind-view-is-created-at-its-times ()
+  "A figure drawn on a blind analysis's chart is created at the real times
+   its counts of bars count (SEED-D140)."
+  (with-clean-analyses ((blind-lines +analysis-lines+))
+    (let ((session (make-session)))
+      (create-figure session "seed-trend-line" '("-2" "389.38") '("-0.5" "395.50"))
+      (assert-that (rest (stored-figure "f2"))
+                   (has-plist-entries :anchors '(("2011-12-06" 389.38d0) ("2011-12-07T12:00:00Z" 395.5d0)))))))
+
+(def-test a-figure-drawn-that-cannot-be-read-is-not-created ()
+  "A figure drawn of a preset that does not exist, or with anchors that
+   cannot be read, is refused, and nothing is written."
+  (with-clean-analyses (+analysis-lines+)
+    (let ((session (make-session)))
+      (assert-that (create-figure session "seed-ruler" '("2011-12-06" "1.00") '("2011-12-08" "2.00"))
+                   (has-plist-entries :error (has-type 'string)))
+      (assert-that (create-figure session "seed-trend-line" '("2011-12-06" "1.00") '("2011-12-08" "2.001"))
+                   (has-plist-entries :error (has-type 'string)))
+      (assert-that (create-figure session "seed-trend-line" '("2011-12-06" "1.00"))
+                   (has-plist-entries :error (has-type 'string)))
+      (is (null (find-figure (read-analysis (first (uiop:subdirectories *analyses-directory*))) "f2"))))))
+
+(def-test removing-the-selected-figure-removes-it-at-once ()
+  "Removing the selected figure removes it from the analysis's file at once,
+   with its drafts, and selects none; a figure not selected is not removed."
+  (with-clean-analyses (+analysis-lines+)
+    (let ((session (make-session)))
+      (select-figure session "f1")
+      (call-figures session (envelope :drafts '(("bValue" . "396.00")) :record "f1"))
+      (assert-that (call-figures session (envelope :action "remove" :args '(("id" . "n1")) :record "f1"))
+                   (has-plist-entries :error (has-type 'string)))
+      (is-true (search "Remove figure" (figures-view session)))
+      (assert-that (call-figures session (envelope :action "remove" :args '(("id" . "f1")) :record "f1"))
+                   (has-plist-entries :ok t))
+      (let ((analysis (read-analysis (first (uiop:subdirectories *analyses-directory*)))))
+        (is (null (find-figure analysis "f1")))
+        (is-true (find-figure analysis "n1")))
+      (is (null (figure-drafts session)))
+      (is-true (search "Select a figure to edit its properties." (figures-view session))))))

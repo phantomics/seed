@@ -192,3 +192,32 @@
   (assert-that (figure-field-names (seed.app.fin-chart:find-chart-figure :channel))
                (contains :a-time :a-value :b-time :b-value :c-time :c-value :extend :lines))
   (is (equal "r1, price retracement" (figure-title (figure +retracement+)))))
+
+(def-test a-figure-drawn-is-read-from-what-the-chart-presents ()
+  "A figure drawn on the chart is read from its anchors as the chart
+   presents them, dates or, in a blind view, counts, and values at the
+   precision, with its parameters' defaults."
+  (let ((definition (seed.app.fin-chart:find-chart-figure :price-retracement)))
+    (assert-that (seed.app.fin-chart:figure-form
+                  (new-figure definition "f3" '(("2011-12-06" "389.38") ("2011-12-08" "395.50")) :precision 2))
+                 (contains :price-retracement :id "f3"
+                           :anchors '(("2011-12-06" 389.38d0) ("2011-12-08" 395.5d0))
+                           :levels '(0 23.6d0 38.2d0 50 61.8d0 78.6d0 100)))
+    (assert-that (getf (rest (seed.app.fin-chart:figure-form
+                              (new-figure definition "f3" '(("-3" "389.38") ("-1.5" "395.50"))
+                                          :precision 2 :blind t :bars *week*)))
+                       :anchors)
+                 (contains '("2011-12-06" 389.38d0) '("2011-12-08T12:00:00Z" 395.5d0)))))
+
+(def-test a-figure-drawn-that-cannot-be-read-is-refused ()
+  "A figure drawn with too few anchors, or an anchor that is not a time and
+   a value at the precision, is refused, with a message why."
+  (let ((definition (seed.app.fin-chart:find-chart-figure :trend-line)))
+    (dolist (anchors '((("2011-12-06" "1.00"))
+                       (("2011-12-06" "1.00") ("someday" "2.00"))
+                       (("2011-12-06" "1.00") ("2011-12-08" "2.001"))
+                       (("2011-12-06" "1.00") "2011-12-08")))
+      (multiple-value-bind (figure errors) (new-figure definition "f3" anchors :precision 2)
+        (is (null figure) "~s" anchors)
+        (is (= 1 (length errors)))
+        (is (plusp (length (getf (first errors) :message))))))))

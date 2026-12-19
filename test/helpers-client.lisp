@@ -121,7 +121,8 @@
    the title field's edit mode; \"tagsAdded\" is the tag form after an
    item was added, with no place stored; \"linked\" holds a link; and
    \"sortable\", \"sortableRow\" and \"sortableTags\" hold sortable
-   sequences, vertical, horizontal and a list field."
+   sequences, vertical, horizontal and a list field; and \"operation\" holds
+   a control running an operation in the client."
   (let ((views (make-hash-table :test #'equal)))
     (flet ((view (name fn)
              (setf (gethash name views) (in-cms (funcall fn)))))
@@ -141,6 +142,9 @@
                                      \"focus\":\"@0/#0/title\",\"visited\":{\"@0\":\"#0\",\"@0/#0\":\"title\"},
                                      \"modes\":[\"field-editing\"],\"state\":{}}")))
       (view "tags" (lambda () (render-view (tag-form))))
+      (view "operation" (lambda ()
+                          (render-view (dx (:as :controls)
+                                           (make-control :run "Run" :operation '(:test :run "x" :next))))))
       (view "slashed" (lambda ()
                         (render-view (dx (:as :page)
                                          (dx (:as :row :record "AC/DC") (make-control :edit "edit"))

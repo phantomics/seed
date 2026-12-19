@@ -17,5 +17,5 @@
   :in-order-to ((test-op (test-op "seed.mod.fin-chart.test")))
   :components ((:file "package")
                (:file "compile")
-               (:file "client")
-               (:file "form")))
+               (:file "form")
+               (:file "client")))

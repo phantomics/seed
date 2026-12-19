@@ -375,6 +375,49 @@ test('requests go out one at a time: a submission waits for the draft before it'
 });
 
 
+// Controls running operations (SEED-D69): a control naming an operation
+// runs it in the client's library of handlers, with its arguments, and
+// posts nothing; and a view is reloaded alone, as a chart reloads its
+// figures' form.
+
+test('a control naming an operation runs it, with its arguments, and posts nothing', async (t) => {
+  const page = await openPage({ views: { frame: 'operation' } });
+  t.after(page.close);
+  const runs = [];
+  page.w.seedNavOperations['test:run'] = (context, args) => { runs.push([context, args]); return true; };
+  page.$('button[data-seed-operation="test:run"]').click();
+  await page.settle();
+  assert.strictEqual(runs.length, 1);
+  assert.deepStrictEqual(plain(runs[0][1]), ['x', 'next']);
+  assert.strictEqual(runs[0][0].target, page.$('button[data-seed-operation]'));
+  assert.strictEqual(runs[0][0].pane, page.$('#pane'));
+  assert.strictEqual(page.envelopes().length, 0);
+  assert.strictEqual(page.triggers.length, 0);
+});
+
+test('a control naming an operation the client lacks is reported', async (t) => {
+  const page = await openPage({ views: { frame: 'operation' } });
+  t.after(page.close);
+  page.$('button[data-seed-operation]').click();
+  await page.settle();
+  assert.ok(page.errors.some(e => /no operation test:run/.test(e)));
+  assert.strictEqual(page.envelopes().length, 0);
+});
+
+test('a view is reloaded alone, by the bodies its region loads; a view not on the page reloads the page', async (t) => {
+  const page = await openPage({ views: { frame: 'form' } });
+  t.after(page.close);
+  const body = page.d.createElement('div');
+  body.setAttribute('hx-post', '/render/');
+  page.$('#pane').appendChild(body);
+  page.w.seedReloadView('demo.access', 'cms');
+  assert.deepStrictEqual(page.triggers.map(trigger => [trigger.element, trigger.event]), [[body, 'reload']]);
+  page.w.seedReloadView('demo.access', 'nowhere');
+  assert.deepStrictEqual(page.triggers.slice(1).map(trigger => [trigger.element.id, trigger.event]),
+                         [['main', 'refresh']]);
+});
+
+
 // List fields (SEED-DRAFT-classiccms-D22): a list field's value is its
 // items', and adding or removing an item posts an edit of its draft, not
 // an action.

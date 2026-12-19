@@ -34,6 +34,13 @@
   (format nil "~a, ~a" (figure-id figure)
           (substitute #\Space #\- (string-downcase (symbol-name (definition-name (figure-definition figure)))))))
 
+(defun preset-label (definition)
+  "The label of a control drawing a figure of DEFINITION: its name, in
+   words, as Trend line."
+  (let ((text (substitute #\Space #\- (string-downcase (symbol-name (definition-name definition))))))
+    (setf (char text 0) (char-upcase (char text 0)))
+    text))
+
 (defun count-text (count)
   "COUNT, a count of bars, as a blind form presents it: in decimal, to two
    places at most."
@@ -215,3 +222,36 @@
                         nil)
               (figure-error (condition)
                 (values nil (list (list :message (figure-error-message condition)))))))))))
+
+(defun new-figure (definition id anchors &key precision blind bars)
+  "The figure of DEFINITION, with the identifier ID and its parameters'
+   defaults, whose ANCHORS are as the chart presents them when a figure is
+   drawn: a list of each anchor's time, as a date, or, if BLIND, as a count
+   among BARS, and its value, both text, the value at PRECISION.  Return two
+   values: the figure, checked against its definition, or NIL; and its
+   errors, each a plist (:message MESSAGE)."
+  (let ((read-time (time-reader blind bars))
+        (names (definition-anchors definition)))
+    (flet ((fail (control &rest arguments)
+             (return-from new-figure
+               (values nil (list (list :message (apply #'format nil control arguments)))))))
+      (unless (and (listp anchors) (= (length anchors) (length names)))
+        (fail "A ~a has ~d anchor~:p, not ~s." (preset-label definition) (length names) anchors))
+      (let ((stored
+              (loop :for anchor :in anchors
+                    :for name :in names
+                    :collect (destructuring-bind (&optional time-text value-text &rest more)
+                                 (if (listp anchor) anchor (list anchor))
+                               (let ((time (funcall read-time time-text))
+                                     (units (let ((number (and (stringp value-text)
+                                                               (parse-decimal value-text))))
+                                              (and number (to-units number precision)))))
+                                 (unless (and time units (null more))
+                                   (fail "The anchor ~(~a~) is ~s, not a time and a value of at most ~d decimal place~:p."
+                                         name anchor precision))
+                                 (list (format-time time) (/ units (expt 10 precision))))))))
+        (handler-case (values (read-figure (list (definition-name definition) :id id :anchors stored)
+                                           :precision precision)
+                              nil)
+          (figure-error (condition)
+            (fail "~a" (figure-error-message condition))))))))
