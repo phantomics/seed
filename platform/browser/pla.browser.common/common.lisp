@@ -143,22 +143,29 @@
 (defvar *client-assets* nil
   "The client assets add-ons declare, in the order they were declared: each
    a list of the add-on's name, the libraries it needs, as entries of a list
-   of sources, and its scripts, as functions of no arguments each returning
-   a script as text.")
+   of sources, its scripts, as functions of no arguments each returning a
+   script as text, and the names of its modes of the keymapping
+   architecture.")
 
-(defun declare-client-assets (name &key flat-sources scripts)
+(defun declare-client-assets (name &key flat-sources scripts keymodes)
   "Declare the client assets of the add-on NAME, a keyword: FLAT-SOURCES,
    entries of a list of sources (KEY ADDRESS &key FILE SHA256), each pinned
-   by its digest; and SCRIPTS, functions of no arguments each returning a
-   script as text.  Declaring NAME again replaces its assets."
+   by its digest; SCRIPTS, functions of no arguments each returning a
+   script as text; and KEYMODES, the names of the modes it defines in the
+   keymapping architecture (SEED-0017), for the page's manifest of modes
+   to carry (SEED-D143).  Declaring NAME again replaces its assets."
   (setf *client-assets*
         (append (remove name *client-assets* :key #'first)
-                (list (list name flat-sources scripts))))
+                (list (list name flat-sources scripts keymodes))))
   name)
 
 (defun client-asset-sources ()
   "The entries of the libraries every add-on declares, in order."
   (loop :for (nil flat-sources) :in *client-assets* :append flat-sources))
+
+(defun client-asset-keymodes ()
+  "The names of the modes every add-on declares, in order."
+  (loop :for (nil nil nil keymodes) :in *client-assets* :append keymodes))
 
 (defun client-asset-scripts ()
   "The scripts every add-on declares, joined in order, each on lines of its

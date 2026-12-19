@@ -418,6 +418,41 @@ test('a view is reloaded alone, by the bodies its region loads; a view not on th
 });
 
 
+// Widget modes (SEED-D143): a widget whose component names a mode of its
+// own, as the chart names its, enters it when it is engaged, and leaves it
+// when the point leaves the widget.  The chart's component is stood in for
+// by one naming a local mode the page's manifest has.
+
+async function openWidget(keymode) {
+  const page = await openPage();
+  const widget = { entered: 0 };
+  page.w.Alpine.data('seedChart', () => ({ keymode, enterMode() { widget.entered += 1; } }));
+  await page.swap('frame', 'chart');
+  widget.element = page.$('[x-data="seedChart"]');
+  return { page, widget };
+}
+
+test('engaging a widget that names a mode enters it, and leaving the widget leaves it', async (t) => {
+  const { page, widget } = await openWidget('carrying');
+  t.after(page.close);
+  widget.element.focus();
+  pressKey(page, 'Enter');
+  assert.deepStrictEqual(page.place().modes, ['carrying']);
+  assert.strictEqual(widget.entered, 1, 'the widget told, to announce its mode');
+  page.$('[data-nav-key="key"]').focus();
+  assert.deepStrictEqual(page.place().modes, []);
+});
+
+test('a widget naming a mode the manifest lacks enters none', async (t) => {
+  const { page, widget } = await openWidget('nowhere');
+  t.after(page.close);
+  widget.element.focus();
+  pressKey(page, 'Enter');
+  assert.deepStrictEqual(page.place().modes, []);
+  assert.strictEqual(widget.entered, 0);
+});
+
+
 // List fields (SEED-DRAFT-classiccms-D22): a list field's value is its
 // items', and adding or removing an item posts an edit of its draft, not
 // an action.

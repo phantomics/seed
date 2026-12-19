@@ -7,6 +7,7 @@
            #:write-to-file #:concat-files #:gen-provision #:retrieve-flat-source
            #:flat-source-mismatch #:fetch-again #:use-anyway
            #:*client-assets* #:declare-client-assets #:client-asset-sources #:client-asset-scripts
+           #:client-asset-keymodes
            #:create-js-collection #:enter-js-element #:log)
   (:shadowing-import-from #:cl-ppcre #:split)
   (:shadowing-import-from #:dexador #:get)

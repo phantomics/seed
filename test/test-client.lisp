@@ -27,12 +27,10 @@ expression, (portal.demo1::portal-browser-faculties :cmirror), then rebuild its
 bundle with webpack and ext.js with (portal.demo1::portal-browser-faculties :ext-js)"
       (uiop:native-namestring (tracked-editor-interface-path))))
 
-(def-test tracked-page-is-current ()
-  "The portal's tracked index.html is the page the current source builds."
-  (is (string= (build-page) (uiop:read-file-string (tracked-page-path)))
-      "~a differs from a fresh build: rebuild it with the portal's build
-expression, (portal.demo1::portal-browser-faculties :index)"
-      (uiop:native-namestring (tracked-page-path))))
+;;; The portal's tracked index.html is the portal's page, whose manifest of
+;;; modes carries those of the add-ons the portal loads (SEED-D143); it is
+;;; compared with a fresh build where they are loaded, in
+;;; seed.fin-chart.test.
 
 (def-test page-carries-the-keyboard-manifest ()
   "The page's #main carries the keyboard's manifest for the client to bind:

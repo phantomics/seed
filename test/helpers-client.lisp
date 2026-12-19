@@ -121,8 +121,9 @@
    the title field's edit mode; \"tagsAdded\" is the tag form after an
    item was added, with no place stored; \"linked\" holds a link; and
    \"sortable\", \"sortableRow\" and \"sortableTags\" hold sortable
-   sequences, vertical, horizontal and a list field; and \"operation\" holds
-   a control running an operation in the client."
+   sequences, vertical, horizontal and a list field; \"operation\" holds a
+   control running an operation in the client; and \"chart\" holds a
+   chart's widget, beside a field."
   (let ((views (make-hash-table :test #'equal)))
     (flet ((view (name fn)
              (setf (gethash name views) (in-cms (funcall fn)))))
@@ -142,6 +143,11 @@
                                      \"focus\":\"@0/#0/title\",\"visited\":{\"@0\":\"#0\",\"@0/#0\":\"title\"},
                                      \"modes\":[\"field-editing\"],\"state\":{}}")))
       (view "tags" (lambda () (render-view (tag-form))))
+      (view "chart" (lambda ()
+                      (render-view (dx (:as :page)
+                                       (dx (:as :chart :by :provision-chart :label "Chart")
+                                           (list :demo.access :cms))
+                                       (dx (:by :entering :name :key) "")))))
       (view "operation" (lambda ()
                           (render-view (dx (:as :controls)
                                            (make-control :run "Run" :operation '(:test :run "x" :next))))))
@@ -184,10 +190,6 @@
   "The CodeMirror interface's cm-app.js, as the current source builds it."
   (with-output-to-string (stream)
     (pla.browser.maple::build-script-cmirror stream)))
-
-(defun tracked-page-path ()
-  "The portal's tracked index.html."
-  (asdf:system-relative-pathname :seed.client.test "../portals/portal.demo1/ui-browser/index.html"))
 
 (defun build-page ()
   "The portal's index.html, as the current source builds it."

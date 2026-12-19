@@ -3748,15 +3748,43 @@ function seedChartRegisterOverlays() {
         return seedChartOverlaysRegistered = true;
     };
 };
+function seedChartAt(context) {
+    var point1 = context.point;
+    var element = point1 && point1.matches && point1.matches('[x-data=\"seedChart\"]') ? point1 : context.pane && context.pane.querySelector('[x-data=\"seedChart\"]');
+    return element && Alpine.$data(element);
+};
 if ('undefined' === typeof seedChartOperationsRegistered) {
     var seedChartOperationsRegistered = false;
 };
 function seedChartRegisterOperations() {
     if (!seedChartOperationsRegistered) {
-        seedNavOperations['chart:draw'] = function (context, args) {
-            var element = context.pane && context.pane.querySelector('[x-data=\"seedChart\"]');
-            return element ? Alpine.$data(element).draw(args[0]) : false;
+        var operation = function (name, act) {
+            return seedNavOperations['chart:' + name] = function (context, args) {
+                var chart = seedChartAt(context);
+                __PS_MV_REG = [];
+                return chart ? act(chart, args, context) : false;
+            };
         };
+        operation('draw', function (chart, args) {
+            return chart.draw(args[0]);
+        });
+        operation('pan', function (chart, args) {
+            return chart.pan(args[0]);
+        });
+        operation('zoom', function (chart, args) {
+            return chart.zoom(args[0]);
+        });
+        operation('preset', function (chart, args) {
+            return chart.preset(args[0]);
+        });
+        operation('remove', function (chart) {
+            return chart.remove();
+        });
+        operation('cancel', function (chart, args, context) {
+            __PS_MV_REG = [];
+            return chart.cancel(seedPanePath(context.pane));
+        });
+        __PS_MV_REG = [];
         return seedChartOperationsRegistered = true;
     };
 };
@@ -3800,24 +3828,24 @@ function seedChartDrafts(view, figure, before, points) {
     return drafts;
 };
 function seedChartSend(view, envelope, after) {
-    var editing1 = view.data.editing;
+    var editing2 = view.data.editing;
     __PS_MV_REG = [];
-    return seedPost(view.element, editing1, envelope, function (data) {
+    return seedPost(view.element, editing2, envelope, function (data) {
         if (data && data.error) {
             console.error('Seed:', data.error);
         } else {
-            seedReloadView(editing1.system, editing1.branch);
+            seedReloadView(editing2.system, editing2.branch);
         };
         __PS_MV_REG = [];
         return after ? after(data) : null;
     });
 };
 function seedChartSelect(view, id) {
-    var editing2 = view.data.editing;
-    if (id !== editing2.selected) {
-        editing2.selected = id;
+    var editing3 = view.data.editing;
+    if (id !== editing3.selected) {
+        editing3.selected = id;
         __PS_MV_REG = [];
-        return seedChartSend(view, seedMakeEnvelope(editing2, 'select', { id : id }, null, null, null, null), null);
+        return seedChartSend(view, seedMakeEnvelope(editing3, 'select', { id : id }, null, null, null, null), null);
     };
 };
 function seedChartMoved(view, figure, overlay) {
@@ -3870,21 +3898,96 @@ function seedChartOverlay(view, figure) {
     return overlay;
 };
 function seedChartFigures(view) {
-    for (var figure = null, _js_arrvar4 = view.data.figures, _js_idx3 = 0; _js_idx3 < _js_arrvar4.length; _js_idx3 += 1) {
-        figure = _js_arrvar4[_js_idx3];
+    for (var figure = null, _js_arrvar5 = view.data.figures, _js_idx4 = 0; _js_idx4 < _js_arrvar5.length; _js_idx4 += 1) {
+        figure = _js_arrvar5[_js_idx4];
         view.chart.createOverlay(seedChartOverlay(view, figure));
     };
 };
+function seedChartPreset(view, template) {
+    var presets6 = view.data.presets || [];
+    var index = presets6.findIndex(function (preset) {
+        return preset.template === template;
+    });
+    if (index >= 0) {
+        view.preset = index;
+        return presets6[index];
+    } else if (template) {
+        return { template : template, label : template };
+    } else {
+        return presets6[view.preset];
+    };
+};
 function seedChartDraw(view, template) {
-    if (view && view.data && view.data.editing) {
-        view.chart.createOverlay({ name : template, onDrawEnd : function (event) {
+    var preset = view && view.data && view.data.editing && seedChartPreset(view, template);
+    if (preset) {
+        view.drawing = view.chart.createOverlay({ name : preset.template, onDrawEnd : function (event) {
+            view.drawing = null;
             __PS_MV_REG = [];
             return seedChartCreate(view, event.overlay);
         } });
+        seedAnnounce('Drawing a ' + preset.label.toLowerCase() + ': place its anchors on the chart.');
+        __PS_MV_REG = [];
         return true;
     } else {
+        __PS_MV_REG = [];
         return false;
     };
+};
+function seedChartPan(view, direction) {
+    var chart7 = view.chart;
+    chart7.scrollByDistance((direction === 'left' ? -3 : 3) * chart7.getBarSpace().bar);
+    return true;
+};
+function seedChartZoom(view, direction) {
+    view.chart.zoomAtCoordinate(direction === 'in' ? 1.05 : 0.95);
+    return true;
+};
+function seedChartChoose(view, direction) {
+    var presets8 = view.data && view.data.presets || [];
+    var count = presets8.length;
+    if (count > 0) {
+        view.preset = ((view.preset + (direction === 'previous' ? -1 : 1) + count) % count + count) % count;
+        seedAnnounce(presets8[view.preset].label);
+        __PS_MV_REG = [];
+        return true;
+    } else {
+        __PS_MV_REG = [];
+        return false;
+    };
+};
+function seedChartRemove(view) {
+    var editing9 = view.data && view.data.editing;
+    var id = editing9 && editing9.selected;
+    if (!editing9) {
+        return false;
+    } else if (!id) {
+        seedAnnounce('No figure is selected.');
+        __PS_MV_REG = [];
+        return true;
+    } else {
+        seedChartSend(view, seedMakeEnvelope(editing9, 'remove', { id : id }, null, null, null, id), function (data) {
+            if (!(data && data.error)) {
+                editing9.selected = null;
+                seedAnnounce('Removed ' + id + '.');
+                __PS_MV_REG = [];
+                return seedChartReload(view);
+            };
+        });
+        __PS_MV_REG = [];
+        return true;
+    };
+};
+function seedChartCancel(view, path) {
+    if (view.drawing) {
+        view.chart.removeOverlay({ id : view.drawing });
+        view.drawing = null;
+        seedAnnounce('Drawing cancelled.');
+    } else {
+        seedNavLeaveWidgetMode(path);
+        seedAnnounce('Left the chart.');
+    };
+    __PS_MV_REG = [];
+    return true;
 };
 function seedChartReload(view) {
     __PS_MV_REG = [];
@@ -3900,21 +4003,21 @@ function seedChartCountText(timestamp, blind) {
     return count < 0 ? String.fromCharCode(8722) + -count : '' + count;
 };
 function seedChartShow(view, data) {
-    var chart5 = view.chart;
+    var chart10 = view.chart;
     view.data = data;
     if (data.blind) {
-        var blind6 = data.blind;
-        chart5.setFormatter({ formatDate : function (params) {
+        var blind11 = data.blind;
+        chart10.setFormatter({ formatDate : function (params) {
             __PS_MV_REG = [];
-            return seedChartCountText(params.timestamp, blind6);
+            return seedChartCountText(params.timestamp, blind11);
         } });
     };
-    chart5.setSymbol({ ticker : data.name || '',
-                       pricePrecision : data.precision,
-                       volumePrecision : 0
-                     });
-    chart5.setPeriod(data.period);
-    return chart5.setDataLoader({ getBars : function (request) {
+    chart10.setSymbol({ ticker : data.name || '',
+                        pricePrecision : data.precision,
+                        volumePrecision : 0
+                      });
+    chart10.setPeriod(data.period);
+    return chart10.setDataLoader({ getBars : function (request) {
         if (request.type === 'init') {
             request.callback(data.bars, false);
             __PS_MV_REG = [];
@@ -3936,6 +4039,8 @@ Alpine.data('seedChart', function () {
               params : params,
               data : null,
               pressed : null,
+              preset : 0,
+              drawing : null,
               chart : klinecharts.init(element, { hotkey : { enabled : false } })
             };
         __PS_MV_REG = [];
@@ -3944,9 +4049,34 @@ Alpine.data('seedChart', function () {
             return seedChartShow(view, data);
         }) : null;
     },
+             keymode : 'chart',
+             enterMode : function () {
+        __PS_MV_REG = [];
+        return seedAnnounce('Chart: the arrows pan and zoom; Escape leaves.');
+    },
              draw : function (template) {
         __PS_MV_REG = [];
         return seedChartDraw(view, template);
+    },
+             pan : function (direction) {
+        __PS_MV_REG = [];
+        return view && seedChartPan(view, direction);
+    },
+             zoom : function (direction) {
+        __PS_MV_REG = [];
+        return view && seedChartZoom(view, direction);
+    },
+             preset : function (direction) {
+        __PS_MV_REG = [];
+        return view && seedChartChoose(view, direction);
+    },
+             remove : function () {
+        __PS_MV_REG = [];
+        return view && seedChartRemove(view);
+    },
+             cancel : function (path) {
+        __PS_MV_REG = [];
+        return view && seedChartCancel(view, path);
     },
              destroy : function () {
         if (view) {

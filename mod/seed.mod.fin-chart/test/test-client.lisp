@@ -33,16 +33,19 @@
 
 (def-test the-chart-declares-its-client-assets ()
   "The add-on declares its client assets for portals to gather: KLineChart,
-   and the scripts of its templates and of its component."
-  (destructuring-bind (name flat-sources scripts)
+   the scripts of its templates and of its component, and the chart's mode,
+   for the page's manifest of modes (SEED-D143)."
+  (destructuring-bind (name flat-sources scripts keymodes)
       (assoc :seed.mod.fin-chart pla.browser.common:*client-assets*)
     (declare (ignore name))
     (assert-that (mapcar #'first flat-sources) (contains :klinecharts))
     (let ((texts (mapcar #'funcall scripts)))
       (is-true (search "seedFinChartTemplates" (first texts)))
-      (is-true (search "Alpine.data('seedChart'" (second texts)))))
+      (is-true (search "Alpine.data('seedChart'" (second texts))))
+    (assert-that keymodes (contains 'seed.mod.fin-chart::chart)))
   (assert-that (mapcar #'first (pla.browser.common:client-asset-sources)) (has-items :klinecharts))
-  (is-true (search "seedChartShow" (pla.browser.common:client-asset-scripts))))
+  (is-true (search "seedChartShow" (pla.browser.common:client-asset-scripts)))
+  (assert-that (pla.browser.common:client-asset-keymodes) (has-items 'seed.mod.fin-chart::chart)))
 
 (def-test the-component-script-is-the-same-in-any-image ()
   "The script of the component is the same each time it is made, so that a
@@ -169,3 +172,36 @@
                  (contains "Channel" "Note" "Price retracement" "Time retracement" "Trend line"))
     (assert-that (getf (seed.modulate2:mfn-value (first (last controls))) :operation)
                  (contains :chart :draw "seed-trend-line"))))
+
+(def-test the-charts-mode-binds-its-operations ()
+  "The chart's mode is opaque, local and not reported, as carrying an item
+   is: Left and Right pan, Up and Down zoom in and out; :alpha with Left or
+   Right chooses the previous or next preset, Enter draws it, :alpha with
+   Space removes the selected figure, and Escape cancels or leaves; on the
+   keyboard, :alpha is Shift (SEED-D143)."
+  (let ((mode (seed.keys:find-keymode 'seed.mod.fin-chart::chart)))
+    (assert-that (mapcar (lambda (form) (seed.keys:mode-operation mode form))
+                         '(:left :right :up :down (:alpha :left) (:alpha :right)
+                           :primary (:alpha :secondary) :anti))
+                 (contains '(:pan :left) '(:pan :right) '(:zoom :in) '(:zoom :out)
+                           '(:preset :previous) '(:preset :next)
+                           '(:draw) '(:remove) '(:cancel)))
+    (is (null (seed.keys:mode-operation mode :secondary)))
+    (is (null (seed.keys:mode-operation mode :cross)))
+    (is-true (seed.keys:keymode-opaque-p mode))
+    (is-true (seed.keys:keymode-local-p mode))
+    (is-false (seed.keys:keymode-reported-p mode))
+    (assert-that (seed.keys:operation-presses mode '(:remove) (seed.keys:find-vocabulary 'seed.keys:keyboard))
+                 (contains '(:shift :space)))))
+
+(def-test an-editable-chart-is-sent-the-presets-it-may-draw ()
+  "An editable chart is sent the presets it may draw, each its template's
+   name and its label, in the order of its control bank, for its mode to
+   choose among; a chart not editable is sent none."
+  (assert-that (getf (chart-data :editing (list :system "abcd" :branch "chentity")) :presets)
+               (contains (has-plist-entries :template "seed-channel" :label "Channel")
+                         (has-plist-entries :template "seed-note")
+                         (has-plist-entries :template "seed-price-retracement")
+                         (has-plist-entries :template "seed-time-retracement")
+                         (has-plist-entries :template "seed-trend-line" :label "Trend line")))
+  (is (null (member :presets (chart-data)))))

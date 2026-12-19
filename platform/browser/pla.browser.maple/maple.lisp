@@ -216,12 +216,14 @@
 (defun browser-keys-json ()
   "The keyboard's manifest for the browser: the keyboard's vocabulary and
    the modes of keyboard navigation, the form's tree, a field's edit mode
-   (SEED-0015, step 8) and carrying an item to sort (SEED-0022), with their
-   Mousetrap combos, as JSON."
+   (SEED-0015, step 8) and carrying an item to sort (SEED-0022), then the
+   modes the add-ons loaded declare, such as the chart's (SEED-D143), with
+   their Mousetrap combos, as JSON."
   (seed.keys:manifest-json
    (browser-keys (seed.keys:mode-manifest 'seed.keys:keyboard
-                                          '(seed.keys:form-tree seed.keys:field-editing
-                                            seed.keys:carrying)))))
+                                          (append '(seed.keys:form-tree seed.keys:field-editing
+                                                    seed.keys:carrying)
+                                                  (pla.browser.common:client-asset-keymodes))))))
 
 (defun build-static-page (stream portal-sym)
   (let ((spinneret:*html* stream))
@@ -1331,6 +1333,40 @@
     (defvar seed-carrying (create))
     (defvar seed-sort-pending (create))
 
+    ;; The mode each pane's widget has put it in, by pane path: the mode's
+    ;; name and the widget's stop.  A widget whose component names a mode of
+    ;; its own, as its keymode, enters it when it is engaged, and leaves it
+    ;; when the point leaves the widget (SEED-D143).
+    (defvar seed-widget-modes (create))
+
+    ;; Enter the mode the widget at CONTEXT's point names, if it names one
+    ;; the manifest has: push it on the pane's local modes, and tell the
+    ;; widget, which may announce it.  True if it did.
+    (defun seed-nav-enter-widget-mode (context)
+      (let* ((point (@ context point))
+             (data (and (getprop point "_x_dataStack") (chain -alpine ($data point))))
+             (mode (and data (@ data keymode))))
+        (if (and mode (seed-mode mode))
+            (let ((modes (@ context place modes)))
+              (unless (chain modes (includes mode))
+                (chain modes (push mode)))
+              (setf (getprop seed-widget-modes (seed-pane-path (@ context pane)))
+                    (create mode mode stop point))
+              (when (@ data enter-mode) (chain data (enter-mode)))
+              (seed-nav-mark (@ context pane))
+              t)
+            false)))
+
+    ;; Leave the mode a widget put the pane at PATH in, if any.
+    (defun seed-nav-leave-widget-mode (path)
+      (let* ((widget (getprop seed-widget-modes path))
+             (place (seed-nav-kept-place path)))
+        (when widget
+          (delete (getprop seed-widget-modes path))
+          (when place
+            (setf (@ place modes)
+                  (chain (@ place modes) (filter (lambda (mode) (not (= mode (@ widget mode)))))))))))
+
     ;; The drag-and-drop bindings of the sortable sequences in the page
     ;; (SEED-D117), each a sequence and the function that releases them.
     (defvar seed-sort-bindings (list))
@@ -1349,6 +1385,10 @@
               (let ((carry (getprop seed-carrying path)))
                 (when (and carry (not (= node (@ carry item))))
                   (seed-sort-end pane "Put back.")))
+              ;; Focus moved off a widget leaves the mode it entered.
+              (let ((widget (getprop seed-widget-modes path)))
+                (when (and widget (not (= node (@ widget stop))))
+                  (seed-nav-leave-widget-mode path)))
               (seed-nav-record pane place node)
               (setf (@ place modes)
                     (chain (@ place modes) (filter (lambda (mode) (not (= mode "field-editing"))))))
@@ -1361,6 +1401,8 @@
                   (carry (and (@ state active) (getprop seed-carrying (@ state active)))))
               (when carry
                 (seed-sort-end (@ carry pane) "Put back."))
+              (when (@ state active)
+                (seed-nav-leave-widget-mode (@ state active)))
               (when (and place (chain (@ place modes) (includes "field-editing")))
                 (setf (@ place modes)
                       (chain (@ place modes)
@@ -1556,6 +1598,7 @@
                     ((seed-nav-control-p point)
                      (chain point (click))
                      t)
+                    ((seed-nav-enter-widget-mode context) t)
                     (t (seed-nav-edit point false)))))
 
           ;; At an item of a sortable sequence, the other way to act on it
@@ -1602,6 +1645,7 @@
         (cond ((and (= name "exit-mode") (= 1 (length term)))
                (if (> (length (@ context place modes)) 0)
                    (progn (seed-sort-end (@ context pane) "Put back.")
+                          (delete (getprop seed-widget-modes (seed-pane-path (@ context pane))))
                           (setf (@ context place modes) (list))
                           (seed-nav-focus (@ context point) false)
                           t)

@@ -156,3 +156,15 @@
         (select-figure session "f1")
         (call-figures session (envelope :drafts '(("bValue" . "396.005")) :record "f1"))
         (assert-that (f1-values) (contains 389.38d0 395.5d0))))))
+
+(def-test the-portals-page-carries-the-current-manifest-of-modes ()
+  "The portal's tracked page is the page the current sources build, its
+   manifest of modes holding the modes the add-ons declare, the chart's
+   among them, so that a change to a mode is not left unbuilt: rebuild it
+   with (portal.demo1::portal-browser-faculties :index), with *package* the
+   portal's (SEED-D143)."
+  (let ((page (uiop:read-file-string (portal-file "ui-browser/index.html"))))
+    (is (string= (with-output-to-string (stream)
+                   (pla.browser.maple:build-static-page stream :portal.demo1))
+                 page))
+    (is-true (search "&quot;name&quot;:&quot;chart&quot;" page))))

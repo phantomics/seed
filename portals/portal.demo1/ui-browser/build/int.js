@@ -469,6 +469,41 @@ if ('undefined' === typeof seedCarrying) {
 if ('undefined' === typeof seedSortPending) {
     var seedSortPending = {  };
 };
+if ('undefined' === typeof seedWidgetModes) {
+    var seedWidgetModes = {  };
+};
+function seedNavEnterWidgetMode(context) {
+    var point3 = context.point;
+    var data = point3['_x_dataStack'] && Alpine.$data(point3);
+    var mode = data && data.keymode;
+    if (mode && seedMode(mode)) {
+        var modes4 = context.place.modes;
+        if (!modes4.includes(mode)) {
+            modes4.push(mode);
+        };
+        seedWidgetModes[seedPanePath(context.pane)] = { mode : mode, stop : point3 };
+        if (data.enterMode) {
+            data.enterMode();
+        };
+        seedNavMark(context.pane);
+        __PS_MV_REG = [];
+        return true;
+    } else {
+        __PS_MV_REG = [];
+        return false;
+    };
+};
+function seedNavLeaveWidgetMode(path) {
+    var widget = seedWidgetModes[path];
+    var place = seedNavKeptPlace(path);
+    if (widget) {
+        delete seedWidgetModes[path];
+        __PS_MV_REG = [];
+        return place ? (place.modes = place.modes.filter(function (mode) {
+            return mode !== widget.mode;
+        })) : null;
+    };
+};
 if ('undefined' === typeof seedSortBindings) {
     var seedSortBindings = [];
 };
@@ -483,6 +518,10 @@ function seedNavFollow(target) {
         if (carry && node !== carry.item) {
             seedSortEnd(pane, 'Put back.');
         };
+        var widget = seedWidgetModes[path];
+        if (widget && node !== widget.stop) {
+            seedNavLeaveWidgetMode(path);
+        };
         seedNavRecord(pane, place, node);
         place.modes = place.modes.filter(function (mode) {
             return mode !== 'field-editing';
@@ -495,13 +534,16 @@ function seedNavFollow(target) {
         __PS_MV_REG = [];
         return seedNavMark(pane);
     } else {
-        var place3 = state.active && seedNavKeptPlace(state.active);
-        var carry4 = state.active && seedCarrying[state.active];
-        if (carry4) {
-            seedSortEnd(carry4.pane, 'Put back.');
+        var place5 = state.active && seedNavKeptPlace(state.active);
+        var carry6 = state.active && seedCarrying[state.active];
+        if (carry6) {
+            seedSortEnd(carry6.pane, 'Put back.');
+        };
+        if (state.active) {
+            seedNavLeaveWidgetMode(state.active);
         };
         __PS_MV_REG = [];
-        return place3 && place3.modes.includes('field-editing') ? (place3.modes = place3.modes.filter(function (mode) {
+        return place5 && place5.modes.includes('field-editing') ? (place5.modes = place5.modes.filter(function (mode) {
             return mode !== 'field-editing';
         })) : null;
     };
@@ -536,24 +578,24 @@ function seedNavRestore(pane) {
     var path = seedPanePath(pane);
     var place = seedNavPlace(pane);
     var resolved = seedNavResolve(place.focus || '@0', pane);
-    var node5 = resolved.node;
+    var node7 = resolved.node;
     var editing = place.modes.includes('field-editing');
     seedNavState().active = path;
-    if (node5) {
+    if (node7) {
         if (!resolved.exact) {
             var standIn = seedNavDescend(seedNavRow(pane).find(function (member) {
-                return member.contains(node5);
+                return member.contains(node7);
             }), pane, { visited : {  } });
             seedNavFocus(standIn, true);
             seedNavStandIns[path] = standIn;
-        } else if (editing && 'stop' === node5.dataset.nav && seedNavEdit(node5, false)) {
+        } else if (editing && 'stop' === node7.dataset.nav && seedNavEdit(node7, false)) {
             delete seedNavStandIns[path];
-        } else if (editing && 'stop' === node5.dataset.nav && !seedNavControlP(node5) && !seedNavFieldInput(node5)) {
-            seedNavFocus(node5, true);
-            seedNavStandIns[path] = node5;
+        } else if (editing && 'stop' === node7.dataset.nav && !seedNavControlP(node7) && !seedNavFieldInput(node7)) {
+            seedNavFocus(node7, true);
+            seedNavStandIns[path] = node7;
         } else {
             delete seedNavStandIns[path];
-            seedNavFocus(node5, false);
+            seedNavFocus(node7, false);
         };
     };
     __PS_MV_REG = [];
@@ -640,34 +682,37 @@ seedNavOperations['move'] = function (context, args) {
     return true;
 };
 seedNavOperations['bank'] = function (context, args) {
-    var pane6 = context.pane;
-    var row = seedNavRow(pane6);
+    var pane8 = context.pane;
+    var row = seedNavRow(pane8);
     var count = row.length;
     var index = row.findIndex(function (member) {
         return member.contains(context.point);
     });
     if (count > 1) {
-        seedNavFocus(seedNavDescend(row[((index + count + (args[0] === 'next' ? 1 : -1)) % count + count) % count], pane6, context.place), false);
+        seedNavFocus(seedNavDescend(row[((index + count + (args[0] === 'next' ? 1 : -1)) % count + count) % count], pane8, context.place), false);
     };
     __PS_MV_REG = [];
     return true;
 };
 seedNavOperations['engage'] = function (context) {
-    var point7 = context.point;
-    if (seedNavGroupP(point7)) {
-        var child = seedNavVisitedChild(point7, context.pane, context.place);
+    var point9 = context.point;
+    if (seedNavGroupP(point9)) {
+        var child = seedNavVisitedChild(point9, context.pane, context.place);
         if (child) {
             seedNavFocus(child, false);
         };
         __PS_MV_REG = [];
         return true;
-    } else if (seedNavControlP(point7)) {
-        point7.click();
+    } else if (seedNavControlP(point9)) {
+        point9.click();
+        __PS_MV_REG = [];
+        return true;
+    } else if (seedNavEnterWidgetMode(context)) {
         __PS_MV_REG = [];
         return true;
     } else {
         __PS_MV_REG = [];
-        return seedNavEdit(point7, false);
+        return seedNavEdit(point9, false);
     };
 };
 seedNavOperations['alternate'] = function (context) {
@@ -685,13 +730,13 @@ seedNavOperations['cancel'] = function () {
     return false;
 };
 seedNavOperations['field-editing:submit'] = function (context) {
-    var target8 = context.target;
-    if (target8.matches('input[data-seed-submits]')) {
-        seedActivate(target8);
+    var target10 = context.target;
+    if (target10.matches('input[data-seed-submits]')) {
+        seedActivate(target10);
         __PS_MV_REG = [];
         return true;
-    } else if (target8.matches('[data-seed-list-entry]')) {
-        var add = target8.closest('[data-seed-field]').querySelector('[data-seed-list-op=\"extend\"]');
+    } else if (target10.matches('[data-seed-list-entry]')) {
+        var add = target10.closest('[data-seed-field]').querySelector('[data-seed-list-op=\"extend\"]');
         if (add) {
             seedEditList(add);
         };
@@ -715,6 +760,7 @@ function seedNavUniversal(term, context) {
     if (name === 'exit-mode' && 1 === term.length) {
         if (context.place.modes.length > 0) {
             seedSortEnd(context.pane, 'Put back.');
+            delete seedWidgetModes[seedPanePath(context.pane)];
             context.place.modes = [];
             seedNavFocus(context.point, false);
             __PS_MV_REG = [];
@@ -769,9 +815,9 @@ function seedNavPress(term, target) {
         while (!done && index >= 0) {
             var mode = stack[index];
             var cell = seedNavCell(mode, term);
-            var operation9 = cell && (seedNavOperations[mode.name + ':' + cell.operation] || seedNavOperations[cell.operation]);
+            var operation11 = cell && (seedNavOperations[mode.name + ':' + cell.operation] || seedNavOperations[cell.operation]);
             if (cell) {
-                result = operation9 && operation9(context, cell.arguments) ? true : false;
+                result = operation11 && operation11(context, cell.arguments) ? true : false;
                 done = true;
             } else if (mode.opaque) {
                 result = !seedNavEditingP(target);
@@ -813,8 +859,8 @@ if ('undefined' === typeof seedKeyNames) {
                        };
 };
 function seedNavTerm(event) {
-    var key9 = event.key || '';
-    var name = seedKeyNames[key9] || 1 === key9.length && key9.toLowerCase() || (new RegExp('^F[0-9]+$')).test(key9) && key9.toLowerCase();
+    var key11 = event.key || '';
+    var name = seedKeyNames[key11] || 1 === key11.length && key11.toLowerCase() || (new RegExp('^F[0-9]+$')).test(key11) && key11.toLowerCase();
     var modifiers = [];
     if (event.shiftKey) {
         modifiers.push('shift');
@@ -836,11 +882,11 @@ function seedNavTerm(event) {
     return found ? found.term : null;
 };
 document.addEventListener('keydown', function (event) {
-    var target10 = event.target;
-    if (!event.defaultPrevented && target10.matches && target10.matches('input, select, textarea')) {
+    var target12 = event.target;
+    if (!event.defaultPrevented && target12.matches && target12.matches('input, select, textarea')) {
         var term = seedNavTerm(event);
         __PS_MV_REG = [];
-        return term && seedNavPress(term, target10) ? event.preventDefault() : null;
+        return term && seedNavPress(term, target12) ? event.preventDefault() : null;
     };
 });
 document.addEventListener('keydown', function (event) {
@@ -997,10 +1043,10 @@ function initializeDraggable(element, mode, inSeries) {
         };
     });
     if (handleContainer) {
-        var _js11 = handleContainer.childNodes;
-        var _js13 = _js11.length;
-        for (var _js12 = 0; _js12 < _js13; _js12 += 1) {
-            var n = _js11[_js12];
+        var _js13 = handleContainer.childNodes;
+        var _js15 = _js13.length;
+        for (var _js14 = 0; _js14 < _js15; _js14 += 1) {
+            var n = _js13[_js14];
             if (n.className === 'control drag-handle') {
                 handle = n;
                 break;
@@ -1104,8 +1150,8 @@ function seedSortLabel(item) {
 };
 function seedSortGaps(carry) {
     var gaps = [];
-    var _js14 = carry.count;
-    for (var gap = 0; gap <= _js14; gap += 1) {
+    var _js16 = carry.count;
+    for (var gap = 0; gap <= _js16; gap += 1) {
         if (gap !== 1 + carry.origin) {
             gaps.push(gap);
         };
@@ -1138,15 +1184,15 @@ function seedSortWhere(carry) {
     };
 };
 function seedSortPickUp(context, sequence) {
-    var pane15 = context.pane;
-    var path = seedPanePath(pane15);
+    var pane17 = context.pane;
+    var path = seedPanePath(pane17);
     var item = context.point;
-    var items = seedSortItems(sequence, pane15);
+    var items = seedSortItems(sequence, pane17);
     var origin = items.indexOf(item);
     if (seedSortPending[path]) {
         seedAnnounce('The last move is not finished yet.');
     } else {
-        var carry = { pane : pane15,
+        var carry = { pane : pane17,
                       sequence : sequence,
                       item : item,
                       origin : origin,
@@ -1235,17 +1281,17 @@ seedNavOperations['carrying:seek'] = function (context, args) {
     return true;
 };
 seedNavOperations['carrying:place'] = function (context) {
-    var pane16 = context.pane;
-    var carry = seedCarrying[seedPanePath(pane16)];
+    var pane18 = context.pane;
+    var carry = seedCarrying[seedPanePath(pane18)];
     if (carry) {
-        var items = seedSortItems(carry.sequence, pane16);
-        var gap17 = carry.gap;
-        if (gap17 === carry.origin) {
-            seedSortEnd(pane16, 'Put back.');
+        var items = seedSortItems(carry.sequence, pane18);
+        var gap19 = carry.gap;
+        if (gap19 === carry.origin) {
+            seedSortEnd(pane18, 'Put back.');
         } else {
-            var before = gap17 < items.length ? seedSortKey(items[gap17]) : null;
-            seedSortEnd(pane16, 'Placed.');
-            seedSortSend(pane16, carry.sequence, carry.item, before);
+            var before = gap19 < items.length ? seedSortKey(items[gap19]) : null;
+            seedSortEnd(pane18, 'Placed.');
+            seedSortSend(pane18, carry.sequence, carry.item, before);
         };
     };
     __PS_MV_REG = [];
@@ -1380,10 +1426,10 @@ function submitForms(formList) {
 };
 function ejoin(base, event) {
     if (!('undefined' === typeof(event) || 'undefined' === typeof(event.detail))) {
-        var _js18 = Object.keys(event.detail);
-        var _js20 = _js18.length;
-        for (var _js19 = 0; _js19 < _js20; _js19 += 1) {
-            var k = _js18[_js19];
+        var _js20 = Object.keys(event.detail);
+        var _js22 = _js20.length;
+        for (var _js21 = 0; _js21 < _js22; _js21 += 1) {
+            var k = _js20[_js21];
             if (!(k === 'elt' || 'undefined' === typeof(event.detail[k]))) {
                 base[k] = event.detail[k];
             };
@@ -1402,29 +1448,29 @@ var drawLine = function (ctx, ent, chart, points) {
         ctx.lineWidth = 1.25 * ctx.lineWidth;
     };
     ctx.beginPath();
-    var points21 = points ? points : derivePoints(ent, chart);
+    var points23 = points ? points : derivePoints(ent, chart);
     var circleRadius = 5;
-    ctx.moveTo(points21[0][0], points21[0][1]);
-    ctx.lineTo(points21[1][0], points21[1][1]);
+    ctx.moveTo(points23[0][0], points23[0][1]);
+    ctx.lineTo(points23[1][0], points23[1][1]);
     ctx.closePath();
     ctx.stroke();
     if (ent.inFlux && 'false' !== ent.inFlux) {
-        var diffs = [[points21[0][0] - points21[1][0], points21[0][1] - points21[1][1]], [points21[1][0] - points21[0][0], points21[1][1] - points21[0][1]]];
+        var diffs = [[points23[0][0] - points23[1][0], points23[0][1] - points23[1][1]], [points23[1][0] - points23[0][0], points23[1][1] - points23[0][1]]];
         var ri = [Math.sign(diffs[0][1]) * Math.acos(diffs[0][0] / Math.sqrt(Math.pow(diffs[0][0], 2) + Math.pow(diffs[0][1], 2))), Math.sign(diffs[1][1]) * Math.acos(diffs[1][0] / Math.sqrt(Math.pow(diffs[1][0], 2) + Math.pow(diffs[1][1], 2)))];
         ctx.strokeStyle = 'black';
         ctx.fillStyle = 'black';
         ctx.lineWidth = 0.5;
         ctx.beginPath();
-        ctx.arc(points21[0][0], points21[0][1], 1, 0, Math.PI * 2, true);
+        ctx.arc(points23[0][0], points23[0][1], 1, 0, Math.PI * 2, true);
         ctx.fill();
         ctx.beginPath();
-        ctx.arc(points21[1][0], points21[1][1], 1, 0, Math.PI * 2, true);
+        ctx.arc(points23[1][0], points23[1][1], 1, 0, Math.PI * 2, true);
         ctx.fill();
         ctx.beginPath();
-        ctx.arc(points21[0][0], points21[0][1], circleRadius, -Math.PI + (ri[0] - Math.PI * 0.2), -Math.PI + (ri[0] + Math.PI * 0.2), true);
+        ctx.arc(points23[0][0], points23[0][1], circleRadius, -Math.PI + (ri[0] - Math.PI * 0.2), -Math.PI + (ri[0] + Math.PI * 0.2), true);
         ctx.stroke();
         ctx.beginPath();
-        ctx.arc(points21[1][0], points21[1][1], circleRadius, -Math.PI + (ri[1] - Math.PI * 0.2), -Math.PI + (ri[1] + Math.PI * 0.2), true);
+        ctx.arc(points23[1][0], points23[1][1], circleRadius, -Math.PI + (ri[1] - Math.PI * 0.2), -Math.PI + (ri[1] + Math.PI * 0.2), true);
         ctx.stroke();
     };
     ctx.strokeStyle = 'black';
@@ -1451,10 +1497,10 @@ if ('undefined' === typeof drawMethods) {
         ctx.lineWidth = 1;
         var xOrigin = points[0][0] < points[1][0] ? points[0][0] : points[1][0];
         var xInterval = points[0][0] - points[1][0];
-        var _js22 = ent.ratios[0];
-        var _js24 = _js22.length;
-        for (var _js23 = 0; _js23 < _js24; _js23 += 1) {
-            var ratio = _js22[_js23];
+        var _js24 = ent.ratios[0];
+        var _js26 = _js24.length;
+        for (var _js25 = 0; _js25 < _js26; _js25 += 1) {
+            var ratio = _js24[_js25];
             var xLevel = points[0][0] < points[1][0] ? xOrigin - ratio * xInterval : xOrigin + ratio * xInterval;
             ctx.beginPath();
             ctx.moveTo(xLevel, 0);
@@ -1474,10 +1520,10 @@ if ('undefined' === typeof drawMethods) {
         var xOrigin = points[0][0] < points[1][0] ? points[0][0] : points[1][0];
         var yOrigin = points[0][1] < points[1][1] ? points[0][1] : points[1][1];
         var yInterval = points[0][1] - points[1][1];
-        var _js25 = ent.ratios[1];
-        var _js27 = _js25.length;
-        for (var _js26 = 0; _js26 < _js27; _js26 += 1) {
-            var ratio = _js25[_js26];
+        var _js27 = ent.ratios[1];
+        var _js29 = _js27.length;
+        for (var _js28 = 0; _js28 < _js29; _js28 += 1) {
+            var ratio = _js27[_js28];
             var yLevel = points[0][1] < points[1][1] ? yOrigin - ratio * yInterval : yOrigin + ratio * yInterval;
             ctx.beginPath();
             ctx.moveTo(xOrigin, yLevel);
@@ -1517,9 +1563,9 @@ function interactorMousewheel(mode) {
         } else {
             var timeRange = chart.xAxisRange();
             var timeInterval = timeRange[1] - timeRange[0];
-            var zoomInterval28 = 0.05 * timeInterval;
-            var wheelDelta29 = 0 < event.deltaY ? 1 : -1;
-            return chart.updateOptions({ dateWindow : [1 === wheelDelta29 ? timeRange[0] - zoomInterval28 : timeRange[0] + zoomInterval28, timeRange[1]], valueRange : chart.yAxisRange() });
+            var zoomInterval30 = 0.05 * timeInterval;
+            var wheelDelta31 = 0 < event.deltaY ? 1 : -1;
+            return chart.updateOptions({ dateWindow : [1 === wheelDelta31 ? timeRange[0] - zoomInterval30 : timeRange[0] + zoomInterval30, timeRange[1]], valueRange : chart.yAxisRange() });
         };
     };
 };
@@ -1532,8 +1578,8 @@ function interactorMousedown(mode) {
         switch (mode.interaction) {
         case 'select':
             var entityClicked = false;
-            var _js30 = entitiesCount - 1;
-            for (var entix = 0; entix <= _js30; entix += 1) {
+            var _js32 = entitiesCount - 1;
+            for (var entix = 0; entix <= _js32; entix += 1) {
                 self.drawMethods.line.intersect(mode.entities[entix], mode.chart, domCoords, function (ent) {
                     entityClicked = true;
                     ent.layerPoints = [g.toDomCoords(ent.points[0][0], ent.points[0][1]), g.toDomCoords(ent.points[1][0], ent.points[1][1])];
@@ -1559,10 +1605,10 @@ function interactorMousedown(mode) {
             };
             if (!entityClicked) {
                 mode.entitiesInFlux = [];
-                var _js31 = mode.entities;
-                var _js33 = _js31.length;
-                for (var _js32 = 0; _js32 < _js33; _js32 += 1) {
-                    var ent = _js31[_js32];
+                var _js33 = mode.entities;
+                var _js35 = _js33.length;
+                for (var _js34 = 0; _js34 < _js35; _js34 += 1) {
+                    var ent = _js33[_js34];
                     ent.inFlux = false;
                 };
             };
@@ -1604,10 +1650,10 @@ function interactorMouseup(mode) {
                 window.Dygraph.endPan(event, chart, context);
                 return chart.drawGraph_();
             } else {
-                var _js34 = mode.entities;
-                var _js36 = _js34.length;
-                for (var _js35 = 0; _js35 < _js36; _js35 += 1) {
-                    var ent = _js34[_js35];
+                var _js36 = mode.entities;
+                var _js38 = _js36.length;
+                for (var _js37 = 0; _js37 < _js38; _js37 += 1) {
+                    var ent = _js36[_js37];
                     if (ent.inFlux && 'false' !== ent.inFlux) {
                         ent.points[0] = chart.toDataCoords(ent.layerPoints[0][0], ent.layerPoints[0][1]);
                         ent.points[1] = chart.toDataCoords(ent.layerPoints[1][0], ent.layerPoints[1][1]);
@@ -1637,14 +1683,14 @@ function interactorMousemove(mode) {
                 if (0 === mode.entitiesInFlux.length) {
                     return context.isPanning ? window.Dygraph.movePan(event, chart, context) : chart.drawGraph_();
                 } else {
-                    var movingFrom37 = mode.movingFrom;
+                    var movingFrom39 = mode.movingFrom;
                     tempCanvas.clearRect(0, 0, chart.canvas_.width, chart.canvas_.height);
-                    var _js38 = mode.entitiesInFlux;
-                    var _js40 = _js38.length;
-                    for (var _js39 = 0; _js39 < _js40; _js39 += 1) {
-                        var ent = _js38[_js39];
+                    var _js40 = mode.entitiesInFlux;
+                    var _js42 = _js40.length;
+                    for (var _js41 = 0; _js41 < _js42; _js41 += 1) {
+                        var ent = _js40[_js41];
                         if (0 === ent.pointsInFlux.length) {
-                            ent.layerPoints = [[ent.layerPoints[0][0] - (movingFrom37[0] - event.layerX), ent.layerPoints[0][1] - (movingFrom37[1] - event.layerY)], [ent.layerPoints[1][0] - (movingFrom37[0] - event.layerX), ent.layerPoints[1][1] - (movingFrom37[1] - event.layerY)]];
+                            ent.layerPoints = [[ent.layerPoints[0][0] - (movingFrom39[0] - event.layerX), ent.layerPoints[0][1] - (movingFrom39[1] - event.layerY)], [ent.layerPoints[1][0] - (movingFrom39[0] - event.layerX), ent.layerPoints[1][1] - (movingFrom39[1] - event.layerY)]];
                         } else {
                             var timeInterval = chart.rawData_[1][0] - chart.rawData_[0][0];
                             var domCoords = chart.eventToDomCoords(event);
@@ -1655,10 +1701,10 @@ function interactorMousemove(mode) {
                             };
                             var columnValue = chart.getValue(dataPos[0], 1);
                             var cvals = [Math.floor(chart.toDomYCoord(chart['rawData_'][dataPos[0]][2])), Math.floor(chart.toDomYCoord(chart['rawData_'][dataPos[0]][3]))];
-                            var _js41 = ent.pointsInFlux;
-                            var _js43 = _js41.length;
-                            for (var _js42 = 0; _js42 < _js43; _js42 += 1) {
-                                var point = _js41[_js42];
+                            var _js43 = ent.pointsInFlux;
+                            var _js45 = _js43.length;
+                            for (var _js44 = 0; _js44 < _js45; _js44 += 1) {
+                                var point = _js43[_js44];
                                 ent['layerPoints'][point] = [event.layerX, event.layerY];
                                 if (8 > Math.abs(cvals[0] - ent['layerPoints'][point][1])) {
                                     ent['layerPoints'][point][1] = cvals[0];
@@ -1676,18 +1722,18 @@ function interactorMousemove(mode) {
                     return;
                 };
             case 'draw':
-                var timeInterval41 = chart.rawData_[1][0] - chart.rawData_[0][0];
-                var domCoords42 = chart.eventToDomCoords(event);
-                var dataPos43 = chart.toDataCoords(domCoords42[0], domCoords42[1]);
-                var remainder44 = (dataPos43[0] % timeInterval41 + timeInterval41) % timeInterval41;
-                var ent45 = mode.activeEntity;
-                if (0 !== remainder44) {
-                    dataPos43[0] -= remainder44;
+                var timeInterval43 = chart.rawData_[1][0] - chart.rawData_[0][0];
+                var domCoords44 = chart.eventToDomCoords(event);
+                var dataPos45 = chart.toDataCoords(domCoords44[0], domCoords44[1]);
+                var remainder46 = (dataPos45[0] % timeInterval43 + timeInterval43) % timeInterval43;
+                var ent47 = mode.activeEntity;
+                if (0 !== remainder46) {
+                    dataPos45[0] -= remainder46;
                 };
-                ent45.points[1] = [dataPos43[0], dataPos43[1]];
+                ent47.points[1] = [dataPos45[0], dataPos45[1]];
                 tempCanvas.clearRect(0, 0, chart.canvas_.width, chart.canvas_.height);
                 __PS_MV_REG = [];
-                return drawMethods[ent45.type]['draw'](tempCanvas, ent45, chart);
+                return drawMethods[ent47.type]['draw'](tempCanvas, ent47, chart);
             };
         };
     };
@@ -1707,10 +1753,10 @@ function getCandlePlotter(mode) {
                 var ctx = e.drawingContext;
                 var candleMaxSpacing = 3;
                 var barCount = (range = e.dygraph.xAxisRange(), counting = false, length = 0, ((function () {
-                    var _js46 = sets[0];
-                    var _js48 = _js46.length;
-                    for (var _js47 = 0; _js47 < _js48; _js47 += 1) {
-                        var point = _js46[_js47];
+                    var _js48 = sets[0];
+                    var _js50 = _js48.length;
+                    for (var _js49 = 0; _js49 < _js50; _js49 += 1) {
+                        var point = _js48[_js49];
                         if (!counting && point.xval > range[0]) {
                             counting = true;
                         };
@@ -1729,8 +1775,8 @@ function getCandlePlotter(mode) {
                 var downFillStyle = 'rgba(220,50,47,1.0)';
                 var downStrokeStyle = 2 < barWidth ? 'rgba(220,50,47,1.0)' : 'rgba(220,50,47,0.6)';
                 ctx.lineWidth = 0.6;
-                var _js49 = sets[0].length - 1;
-                for (var p = 0; p <= _js49; p += 1) {
+                var _js51 = sets[0].length - 1;
+                for (var p = 0; p <= _js51; p += 1) {
                     var price = { open : sets[0][p]['yval'],
                                   high : sets[1][p]['yval'],
                                   low : sets[2][p]['yval'],
@@ -1765,10 +1811,10 @@ function getCandlePlotter(mode) {
                 };
                 ctx.strokeStyle = 'black';
                 ctx.lineWidth = 1.5;
-                var _js50 = mode.entities;
-                var _js52 = _js50.length;
-                for (var _js51 = 0; _js51 < _js52; _js51 += 1) {
-                    var ent = _js50[_js51];
+                var _js52 = mode.entities;
+                var _js54 = _js52.length;
+                for (var _js53 = 0; _js53 < _js54; _js53 += 1) {
+                    var ent = _js52[_js53];
                     if (!(mode.mousedown && ent.inFlux)) {
                         drawMethods[ent.type]['draw'](ctx, ent, mode.chart);
                     };

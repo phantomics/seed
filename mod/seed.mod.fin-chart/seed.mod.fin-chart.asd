@@ -12,10 +12,11 @@
   :license "GPL-3.0"
   :version "0.0.1"
   :serial t
-  :depends-on ("parenscript" "seed.modulate2" "seed.app.fin-chart" "pla.browser.common")
+  :depends-on ("parenscript" "seed.modulate2" "seed.app.fin-chart" "pla.browser.common" "seed.keys")
   ;; The tests, which (asdf:test-system :seed.mod.fin-chart) runs.
   :in-order-to ((test-op (test-op "seed.mod.fin-chart.test")))
   :components ((:file "package")
                (:file "compile")
                (:file "form")
+               (:file "keys")
                (:file "client")))

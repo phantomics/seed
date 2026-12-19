@@ -32,6 +32,8 @@ function load() {
   const replies = [];
   const posts = [];
   const reloads = [];
+  const announced = [];
+  const left = [];
   const context = {
     Alpine: { data: (name, factory) => { components[name] = factory; },
               $data: (element) => element.data },
@@ -46,7 +48,10 @@ function load() {
           setPeriod(period) { this.calls.push(['setPeriod', period]); },
           setFormatter(formatter) { this.formatter = formatter; this.calls.push(['setFormatter']); },
           setDataLoader(loader) { this.loader = loader; this.calls.push(['setDataLoader']); },
-          createOverlay(overlay) { this.calls.push(['createOverlay', overlay]); },
+          createOverlay(overlay) { this.calls.push(['createOverlay', overlay]); return overlay.id || 'drawing-1'; },
+          scrollByDistance(distance) { this.calls.push(['scrollByDistance', distance]); },
+          zoomAtCoordinate(scale) { this.calls.push(['zoomAtCoordinate', scale]); },
+          getBarSpace() { return { bar: 8 }; },
           removeOverlay(filter) { this.calls.push(['removeOverlay', filter]); },
         };
         charts.push(chart);
@@ -65,12 +70,15 @@ function load() {
       ({ action, args: args || {}, record: record || null, drafts: {} }),
     seedPost: (element, context, envelope, handler) => posts.push({ context: plain(context), envelope, handler }),
     seedReloadView: (system, branch) => reloads.push([system, branch]),
+    seedAnnounce: (text) => announced.push(text),
+    seedPanePath: (pane) => pane.path,
+    seedNavLeaveWidgetMode: (path) => left.push(path),
   };
   vm.createContext(context);
   __PS_MV_REG_define(context);
   vm.runInContext(fs.readFileSync(path.join(fixtures, 'templates.js'), 'utf8'), context);
   vm.runInContext(fs.readFileSync(path.join(fixtures, 'component.js'), 'utf8'), context);
-  return { calls, charts, components, replies, posts, reloads, context };
+  return { calls, charts, components, replies, posts, reloads, announced, left, context };
 }
 
 // The page declares the register Parenscript keeps multiple values in.
@@ -188,13 +196,17 @@ test('a chart not viewed blind keeps the library\'s dates', () => {
 const editable = Object.assign({}, reply, {
   figures: [Object.assign({}, reply.figures[0], { fields: [['aTime', 'aValue'], ['bTime', 'bValue']] })],
   editing: { system: 'abcd', branch: 'chentity', selected: 'f2' },
+  presets: [{ template: 'seed-channel', label: 'Channel' },
+            { template: 'seed-note', label: 'Note' },
+            { template: 'seed-trend-line', label: 'Trend line' }],
 });
 
 // An editable chart, its reply in and its bars loaded: its overlays, as
 // the chart was asked to create them.
 function editableChart(data = editable) {
   const loaded = load();
-  const element = { id: 'c1', params: { system: 'abcd', branch: 'chart' } };
+  const element = { id: 'c1', params: { system: 'abcd', branch: 'chart' },
+                    matches: (selector) => selector === '[x-data="seedChart"]' };
   const chartData = component(loaded, element);
   element.data = chartData;
   chartData.init();
@@ -203,6 +215,11 @@ function editableChart(data = editable) {
   chart.loader.getBars({ type: 'init', callback: () => {} });
   const overlays = () => chart.calls.filter((call) => call[0] === 'createOverlay').map((call) => call[1]);
   return { loaded, element, chart, overlays };
+}
+
+// Run the chart's operation NAME, with ARGS, as a press at the chart does.
+function press(loaded, element, name, ...args) {
+  return loaded.context.seedNavOperations['chart:' + name]({ point: element, pane: { path: '@pane' } }, args);
 }
 
 test('a chart disables KLineChart\'s hotkeys, which every chart on a page would answer', () => {
@@ -300,4 +317,74 @@ test('a chart whose figures are not editable draws nothing', () => {
   const pane = { querySelector: () => element };
   assert.strictEqual(loaded.context.seedNavOperations['chart:draw']({ pane }, ['seed-trend-line']), false);
   assert.ok(!loaded.charts[0].calls.some((call) => call[0] === 'createOverlay'));
+});
+
+// The chart's mode (SEED-D143): engaging the chart enters it, and its
+// operations act on the chart at the point.
+
+test('a chart names its mode, which it announces when it is entered', () => {
+  const { loaded, element } = editableChart();
+  assert.strictEqual(element.data.keymode, 'chart');
+  element.data.enterMode();
+  assert.strictEqual(loaded.announced.length, 1);
+});
+
+test('the arrows pan the chart by three bars and zoom it, as KLineChart\'s hotkeys did', () => {
+  const { loaded, element, chart } = editableChart();
+  assert.strictEqual(press(loaded, element, 'pan', 'left'), true);
+  press(loaded, element, 'pan', 'right');
+  press(loaded, element, 'zoom', 'in');
+  press(loaded, element, 'zoom', 'out');
+  assert.deepStrictEqual(chart.calls.filter((call) => /scroll|zoom/.test(call[0])),
+                         [['scrollByDistance', -24], ['scrollByDistance', 24],
+                          ['zoomAtCoordinate', 1.05], ['zoomAtCoordinate', 0.95]]);
+});
+
+test('the presets are chosen in turn, each announced, and the one chosen is drawn', () => {
+  const { loaded, element, chart } = editableChart();
+  press(loaded, element, 'preset', 'next');
+  press(loaded, element, 'preset', 'next');
+  press(loaded, element, 'preset', 'next');
+  press(loaded, element, 'preset', 'previous');
+  assert.deepStrictEqual(loaded.announced, ['Note', 'Trend line', 'Channel', 'Trend line']);
+  assert.strictEqual(press(loaded, element, 'draw'), true);
+  assert.strictEqual(chart.calls[chart.calls.length - 1][1].name, 'seed-trend-line');
+  assert.match(loaded.announced[loaded.announced.length - 1], /trend line/);
+});
+
+test('a preset drawn from its control becomes the one chosen', () => {
+  const { loaded, element } = editableChart();
+  loaded.context.seedNavOperations['chart:draw']({ pane: { querySelector: () => element } }, ['seed-note']);
+  press(loaded, element, 'preset', 'next');
+  assert.strictEqual(loaded.announced[loaded.announced.length - 1], 'Trend line');
+});
+
+test('Escape cancels a drawing under way, and otherwise leaves the chart\'s mode', () => {
+  const { loaded, element, chart } = editableChart();
+  press(loaded, element, 'draw');
+  assert.strictEqual(press(loaded, element, 'cancel'), true);
+  assert.deepStrictEqual(plain(chart.calls[chart.calls.length - 1]), ['removeOverlay', { id: 'drawing-1' }]);
+  assert.deepStrictEqual(loaded.left, [], 'the mode kept');
+  press(loaded, element, 'cancel');
+  assert.deepStrictEqual(loaded.left, ['@pane']);
+});
+
+test('the selected figure is removed at once, and the chart\'s figures shown afresh', () => {
+  const { loaded, element, chart } = editableChart();
+  assert.strictEqual(press(loaded, element, 'remove'), true);
+  assert.deepStrictEqual(plain(loaded.posts[0].envelope), { action: 'remove', args: { id: 'f2' }, record: 'f2', drafts: {} });
+  loaded.posts[0].handler({ ok: true });
+  assert.deepStrictEqual(loaded.reloads, [['abcd', 'chentity']]);
+  assert.deepStrictEqual(loaded.calls[loaded.calls.length - 1],
+                         ['fetchContact', 'c1', { system: 'abcd', branch: 'chart' }, { chart: [0] }]);
+  loaded.replies[1](JSON.parse(JSON.stringify(reply)));
+  assert.ok(chart.calls.some((call) => call[0] === 'removeOverlay'));
+});
+
+test('with no figure selected, nothing is removed, and that is announced', () => {
+  const data = Object.assign({}, editable, { editing: { system: 'abcd', branch: 'chentity' } });
+  const { loaded, element } = editableChart(data);
+  assert.strictEqual(press(loaded, element, 'remove'), true);
+  assert.strictEqual(loaded.posts.length, 0);
+  assert.deepStrictEqual(loaded.announced, ['No figure is selected.']);
 });
