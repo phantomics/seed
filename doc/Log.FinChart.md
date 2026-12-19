@@ -32,6 +32,8 @@ decisions:
   - SEED-DRAFT-fin-chart-log-D15
   - SEED-DRAFT-fin-chart-log-D16
   - SEED-DRAFT-fin-chart-log-D17
+  - SEED-DRAFT-fin-chart-log-D18
+  - SEED-DRAFT-fin-chart-log-D19
 ---
 
 # Financial Charts with KLineChart: Development Log
@@ -483,6 +485,44 @@ add-ons loaded. Rebuild it with `(portal.demo1::portal-browser-faculties
 client — rejected (SEED-0029's step 6b, at the steward's choice): the
 page already names its portal, and the merge would be code for a
 boundary the page does not keep.
+
+### SEED-DRAFT-fin-chart-log-D18 — An analysis is named to the page by a digest of its directory's name
+
+**Status:** Proposed
+**Context:** The list of analyses chose an analysis by its place among its
+directories, unsorted, which a new analysis may shift, so that a page
+left open would choose another; Seed addresses data by name or record,
+never by position (SEED-D127). An analysis's directory is often named for
+its asset, as `usdjpy-proto` is, and a blind analysis's asset is withheld
+from the page (SEED-D140).
+**Decision:** An analysis's record, which keys its row and which its
+control showing it carries, is the first ten hexadecimal digits of the
+SHA-256 digest of its directory's name (`analysis-record`); the session
+keeps the record of the analysis shown, and the analysis is found by it
+(`find-analysis-directory`), the first by name until one is chosen.
+**Alternatives:** The directory's name — rejected, at the steward's
+choice: a blind analysis's asset would reach the page. Numbered
+directories — rejected, at the steward's choice: the names on disk would
+say nothing either.
+
+### SEED-DRAFT-fin-chart-log-D19 — An analysis is created as data, in a directory named from its name
+
+**Status:** Proposed
+**Context:** An analysis was created by filling the template's text with
+quickproject's templates, so that a name holding a quotation mark broke
+the file or put other forms in it, in a directory numbered by the count
+of analyses. Analyses are data, read and written through Philo
+(SEED-D135).
+**Decision:** The template is an analysis of plain data, its name empty.
+`create-analysis` copies it into a new directory named from the name —
+its letters and digits in lower case, joined by hyphens, with `-2`, `-3`
+and so on if taken — and writes its properties through Philo: its name,
+its description, and `:blind t` if it is viewed blind. The form creating
+an analysis asks for those three; its series of bars is put in its
+directory by hand, for now.
+**Alternatives:** Numbered directories, as before — rejected, at the
+steward's choice. Asking for a series in the form — deferred: a file of
+bars would have to reach the server, which no form yet sends.
 
 ## Update 2026-12-16 — Step 1: the systems
 
@@ -1705,13 +1745,14 @@ Table: Files changed in step 6a: the code at `85b9a17`, this Log at
 
 ## Update 2026-12-18 — Step 6b: the chart's keys
 
-Step 6b of SEED-0029: the chart's mode in the keymapping architecture,
+Landed at `f03c0b9`: step 6b of SEED-0029, the chart's mode in the keymapping architecture,
 entered by engaging the chart, and an add-on's modes carried by the
 page's manifest (SEED-D143).
 
 ### The chart's mode
 
-`seed.mod.fin-chart` defines the mode `chart`, in a new file, `keys.lisp`
+`seed.mod.fin-chart` defines the mode
+`mod/seed.mod.fin-chart/keys.lisp:chart@f03c0b9`
 (SEED-DRAFT-fin-chart-log-D16): Left and Right pan, Up and Down zoom,
 Shift with Left or Right chooses a preset, Enter draws it, Shift with
 Space removes the selected figure, and Escape cancels a drawing or
@@ -1728,11 +1769,14 @@ entered.
 The client's engagement of a stop enters the mode the widget there names,
 if the manifest has it, and tells the widget; the point leaving the
 widget, or the universal command leaving every mode, leaves it
-(`seed-nav-enter-widget-mode`, `seed-nav-leave-widget-mode`).
+(`platform/browser/pla.browser.maple/maple.lisp:seed-nav-enter-widget-mode@f03c0b9`,
+`platform/browser/pla.browser.maple/maple.lisp:seed-nav-leave-widget-mode@f03c0b9`).
 
 ### The page's manifest
 
-`declare-client-assets` takes `:keymodes`, and the page's manifest
+`platform/browser/pla.browser.common/common.lisp:declare-client-assets@f03c0b9`
+takes `:keymodes`, and the page's manifest
+(`platform/browser/pla.browser.maple/maple.lisp:browser-keys-json@f03c0b9`)
 carries the modes of the add-ons loaded after the standard ones, the
 chart's among them, with their combos
 (SEED-DRAFT-fin-chart-log-D17). The portal's page is rebuilt, its
@@ -1773,7 +1817,7 @@ leaving a widget leaving its mode on.
 
 ### Verification
 
-Table: The test systems after step 6b.
+Table: The test systems at `f03c0b9`.
 
 | Main system | Test system | Checks | Result |
 |---|---|---|---|
@@ -1819,7 +1863,8 @@ files, which `git restore systems/abcd/analyses/` puts back after:
 
 ### Files
 
-Table: Files changed in step 6b.
+Table: Files changed in step 6b: the code at `f03c0b9`, this Log at
+`2e051da`.
 
 | File | Action | Description |
 |---|---|---|
@@ -1834,10 +1879,135 @@ Table: Files changed in step 6b.
 | `test/test-client.lisp`, `helpers-client.lisp`, `client/client.test.js` | Modified | The tracked page's test moved; the fixture of a chart's widget; widget modes, in jsdom |
 | `doc/Log.FinChart.md` | Modified | This section and its decisions; step 6a's commits |
 
+## Update 2026-12-19 — Step 7: the list of analyses
+
+Step 7 of SEED-0029: `abcd`'s list of analyses, and the creation of an
+analysis, as `modulate2` forms (SEED-D139).
+
+### The list
+
+The `:nav` branch shows a row for each analysis, in the order of their
+directories: its name and description, or, viewed blind, Analysis and its
+place, with nothing of its name, its description or its directory's name
+(SEED-D140); the analysis shown marked as showing, and each other with a
+control showing it. An analysis is named to the page by its record, a
+digest of its directory's name (SEED-DRAFT-fin-chart-log-D18): the
+session keeps the record of the analysis shown, which the chart and the
+figures' pane follow, and a record no analysis has is refused. Rows
+holding controls are keyed by their records in the navigation
+projection; a list holding one control alone collapses into it, as the
+projection collapses any such group.
+
+### Creating an analysis
+
+New analysis, in the list's control bank, opens the form creating one: a
+collection of its required name, its description, and whether it is
+viewed blind, with Create and Cancel. Create checks the form, creates the
+analysis as data (SEED-DRAFT-fin-chart-log-D19), shows it, and closes
+the form; a name left blank marks the field and creates nothing. The
+template is now plain data, and quickproject's templates are no longer
+used to create analyses. The branch reads the pane's report of its size,
+as the figures' does.
+
+The old list's code — its old-grammar rows, the positional choice, the
+creation through quickproject — is gone; `buttonize-calling`, which only
+the old list and the old figure editor used, is left for step 8.
+
+### The prototype restored
+
+The prototype `eurcad-proto` held the figures the steward's check of step
+6b drew and moved, committed at `f03c0b9`, which the tests of the
+prototypes found; its file is restored to its form at `c01db1f`.
+
+### Tests
+
+- `seed.fin-chart.test`: in `fc-analyses`, an analysis named by a digest,
+  stable, apart from the others', and found by it; a new analysis's
+  directory named from its name; and an analysis created as data, its
+  name holding quotes and parentheses kept as text, numbered when its
+  directory is taken, viewed blind when asked, and refused without a
+  name. The new suite `fc-nav`: analyses listed by name and blind ones by
+  place, nothing of a blind one's names on the page, its control carrying
+  its record; rows keyed by records; the analysis shown marked, the first
+  by default; an analysis chosen by its record, the chart following, and
+  an unknown record refused; the form opened and closed; an analysis
+  created, written, shown and listed by its place when blind; one without
+  a name not created, its field marked; and the pane's report of its size
+  answered. The test of a blind analysis listed by its place moves from
+  `fc-chart` to `fc-nav`, and the helper choosing an analysis chooses it
+  by its record.
+
+Six mutants were run, each failing the tests meant for it: an analysis
+named to the page by its directory's name; a blind analysis listed by its
+name; a new analysis's directory taking a name already taken; a name
+written into the file as unquoted text; a created analysis not shown; and
+the choice ignored, the first analysis always shown, which failed the
+chart's test of following the choice too.
+
+### Verification
+
+Table: The test systems after step 7.
+
+| Main system | Test system | Checks | Result |
+|---|---|---|---|
+| `seed.generate` | `seed.generate.test` | 65 | All pass |
+| `seed.modulate2` | `seed.modulate2.test` | 520 | All pass |
+| `seed.keys` | `seed.keys.test` | 133 | All pass |
+| `seed.bridge.classic` | `seed.bridge.classic.test` | 34 | All pass |
+| `portal.demo1` | `seed.cms.test` | 299 | All pass |
+| `pla.browser.maple` | `seed.client.test` | 73, and 87 jsdom tests | All pass |
+| `seed.contact.http` | `seed.contact.http.test` | 39 | All pass |
+| `seed.app.fin-chart` | `seed.app.fin-chart.test` | 215 | All pass |
+| `seed.mod.fin-chart` | `seed.mod.fin-chart.test` | 117, and 33 tests in Node | All pass |
+| `abcd` | `seed.fin-chart.test` | 177 | All pass |
+
+The new sources give no warning; the old list's two are gone with it.
+
+### The check in a browser
+
+For the steward, after a restart; creating an analysis adds a directory
+under `systems/abcd/analyses/`, to be deleted after, and the prototypes'
+files should be left as they are, or restored with `git restore
+systems/abcd/analyses/`:
+
+1. The list shows EURCAD Proto, marked as showing, and Analysis 2, with a
+   show control; nothing on the page, its source included, says USDJPY.
+2. Show Analysis 2: the page refreshes, and the chart and the figures'
+   pane show the blind analysis.
+3. New analysis, in the list's bank: the form opens, with Name,
+   Description and Viewed blind. Create with no name: the field shows its
+   error. Cancel closes the form.
+4. New analysis again, named `Gold "spot"`, viewed blind: it is created,
+   shown, listed by its place, and its directory, `gold-spot`, holds its
+   file with its name as written. The chart shows no bars, since it has no
+   series.
+5. No error is logged, in the browser or on the server.
+
+### Files
+
+Table: Files changed in step 7.
+
+| File | Action | Description |
+|---|---|---|
+| `systems/abcd/analysis.lisp` | Modified | `analysis-record`, `find-analysis-directory`, `analysis-slug`, `create-analysis` |
+| `systems/abcd/abcd.asd` | Modified | `abcd/analysis` depends on `ironclad` and `babel` |
+| `systems/abcd/template/analysis.lisp` | Modified | Plain data, its name empty |
+| `systems/abcd/seed.lisp` | Modified | The list of analyses and the form creating one; the analysis shown by its record |
+| `systems/abcd/analyses/eurcad-proto/analysis.lisp` | Restored | To its form at `c01db1f` |
+| `test/test-nav.lisp` | Created | The suite `fc-nav` |
+| `test/test-analysis.lisp` | Modified | Records, directories' names, and creation |
+| `test/test-chart.lisp`, `helpers-fin-chart.lisp`, `seed.fin-chart.test.asd` | Modified | A test moved; the suite, the list's helpers, analyses chosen by record; the file |
+| `doc/Log.FinChart.md` | Modified | This section and its decisions; step 6b's commits |
+
 ## Outstanding Work
 
-- Creating a figure without a pointer is open (SEED-O131).
-- Steps 7 and 8, as SEED-0029's Roadmap gives them.
+- Step 8 of SEED-0029, retirement: `abcd`'s dygraphs code, its
+  conversion of dates into indices, `buttonize-calling` and the rest of
+  the old grammar's figure code, and its dependency on `app.chart`; the
+  checklist in a browser; and the Log's answers to SEED-O123.
+- Creating a figure without a pointer is open (SEED-O131); and a new
+  analysis's series of bars is put in its directory by hand, which a form
+  could send when forms send files.
 - Later: references to shared parameters (SEED-O128); counts
   of calendar units and prices rescaled in a blind view
   (SEED-O129, SEED-O130); and a format for
