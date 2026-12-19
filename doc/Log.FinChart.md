@@ -1881,17 +1881,20 @@ Table: Files changed in step 6b: the code at `f03c0b9`, this Log at
 
 ## Update 2026-12-19 — Step 7: the list of analyses
 
-Step 7 of SEED-0029: `abcd`'s list of analyses, and the creation of an
+Landed at `a9d3b7d`: step 7 of SEED-0029, `abcd`'s list of analyses, and the creation of an
 analysis, as `modulate2` forms (SEED-D139).
 
 ### The list
 
-The `:nav` branch shows a row for each analysis, in the order of their
+The `:nav` branch (`systems/abcd/seed.lisp:analysis-list@a9d3b7d`) shows a
+row for each analysis, in the order of their
 directories: its name and description, or, viewed blind, Analysis and its
 place, with nothing of its name, its description or its directory's name
 (SEED-D140); the analysis shown marked as showing, and each other with a
 control showing it. An analysis is named to the page by its record, a
-digest of its directory's name (SEED-DRAFT-fin-chart-log-D18): the
+digest of its directory's name
+(`systems/abcd/analysis.lisp:analysis-record@a9d3b7d`;
+SEED-DRAFT-fin-chart-log-D18): the
 session keeps the record of the analysis shown, which the chart and the
 figures' pane follow, and a record no analysis has is refused. Rows
 holding controls are keyed by their records in the navigation
@@ -1903,7 +1906,8 @@ projection collapses any such group.
 New analysis, in the list's control bank, opens the form creating one: a
 collection of its required name, its description, and whether it is
 viewed blind, with Create and Cancel. Create checks the form, creates the
-analysis as data (SEED-DRAFT-fin-chart-log-D19), shows it, and closes
+analysis as data (`systems/abcd/analysis.lisp:create-analysis@a9d3b7d`;
+SEED-DRAFT-fin-chart-log-D19), shows it, and closes
 the form; a name left blank marks the field and creates nothing. The
 template is now plain data, and quickproject's templates are no longer
 used to create analyses. The branch reads the pane's report of its size,
@@ -1946,7 +1950,7 @@ chart's test of following the choice too.
 
 ### Verification
 
-Table: The test systems after step 7.
+Table: The test systems at `a9d3b7d`.
 
 | Main system | Test system | Checks | Result |
 |---|---|---|---|
@@ -1985,7 +1989,8 @@ systems/abcd/analyses/`:
 
 ### Files
 
-Table: Files changed in step 7.
+Table: Files changed in step 7: the code at `a9d3b7d`, this Log at
+`1001868`.
 
 | File | Action | Description |
 |---|---|---|
@@ -1999,12 +2004,209 @@ Table: Files changed in step 7.
 | `test/test-chart.lisp`, `helpers-fin-chart.lisp`, `seed.fin-chart.test.asd` | Modified | A test moved; the suite, the list's helpers, analyses chosen by record; the file |
 | `doc/Log.FinChart.md` | Modified | This section and its decisions; step 6b's commits |
 
+## Update 2026-12-19 — Step 8: retirement, and what the checkpoint asks
+
+Step 8 of SEED-0029, the last: what remained of `abcd`'s old chart
+retired, a checklist in a browser of the whole of charting, and the
+answers to the questions the form ontology's checkpoint asks of this Log
+(SEED-0028, SEED-O123), after which that Plan's step C begins.
+
+### Retirement
+
+`abcd` no longer depends on `app.chart`, nor on `cl-csv`, whose reading of
+series is `seed.app.fin-chart`'s (SEED-D139). Its chart's pane takes the
+role its other panes do, `pro-form`, in place of `pro-chart`, which
+furnished it with the dygraphs chart's wiring — its interaction modes, its
+link to the old figure editor's pane, and its drawing and retracing
+methods. `sheet.lisp` loses its chart styles and the old figure editor's
+templates, built with `app.chart`, and the packages their imports of
+`app.chart`, `cl-csv` and the old chart's classes and roles, with
+`buttonize-calling`, which nothing used. The conversion of dates into bar
+indices went with the old figure editor, in step 5. The client's candle
+plotter and its interactors, and the old `modulate`'s `uich-candle` and
+`pro-chart`, stay for the chart template, `template.charts`, which uses
+them, until it is retired with `app.chart`.
+
+The analysis `gold-spot`, which the steward's check of step 7 created and
+`a9d3b7d` committed, is removed, as the checklist asked.
+
+### What the checkpoint asks
+
+SEED-O123 asks what charting added to IS, AS and BY, whether anchors
+needed a modality, whether derived geometry became a pass, how the chart
+and its form shared one tree, whether `:provision-chart`'s renderer
+strained the `case` on modalities, and which of these widened the class.
+
+- **IS.** A specializer for times, `(:is :- :time)`, text that is a time
+  in ISO 8601, and the validation of fields whose IS is `:float` or a
+  `:time`, beside that of `:integer`s (SEED-D137;
+  SEED-DRAFT-fin-chart-log-D12). `modulate2` recognises times itself,
+  having no time library beneath it, and a branch reads the values it
+  accepts with its own readers, so that validation is two stages: the
+  form's declaration, then the domain's reading, whose errors are reported
+  on the same fields. IS was consulted in validation alone: every field
+  renders as text, a date or a number as much as a name, and a blind
+  view's times are declared `:float`s, since what the field holds as
+  presented is a count — IS describes the presented value, not the stored
+  one. A field presents a transformation of what is stored, and one
+  submitted as presented keeps the stored value
+  (SEED-DRAFT-fin-chart-log-D10); the ontology says nothing of such a
+  round trip.
+- **AS.** Nothing was added. The views' roles — `:figure-properties`,
+  `:figure-row`, `:analysis-row` and the like — are plain names in AS's
+  open vocabulary, rendered as classes, and the one sub-form used,
+  `(:layout :horizontal :even)`, was there before.
+- **BY.** One sub-form: `(:options …)`, which a `:choosing` field's
+  rendering read but its parsing dropped, so that no choice had ever had
+  options. It is kept among the flat list of modalities, as `:options`
+  followed by a list — a structured value carried in a list of keywords,
+  the strain step B1 is meant to relieve. A control that runs an operation
+  in the client, rather than posting an action
+  (SEED-DRAFT-fin-chart-log-D14), is a matter of how a control is
+  activated, yet went into the control's value, beside its action and
+  arguments, not into BY: evidence for step B2, a concern added without a
+  slot, and for a BY that can hold it.
+- **A modality for anchors (SEED-O33).** None was needed. Anchors are
+  dragged inside the chart's widget, which reports their new positions as
+  drafts of ordinary `:entering` fields that the form declares
+  (SEED-D136); `:provision-chart` sufficed.
+- **Derived geometry as a pass (SEED-O79).** It did not become one.
+  Geometry is derived by the add-on — its evaluator in Lisp and its
+  templates compiled for KLineChart — and never enters a manifestation
+  tree. Nothing needed dependencies or triggers: the chart reads the
+  drafts again when it reloads, and the form renders them.
+- **One tree.** The chart and its form did not share one tree. They are
+  two branches' views, each rendered in its own rendering: the chart's
+  `:provision-chart` node in `:chart`, the form in `:chentity`. What they
+  share is the form's branch's reported state, its drafts keyed by field
+  and by record: the chart reports to the form's branch and reloads its
+  view (SEED-DRAFT-fin-chart-log-D13), and the chart's branch draws from
+  those drafts (`branch-drafts`). The addition this needed was an
+  envelope naming its record, now every collection's (SEED-D136, as
+  amended). The critique's scenario of one tree rendered twice (SEED-0023,
+  S3), which Phase A made safe, did not arise; in its place came a widget
+  of one view feeding another's fields, a question for the branch model
+  (SEED-0009) more than for the classes.
+- **The `case` on modalities.** `:provision-chart`'s clause did not grow
+  after step 4: it renders one element naming the chart's component and
+  its branch, and the chart's behaviour lives in the client. But the
+  clause names `seedChart`, an add-on's component, inside `modulate2`:
+  evidence for step B4, renderers registered per medium, which an add-on
+  could extend.
+- **The class.** Nothing widened it. No slot was added to a manifestation
+  class; what charting added to `modulate2` is functions —
+  `record-key`, `branch-drafts`, `operation-attributes`, `time-text-p`,
+  `decimal-number-p` — a parsed sub-form, a key of a control's value, an
+  envelope's `record`, and an attribute of a collection's markup,
+  `data-seed-record`.
+
+The questions were mostly the right ones. Charting raised three more for
+the checkpoint to weigh:
+
+- **Reporting across branches.** How a widget in one branch's view feeds
+  the fields another's declares — here, a chart and its figures' form —
+  and reloads that view alone; the client's whole-page refresh
+  (SEED-D44) could not serve it.
+- **A presentation's round trip.** How a field presenting a
+  transformation of what is stored — a date, a count, a fixed number of
+  places — is read back without moving what was not edited; IS consulted
+  in rendering, which Phase B lists as a candidate, is half of it.
+- **The client's points of extension.** What an add-on must add to the
+  client: its assets (SEED-DRAFT-fin-chart-log-D8), its operations, run by
+  controls (SEED-DRAFT-fin-chart-log-D14), the modes its widgets enter
+  (SEED-DRAFT-fin-chart-log-D16), and their place in the page's manifest
+  (SEED-DRAFT-fin-chart-log-D17).
+
+Smaller findings: a field cannot be named `:name`, `:label` or `:record`,
+which a `dx` spec reads as its identity's keywords, so the analysis's name
+is `:analysis-name`; and the navigation projection collapses a group
+holding a single stop into it, so that a list of records with one control
+among them keys that control by the list's place, not its record.
+
+### Tests
+
+- `seed.fin-chart.test`: `abcd` depending on neither `app.chart` nor
+  `cl-csv`, its packages taking nothing from `app.chart`; and the chart's
+  pane carrying none of the dygraphs wiring. The latter failed against the
+  pane's old role.
+
+### Verification
+
+Table: The test systems after step 8.
+
+| Main system | Test system | Checks | Result |
+|---|---|---|---|
+| `seed.generate` | `seed.generate.test` | 65 | All pass |
+| `seed.modulate2` | `seed.modulate2.test` | 520 | All pass |
+| `seed.keys` | `seed.keys.test` | 133 | All pass |
+| `seed.bridge.classic` | `seed.bridge.classic.test` | 34 | All pass |
+| `portal.demo1` | `seed.cms.test` | 299 | All pass |
+| `pla.browser.maple` | `seed.client.test` | 73, and 87 jsdom tests | All pass |
+| `seed.contact.http` | `seed.contact.http.test` | 39 | All pass |
+| `seed.app.fin-chart` | `seed.app.fin-chart.test` | 215 | All pass |
+| `seed.mod.fin-chart` | `seed.mod.fin-chart.test` | 117, and 33 tests in Node | All pass |
+| `abcd` | `seed.fin-chart.test` | 184 | All pass |
+
+The sources give no new warning.
+
+### The check in a browser
+
+For the steward, of the whole of charting, after a restart. The checks
+change the prototypes' files, and creating an analysis adds a directory;
+afterwards, restore them with `git restore systems/abcd/analyses/`, and
+delete the new directory, before committing anything.
+
+1. **The page.** It loads with three panes — the list of analyses, the
+   chart, the figures — and no error, in the browser or on the server.
+2. **The list.** EURCAD Proto is shown, and Analysis 2 is listed by its
+   place; nothing on the page, its source included, says USDJPY.
+3. **The chart.** EURCAD Proto's 48 candles, with dates, its trend line
+   and its price retracement; the chart's bank holds five presets.
+4. **Keys off.** `Shift+=` and `Shift+←` neither zoom nor scroll the chart.
+5. **The form.** Select `f2` in the figures' pane: its form shows its
+   anchors, to two places, and its levels; change B: value, select `f1`
+   and `f2` again: the draft is kept, and marked in the list.
+6. **Save.** Save `f2`: the chart draws the change, and the file holds it.
+   A date such as `2012-02-30` is refused on its field; Discard changes
+   restores the stored values.
+7. **Dragging.** Click the trend line, then drag its second point: the
+   form follows, and the chart keeps its zoom.
+8. **Drawing.** Choose Trend line in the chart's bank and click two
+   places: the new figure is written, selected, and drawn. Remove figure,
+   in its form, removes it.
+9. **The chart's mode.** Engage the chart from the keyboard: the arrows pan
+   and zoom; Shift with Right chooses a preset; Enter draws it, Escape
+   cancels; Shift with Space removes the selected figure; Escape leaves.
+10. **Blind.** Show Analysis 2: no name, counts in place of dates, from
+    −47 to 0; its figures' times shown as counts in their form.
+11. **Creating.** New analysis, named and viewed blind: it is created,
+    shown, and listed by its place. Cancel closes the form.
+12. **Other systems.** The CMS and the wiki edit and save as before; a
+    draft typed in an article's form in one tab is refused once another
+    tab opens another article.
+
+### Files
+
+Table: Files changed in step 8.
+
+| File | Action | Description |
+|---|---|---|
+| `systems/abcd/seed.lisp` | Modified | The chart's pane a form's; the old chart's imports and `buttonize-calling` removed |
+| `systems/abcd/sheet.lisp`, `package.lisp` | Modified | `app.chart`'s styles, templates and imports removed |
+| `systems/abcd/abcd.asd` | Modified | `app.chart` and `cl-csv` dropped; the description |
+| `systems/abcd/analyses/gold-spot/analysis.lisp` | Deleted | The analysis step 7's check created |
+| `test/test-chart.lisp` | Modified | `app.chart` gone; the pane's wiring gone |
+| `doc/Log.FinChart.md` | Modified | This section; step 7's commits |
+
 ## Outstanding Work
 
-- Step 8 of SEED-0029, retirement: `abcd`'s dygraphs code, its
-  conversion of dates into indices, `buttonize-calling` and the rest of
-  the old grammar's figure code, and its dependency on `app.chart`; the
-  checklist in a browser; and the Log's answers to SEED-O123.
+- The form ontology's step C (SEED-0028), which revises Phase B from
+  this Log's answers to SEED-O123, and weighs the three questions charting
+  raised.
+- The chart template, `template.charts`, with `app.chart`, the client's
+  candle plotter and its interactors, and the old `modulate`'s
+  `uich-candle` and `pro-chart`, which only it now uses, to be retired
+  together.
 - Creating a figure without a pointer is open (SEED-O131); and a new
   analysis's series of bars is put in its directory by hand, which a form
   could send when forms send files.
