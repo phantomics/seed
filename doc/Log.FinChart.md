@@ -27,6 +27,9 @@ decisions:
   - SEED-DRAFT-fin-chart-log-D10
   - SEED-DRAFT-fin-chart-log-D11
   - SEED-DRAFT-fin-chart-log-D12
+  - SEED-DRAFT-fin-chart-log-D13
+  - SEED-DRAFT-fin-chart-log-D14
+  - SEED-DRAFT-fin-chart-log-D15
 ---
 
 # Financial Charts with KLineChart: Development Log
@@ -365,6 +368,74 @@ would specialize for times — rejected for now: times are not the charts'
 alone, as the CMS's dates show, and one specializer does not yet call for
 an extension point. A library of times beneath both systems — deferred:
 it would be the first such library, and the check is a few dozen lines.
+
+### SEED-DRAFT-fin-chart-log-D13 — A chart reports to the view whose form declares its figures' fields, and reloads that view alone
+
+**Status:** Proposed
+**Context:** The figures' fields are declared by the figures' form, in the
+`:chentity` branch (SEED-D136, SEED-D137), and drafts are accepted only
+for fields a branch's view declares (SEED-D28). The chart is in the
+`:chart` branch, beside it. After a request, the client refreshes the
+whole page (SEED-D44), which would start the chart again, losing its
+scroll and zoom, after every drag.
+**Decision:** The chart's reply names, under `editing`, the system and
+branch of the view editing its figures, and the figure that view has
+selected. The chart sends its selections, drafts and figures drawn to
+that branch, through the client's queue, then reloads that branch's view
+alone, through `seed-reload-view`, which reloads the bodies of a branch's
+regions and falls back to the page where it finds none. The `:chart`
+branch draws the figures from the drafts the session keeps for the
+figures' branch, read with `branch-drafts`. A chart whose reply names no
+editing view draws its figures locked.
+**Alternatives:** The form moved into the chart's branch — rejected: the
+pane layout stays in the old grammar until the frame stage (SEED-D139),
+and the figures keep their pane. Regions refreshed alone for every
+request — deferred: SEED-D44's fallback holds for the CMS's controls, and
+the control banks would need refreshing with their regions.
+
+### SEED-DRAFT-fin-chart-log-D14 — A control may run an operation of the client instead of posting an action
+
+**Status:** Proposed
+**Context:** A preset is chosen to put the chart into drawing, which
+happens in the browser alone until the drawing ends; posting an action
+would refresh the page, and the chart with it. The keymapping
+architecture runs operations from a library of handlers in the client,
+named by mode and operation (SEED-D69), which the chart's keys will bind
+in step 6b.
+**Decision:** `make-control` takes an `:operation`, a list of a mode, an
+operation and its arguments, as a mode's table names one. Such a control
+renders `data-seed-operation`, as `chart:draw`, and its arguments as a
+JSON array in `data-seed-arguments`, and posts no action; the client runs
+the operation from its library, with the control as the point in its
+pane. The chart's control bank holds a control for each preset, running
+`chart:draw`, which the chart registers when it starts.
+**Alternatives:** A toolbar the chart builds above its canvas — rejected
+(SEED-0029's Roadmap, step 6a): built in the client, and outside the
+keyboard's tree. An action whose reply tells the chart to draw —
+rejected: the request and the page's refresh would come between a choice
+and the drawing.
+
+### SEED-DRAFT-fin-chart-log-D15 — A drag drafts the anchors it moved, and a figure drawn is created with the next identifier and selected
+
+**Status:** Proposed
+**Context:** A drag ends with all of a figure's points, moved or not. A
+point the chart reports and the form's presentation of it could differ
+in the last place for a time between bars, and a draft differing from
+the field's value would be kept, moving an anchor no one moved
+(SEED-DRAFT-fin-chart-log-D10). A figure drawn needs an identifier unique
+in its analysis.
+**Decision:** The chart keeps a figure's points as a drag begins and,
+when it ends, drafts the time and value of each anchor whose point
+moved, as the form presents them; a drag moving nothing sends nothing.
+A figure drawn is sent with its preset's template and its anchors as the
+form presents them; the server reads them as the form's fields are read,
+gives it `f` and one more than the highest number among the analysis's
+identifiers of that form, writes it with its preset's defaults, and
+selects it, and the chart shows its figures afresh, without reloading its
+bars.
+**Alternatives:** Drafting every anchor at a drag's end — rejected, for
+the reason given. Identifiers made in the client — rejected: only the
+server knows the analysis's.
 
 ## Update 2026-12-16 — Step 1: the systems
 
@@ -1411,13 +1482,176 @@ Log at `37bd832` and `33378a2`.
 | `doc/Plan.FinChart.md` | Modified | SEED-D136's amendment: every collection with a record names it |
 | `doc/Log.FinChart.md` | Modified | This section and its decisions |
 
+## Update 2026-12-18 — Step 6a: editing on the chart
+
+Step 6a of SEED-0029: figures selected, dragged, drawn and removed on the
+chart, reported to the figures' form (SEED-D136, SEED-D142), with
+KLineChart's hotkeys disabled (SEED-D143).
+
+### The chart, editable
+
+The chart's reply names the view editing its figures, the figures'
+branch, and the figure it has selected
+(SEED-DRAFT-fin-chart-log-D13); each figure carries the names of its
+form's fields for each point. A chart so answered unlocks its figures:
+
+- **Selection:** a figure pressed is selected for its form, unless it is
+  already, through the client's queue, so that a figure dragged before it
+  was selected is selected before its drafts are checked (SEED-D142).
+- **Dragging:** when a drag ends, the chart drafts the time and value of
+  each anchor the drag moved, as the form presents them — ISO 8601 text,
+  or a count to two places in a blind view, and the value with all the
+  places of its precision — naming the figure as their record
+  (SEED-DRAFT-fin-chart-log-D15). KLineChart's magnet places the points.
+- **Drawing:** a control in the chart's primary control bank for each
+  preset runs the chart's operation `chart:draw`, in the client
+  (SEED-DRAFT-fin-chart-log-D14), which puts the chart into drawing a
+  figure of it; when the drawing ends, the figure is sent to be created.
+- **Reloading:** after each report, the chart reloads the figures' view
+  alone, so that the form shows what was done and the chart keeps its
+  scroll and zoom; after a figure is created, it shows its figures
+  afresh, without reloading its bars.
+- **Keys and right-clicks:** KLineChart's hotkeys are disabled when the
+  chart starts, and its removal of a figure on a right-click is prevented,
+  since the file would keep it.
+
+The `:chart` branch draws each figure as its drafts in the figures' form
+leave it, for the analysis they were made in, so that a figure dragged,
+or edited in the form, and left for another is drawn where it was left
+(SEED-D141); a figure whose drafts cannot be read is drawn as stored. A
+draft typed into the form refreshes nothing, so the chart draws it at
+its next reload.
+
+### Creating and removing figures
+
+The figures' branch gains two actions, written at once (SEED-D136).
+`create` reads a figure drawn on the chart — its preset's template and
+its anchors as the form presents them — with `new-figure`, in
+`seed.mod.fin-chart`, gives it the next identifier, writes it with its
+preset's defaults, and selects it. `remove`, from Remove figure in the
+selected figure's form, clears the figure's drafts, removes it from the
+file, and selects none. Creating a figure without a pointer is left open
+(SEED-O131).
+
+### What the chart asked of `modulate2` and the client
+
+- **Controls running operations** (SEED-DRAFT-fin-chart-log-D14):
+  `make-control`'s `:operation`, rendered as `data-seed-operation` and
+  `data-seed-arguments`, which the client runs from its library of
+  handlers with `seed-run-operation`, posting nothing.
+- **Another branch's drafts**: `branch-drafts`, for a branch that draws
+  what another's view declares.
+- **A view reloaded alone**: the client's `seed-reload-view`
+  (SEED-DRAFT-fin-chart-log-D13).
+
+### Tests
+
+- `seed.modulate2.test`: a control running an operation, rendered with
+  its name and arguments and no action; and another branch's drafts read
+  from the session.
+- `seed.client.test`: in jsdom, a control naming an operation runs it with
+  its arguments and posts nothing; one the client lacks is reported; and
+  a view is reloaded alone, or the page when the view is not on it.
+- `seed.mod.fin-chart.test`: a figure sent with its fields; a chart
+  editable only when its reply names an editing view; a control for each
+  preset running the chart's drawing; a figure drawn read from what the
+  chart presents, dates and counts, and refused when it cannot be read;
+  and, in Node, KLineChart's hotkeys disabled, figures unlocked and a
+  right-click removing none, a figure pressed selected once with the
+  form's view reloaded, a drag sending its selection and then drafts of
+  the anchors it moved alone, as the form presents them, a drag moving
+  nothing sending nothing, counts drafted in a blind view, a preset's
+  operation drawing on the chart in its pane and the figure drawn sent to
+  be created and shown afresh, and a chart not editable drawing nothing.
+- `seed.fin-chart.test`: the chart's control bank holding a control for
+  each preset; the chart naming the view editing its figures, and the
+  figure selected; the chart drawing figures as their drafts leave them,
+  and as stored when their drafts cannot be read; a figure drawn created
+  at once, with the next identifier, and selected, and in a blind view at
+  its counts' times; a figure drawn that cannot be read not created; and
+  the selected figure removed at once with its drafts, and another not.
+
+Thirteen mutants were run, each failing the tests meant for it: the
+chart drawing figures as stored, whatever their drafts; its reply naming
+no editing view; every new figure given the identifier f1; a control's
+operation without its arguments, in `modulate2` and in the chart's bank;
+a figure drawn in a blind view read as dates; removal leaving the
+figure's drafts, which failed the tests of Save and Discard too; in the
+component, every anchor drafted whether moved or not, drafts sent before
+the selection, a right-click's removal left to KLineChart, its hotkeys
+left on, times drafted as JavaScript writes them, and the editing view not
+reloaded after a report; and, in the client, a view reloaded by reloading
+the page.
+
+### Verification
+
+Table: The test systems after step 6a.
+
+| Main system | Test system | Checks | Result |
+|---|---|---|---|
+| `seed.generate` | `seed.generate.test` | 65 | All pass |
+| `seed.modulate2` | `seed.modulate2.test` | 520 | All pass |
+| `seed.keys` | `seed.keys.test` | 133 | All pass |
+| `seed.bridge.classic` | `seed.bridge.classic.test` | 34 | All pass |
+| `portal.demo1` | `seed.cms.test` | 299 | All pass |
+| `pla.browser.maple` | `seed.client.test` | 74, and 85 jsdom tests | All pass |
+| `seed.contact.http` | `seed.contact.http.test` | 39 | All pass |
+| `seed.app.fin-chart` | `seed.app.fin-chart.test` | 215 | All pass |
+| `seed.mod.fin-chart` | `seed.mod.fin-chart.test` | 106, and 26 tests in Node | All pass |
+| `abcd` | `seed.fin-chart.test` | 137 | All pass |
+
+The new sources give no warning. The portal's `int.js` and `ext.js` are
+rebuilt.
+
+### The check in a browser
+
+For the steward, after a restart; the checks change the prototypes'
+files, which `git restore systems/abcd/analyses/` puts back after:
+
+1. EURCAD Proto's chart pane has five controls in its bank: Channel, Note,
+   Price retracement, Time retracement and Trend line.
+2. With the page anywhere, `Shift+=`, `Shift+-`, `Shift+←` and `Shift+→`
+   neither zoom nor scroll the chart; the mouse wheel and dragging the
+   background still do.
+3. Zoom in, then click the trend line: the figures' pane shows `Editing
+   f1, trend line`, and the chart keeps its zoom.
+4. Drag the trend line's second point to another bar: the form shows its
+   new B: time and B: value, to two places, and the chart does not
+   reload.
+5. Drag the retracement, not yet selected, by its body: the form changes
+   to `f2`, with its moved anchors. Select `f1` in the list: the page
+   refreshes, the retracement is still drawn where it was left, and it is
+   marked as having unsaved changes.
+6. Right-click a figure: nothing is removed.
+7. Choose Trend line in the bank, and click two places on the chart: the
+   new trend line stays, the form shows `Editing f3, trend line`, and the
+   analysis's file holds `f3`.
+8. Remove figure, in `f3`'s form: it leaves the chart, the list and the
+   file.
+9. In Analysis 2, drag a point: its form shows counts, not dates.
+10. No error is logged, in the browser or on the server.
+
+### Files
+
+Table: Files changed in step 6a.
+
+| File | Action | Description |
+|---|---|---|
+| `mod/seed.mod.fin-chart/client.lisp` | Modified | Figures' fields and the editing view in the chart's data; the preset controls; the component, editable |
+| `mod/seed.mod.fin-chart/form.lisp` | Modified | `new-figure`; `preset-label` |
+| `mod/seed.mod.fin-chart/package.lisp`, `seed.mod.fin-chart.asd` | Modified | Exports and imports; the form before the client |
+| `mod/seed.mod.fin-chart/test/test-client.lisp`, `test-form.lisp`, `test/node/component.test.js` | Modified | The chart's data and controls; figures drawn; the component, editable, in Node |
+| `modulate2/modulate2.lisp`, `package.lisp` | Modified | Controls running operations; `branch-drafts` |
+| `platform/browser/pla.browser.maple/maple.lisp` | Modified | `seed-run-operation`, `seed-reload-view` |
+| `portals/portal.demo1/ui-browser/build/int.js`, `ext.js` | Modified | The client and the add-ons' scripts, rebuilt |
+| `systems/abcd/seed.lisp` | Modified | The chart's bank, drafted figures and editing view; `create`, `remove` and Remove figure |
+| `test/test-chart.lisp`, `test-figures.lisp` | Modified | The bank, the editing view, drafted figures; creation and removal |
+| `test/test-modulate2.lisp`, `test-collections.lisp` | Modified | Controls running operations; another branch's drafts |
+| `test/client/client.test.js`, `test/helpers-client.lisp` | Modified | Operations and views reloaded, in jsdom; the fixture of a control running an operation |
+| `doc/Log.FinChart.md` | Modified | This section and its decisions |
+
 ## Outstanding Work
 
-- Step 6a of SEED-0029, editing on the chart: selection and dragging,
-  reported to the figures' branch, whose view declares the fields; figures
-  drawn from their drafts; drawing from presets in the chart's control
-  bank; removal from the form; right-click removal prevented; hotkeys
-  disabled (SEED-D136, SEED-D142, SEED-D143).
 - Step 6b, the chart's keys: its mode, and add-ons' modes in the page's
   manifest (SEED-D143). Creating a figure without a pointer is open
   (SEED-O131).
