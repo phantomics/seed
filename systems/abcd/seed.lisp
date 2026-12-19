@@ -91,74 +91,144 @@
       (cond (uimod (values nil t))
             (t "This is a financial chart analysis tool.")))))
 
-(defun manifest-file-listing (is-creating path)
-  (append (and is-creating
-               (list (dx (uic-series :layout (:groups :rows '(2 2))
-                                     :type (:series :table-interstitial)
-                                     :role ((form)(call)))
-                         (dx (uicc-field :name :system-name :type (:string)) "")
-                         (dx (uicc-button :role ((call :n :form-input)))
-                             "create")
-                         "Testing."
-                         (dx (uicc-button :role ((call :n :form-input)))
-                             "cancel"))))
-          ;; Each analysis's properties, read from its file as data (SEED-D135).
-          (loop :for ix :from 0 :for dir :in (uiop:subdirectories path)
-                :append (let ((props (and (probe-file (abcd.analysis:analysis-file dir))
-                                          (abcd.analysis:read-analysis-properties dir))))
-                          ;; A blind analysis is shown by its place, not its name (SEED-D140).
-                          (destructuring-bind (&key (name "") (description "") blind &allow-other-keys) props
-                            (when blind
-                              (setf name (format nil "Analysis ~d" (1+ ix)) description ""))
-                            (and props (list (dx (uic-series :type (:series))
-                                                 (list (dx (uicc-button :role ((contact-refreshing
-                                                                                :a (list :point ix))))
-                                                           name)
-                                                       description)))))))))
-
-
-(let ((sys-name))
-  (branch :nav
-    (adapt-from-json :point :action :system-name :data :form-input)
-    (adapt-from-alist :system :branch :face)
-    (lambda (state input)
-      (destructuring-bind (&key identity action data system-name uimod point form-input &allow-other-keys)
-          input
-        (when data (setf sys-name data))
-        (cond (identity (values nil))
-              ((eq uimod :cbank-primary)
-               (dx (uic-series :type (:ui :controls) :map #'buttonize-calling)
-                   (list :create)))
-              (form-input
-               (case (intern (string-upcase form-input) "KEYWORD")
-                 (:create
-                  (let* ((tdir-path (asdf:system-relative-pathname *system* "./template/"))
-                         (index (length (uiop:subdirectories (asdf:system-relative-pathname
-                                                              *system* "./analyses/"))))
-                         (apath (asdf:system-relative-pathname
-                                 *system* (format nil "./analyses/~4,'0d/" index))))
-                    (ensure-directories-exist apath)
-                    (quickproject::rewrite-templates tdir-path apath (list :name sys-name :index index))
-                    (of-state :- :chart-paths (uiop:subdirectories
-                                               (asdf:system-relative-pathname *system* "./analyses/")))))
-                 (:cancel (of-state :- :creation-in-progress nil))))
-              (action
-               (case (intern (string-upcase action) "KEYWORD")
-                 (:create (of-state :- :creation-in-progress (not (of-state :- :creation-in-progress))))))
-              (state (when point
-                       (of-state :- :chart-point point))
-                     (let ((template-point (of-state :- :template-point)))
-                       (destructuring-bind (&key system-name &allow-other-keys) input
-                         (render (of-state nil :medium)
-                                 (dx (uic-series :type (:ui :list-table))
-                                     (manifest-file-listing (of-state :- :creation-in-progress)
-                                                            abcd.analysis:*analyses-directory*)))))))))))
+;;; The list of analyses (SEED-0029, step 7; SEED-D139): a row for each
+;;; analysis, by its name, or, viewed blind, by its place (SEED-D140), with
+;;; a control showing it in the chart and the figures' pane; and the form
+;;; creating one, a collection of its name, its description and whether it
+;;; is viewed blind.  An analysis is named to the page by its record, a
+;;; digest of its directory's name, never by its place, which a new
+;;; analysis may shift, nor by its directory's name, which may name a blind
+;;; analysis's asset.
 
 (defun chart-analysis-directory (state)
-  "The directory of the analysis the list of analyses has chosen, the first
-   by default, among those in the directory of analyses."
-  (nth (or (of-state :- :chart-point) 0)
-       (uiop:subdirectories abcd.analysis:*analyses-directory*)))
+  "The directory of the analysis the list of analyses has chosen, by its
+   record, or else the first analysis."
+  (or (abcd.analysis:find-analysis-directory (of-state :- :analysis))
+      (first (abcd.analysis:analysis-directories))))
+
+(defun analysis-row (directory place chosen)
+  "A row of the list of analyses: the analysis in DIRECTORY, at PLACE,
+   counted from 1, by its name and description, or, viewed blind, as
+   Analysis PLACE alone; marked if it is the one CHOSEN, and otherwise with
+   a control showing it.  Its record is the analysis's, which keys it in
+   the navigation projection (SEED-D40)."
+  (let ((record (abcd.analysis:analysis-record directory)))
+    (multiple-value-bind (title description)
+        (handler-case
+            (destructuring-bind (&key (name "") (description "") blind &allow-other-keys)
+                (abcd.analysis:read-analysis-properties directory)
+              (if blind
+                  (values (format nil "Analysis ~d" place) "")
+                  (values name description)))
+          (abcd.analysis:analysis-error ()
+            (values (format nil "Analysis ~d, which cannot be read" place) "")))
+      (dx (:as :analysis-row (:layout :horizontal :even) :record record)
+          (remove nil (list (dx (:as :title :by :observing) title)
+                            (and (stringp description) (plusp (length description))
+                                 (dx (:as :description :by :observing) description))
+                            (if chosen
+                                (dx (:as :chosen :by :observing) "showing")
+                                (seed.modulate2:make-control :choose "show"
+                                                             :args (list :analysis record)))))))))
+
+(defun analysis-list (state)
+  "The list of analyses, in the order of their directories, or a note that
+   there are none."
+  (let ((chosen (chart-analysis-directory state))
+        (directories (abcd.analysis:analysis-directories)))
+    (if directories
+        (dx (:as :analysis-list)
+            (loop :for directory :in directories
+                  :for place :from 1
+                  :collect (analysis-row directory place (equal directory chosen))))
+        (dx (:as :analysis-list :by :observing) "No analyses yet. Choose New analysis to create one."))))
+
+(defun analysis-form ()
+  "The form creating an analysis: its required name, its description, and
+   whether it is viewed blind, in the :analysis collection, whose record is
+   :new, with Create, which submits it, and Cancel."
+  (dx (:as :analysis-form :by :collecting :name :analysis :record :new)
+      (dx (:by :entering :required :name :analysis-name :label "Name") "")
+      (dx (:by :entering :name :description :label "Description") "")
+      (dx (:by :choosing (:options "no" "yes") :name :blind :label "Viewed blind") "no")
+      (dx (:as :controls)
+          (seed.modulate2:make-control :create "Create" :submitting t)
+          (seed.modulate2:make-control :cancel "Cancel"))))
+
+(defun nav-view-forms (state)
+  "The forms of the list's current view, against which the envelope adapter
+   accepts drafts and submissions: the form creating an analysis, while it
+   is open."
+  (and (of-state :- :analysis-creating) (analysis-form)))
+
+(defun nav-view (state)
+  "The list's view: the form creating an analysis, while it is open, and the
+   list of analyses."
+  (if (of-state :- :analysis-creating)
+      (dx (:as :analyses-view)
+          (dx (:as :analysis-create) "New analysis" (analysis-form))
+          (analysis-list state))
+      (dx (:as :analyses-view) (analysis-list state))))
+
+(defparameter +nav-actions+ '(:new :create :cancel :choose)
+  "The actions the list of analyses declares.")
+
+(defun nav-action (name)
+  "The declared action NAME names, or NIL; never interned."
+  (and (stringp name) (find name +nav-actions+ :test #'string-equal)))
+
+(defun nav-choose (state args)
+  "Show the analysis whose record the control's arguments carry."
+  (let ((directory (abcd.analysis:find-analysis-directory (getf args :analysis))))
+    (cond (directory (of-state :- :analysis (abcd.analysis:analysis-record directory))
+                     (list :ok t))
+          (t (list :error (format nil "There is no analysis ~s." (getf args :analysis)))))))
+
+(defun nav-create (state fields)
+  "Create an analysis from the submitted form (SEED-D28): check the fields
+   against the form; if they pass, create it, show it, and close the form,
+   clearing its drafts; and otherwise report why, keeping the submitted
+   values."
+  (let ((errors (seed.modulate2:validate-submission (analysis-form) :analysis fields)))
+    (if errors
+        (seed.modulate2:report-errors :analysis errors)
+        (handler-case
+            (let ((directory (abcd.analysis:create-analysis
+                              (getf fields :analysis-name)
+                              :description (or (getf fields :description) "")
+                              :blind (equal "yes" (getf fields :blind)))))
+              (seed.modulate2:clear-drafts :analysis)
+              (of-state :- :analysis-creating nil)
+              (of-state :- :analysis (abcd.analysis:analysis-record directory)))
+          (abcd.analysis:analysis-error (condition)
+            (seed.modulate2:report-errors
+             :analysis (list (list :message (abcd.analysis:analysis-error-message condition)))))))
+    (list :ok t)))
+
+;;; The :nav branch: actions, through the envelope, and the default render
+;;; of the list's view; JSON that is not an envelope, such as the size the
+;;; pane reports when it starts, is read as a plist.
+(branch :nav
+  (adapt-from-alist :system :branch :face)
+  (seed.modulate2:adapt-envelope #'nav-view-forms)
+  (adapt-from-json :height :width)
+  (lambda (state input)
+    (destructuring-bind (&key identity uimod action args fields &allow-other-keys) input
+      (cond (identity (values nil))
+            ((eq uimod :cbank-primary)
+             (dx (:as :controls) (list (seed.modulate2:make-control :new "New analysis"))))
+            ((eq uimod :cbank-secondary)
+             (dx (uic-series :type (:ui :controls) :map #'buttonize) (list)))
+            ((null state) nil)
+            (action
+             (case (nav-action action)
+               (:new    (of-state :- :analysis-creating t) (list :ok t))
+               (:cancel (seed.modulate2:discard-drafts) (of-state :- :analysis-creating nil) (list :ok t))
+               (:create (nav-create state fields))
+               (:choose (nav-choose state args))
+               (t (list :error (format nil "The list of analyses has no action ~s." action)))))
+            (t (render (funcall state nil :medium)
+                       (dx (uic-frame :type (:meta-code)) (nav-view state))))))))
 
 (defun drafted-figures (state analysis bars)
   "ANALYSIS's figures as their drafts in the figures' form leave them

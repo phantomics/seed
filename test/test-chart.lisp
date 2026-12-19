@@ -59,17 +59,6 @@
       (assert-that (getf reply :blind) (has-plist-entries :origin +blind-origin+ :unit +blind-unit+))
       (assert-that (mapcar (lambda (figure) (getf figure :id)) (getf reply :figures)) (contains "f1")))))
 
-(def-test a-blind-analysis-is-listed-by-its-place ()
-  "The list of analyses shows a blind analysis by its place, without its
-   name or description, and any other by its name."
-  (let ((listed (format nil "~{~a~}"
-                        (mapcar (lambda (entry)
-                                  (seed.modulate::render (make-instance 'seed.modulate::uim-web) entry))
-                                (seed.branch.abcd::manifest-file-listing nil *analyses-directory*)))))
-    (is-true (search "EURCAD Proto" listed))
-    (is-true (search "Analysis 2" listed))
-    (is-false (search "USDJPY" listed))))
-
 (def-test a-blind-charts-times-convert-back-to-the-analysiss ()
   "A synthetic timestamp a blind chart reports converts back to the real
    time it counts: each figure's points, sent as counts, return as the

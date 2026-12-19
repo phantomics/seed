@@ -15,6 +15,7 @@
                (:file "helpers-fin-chart")
                (:file "test-analysis")
                (:file "test-chart")
-               (:file "test-figures"))
+               (:file "test-figures")
+               (:file "test-nav"))
   :perform (test-op (o s)
              (uiop:symbol-call :seed.fin-chart.test :run-all-tests)))

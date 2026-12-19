@@ -20,6 +20,9 @@
 (def-suite fc-figures :in fin-chart
   :description "abcd's figures: their list, the selected figure's form, its drafts, and Save")
 
+(def-suite fc-nav :in fin-chart
+  :description "abcd's list of analyses: its rows, keyed by record, choosing, and creating an analysis")
+
 ;;; -----------------------------------------------------------------------
 ;;; Fixtures
 ;;; -----------------------------------------------------------------------
@@ -115,12 +118,23 @@
           (setf (gethash (list system key) store) (first value))
           (gethash (list system key) store)))))
 
+(defun analysis-directory-named (name)
+  "The directory of analyses' subdirectory NAME."
+  (merge-pathnames (format nil "~a/" name) *analyses-directory*))
+
 (defun choose-analysis (session name)
-  "Choose the analysis in the directory NAME, as the list of analyses does."
-  (funcall session :abcd :chart-point
-           (position name (uiop:subdirectories *analyses-directory*)
-                     :key (lambda (directory) (first (last (pathname-directory directory))))
-                     :test #'string=)))
+  "Choose the analysis in the directory NAME, by its record, as the list of
+   analyses does."
+  (funcall session :abcd :analysis (analysis-record (analysis-directory-named name))))
+
+(defun call-nav (session input)
+  "Call abcd's list of analyses, as the portal does, with SESSION and INPUT:
+   a JSON string as /contact/ posts it, or a plist."
+  (seed.branch.abcd::grow :abcd :nav session input))
+
+(defun nav-view (session)
+  "The list of analyses for SESSION, as the branch renders it: HTML."
+  (call-nav session '(:system "ABCD")))
 
 (defun call-figures (session input)
   "Call abcd's figures' branch, as the portal does, with SESSION and INPUT:

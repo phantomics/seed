@@ -45,8 +45,8 @@
                (contains "eurcad-proto" "usdjpy-proto")))
 
 (def-test the-template-is-an-analysis-without-series-or-figures ()
-  "The template of new analyses is an analysis of the same form, with a
-   name for the template to fill, no series and no figures."
+  "The template of new analyses is an analysis of the same form, with an
+   empty name, no series and no figures."
   (let ((template (read-analysis (asdf:system-relative-pathname :abcd "template/"))))
     (assert-that template (has-accessors 'analysis-series nil 'analysis-figures nil
                                          'analysis-precision nil))
@@ -175,3 +175,42 @@
                      (analysis-error (condition) (princ-to-string condition)))))
       (is-true (search "In the analysis \"Named\"" message))
       (is-true (search "takes 2 (a, b)" message)))))
+
+(def-test an-analysis-is-named-to-the-page-by-a-digest ()
+  "An analysis is named to the page by its record, the first ten
+   hexadecimal digits of the digest of its directory's name: stable, apart
+   from every other analysis's, and saying nothing of the name; and its
+   directory is found by it."
+  (let* ((eurcad (merge-pathnames "eurcad-proto/" *analyses-directory*))
+         (usdjpy (merge-pathnames "usdjpy-proto/" *analyses-directory*))
+         (record (analysis-record usdjpy)))
+    (is (= 10 (length record)))
+    (is (every (lambda (char) (digit-char-p char 16)) record))
+    (is (string= record (analysis-record (namestring usdjpy))))
+    (is (string/= record (analysis-record eurcad)))
+    (is (equal usdjpy (find-analysis-directory record)))
+    (is (null (find-analysis-directory "0000000000")))
+    (is (null (find-analysis-directory nil)))))
+
+(def-test a-new-analysiss-directory-is-named-from-its-name ()
+  "A new analysis's directory is named from its name: its letters and
+   digits in lower case, each run of anything else a hyphen."
+  (assert-that (mapcar #'analysis-slug '("EURCAD Proto" "A \"quoted\" (name)" "  -- " "Über 2"))
+               (contains "eurcad-proto" "a-quoted-name" "analysis" "ber-2")))
+
+(def-test an-analysis-is-created-as-data ()
+  "An analysis is created in a directory named from its name, numbered if
+   that is taken, from the template, its properties written as data: a
+   name holding quotes and parentheses is kept as text, nothing in it read
+   as code; a blind analysis says so; and one without a name is refused."
+  (with-clean-analyses ()
+    (let* ((first (create-analysis "GBP (test) \"one\"" :description "A test." :blind t))
+           (second (create-analysis "GBP (test) \"one\"")))
+      (is (string= "gbp-test-one" (first (last (pathname-directory first)))))
+      (is (string= "gbp-test-one-2" (first (last (pathname-directory second)))))
+      (assert-that (read-analysis first)
+                   (has-accessors 'analysis-name "GBP (test) \"one\"" 'analysis-description "A test."
+                                  'analysis-blind t 'analysis-series nil 'analysis-figures nil))
+      (assert-that (read-analysis second) (has-accessors 'analysis-blind nil 'analysis-description ""))
+      (signals analysis-error (create-analysis "   "))
+      (is (= 2 (length (analysis-directories)))))))

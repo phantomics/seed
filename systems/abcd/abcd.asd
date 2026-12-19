@@ -24,6 +24,6 @@ template, computed with April and charted with app.chart."
   :author "Andrew Sengul"
   :license "GPL-3.0"
   :version "0.0.1"
-  :depends-on ("seed.generate" "seed.app.fin-chart")
+  :depends-on ("seed.generate" "seed.app.fin-chart" "ironclad" "babel")
   :components ((:file "analysis")))
 

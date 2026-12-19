@@ -33,6 +33,10 @@
            #:analysis-error-message
            #:analysis-file
            #:analysis-directories
+           #:analysis-record
+           #:find-analysis-directory
+           #:analysis-slug
+           #:create-analysis
            #:read-analysis-properties
            #:read-analysis
            #:analysis-bars
@@ -84,6 +88,66 @@
   (sort (remove-if-not (lambda (directory) (probe-file (analysis-file directory)))
                        (uiop:subdirectories root))
         #'string< :key #'namestring))
+
+(defun analysis-record (directory)
+  "The record naming the analysis in DIRECTORY to the page: the first ten
+   hexadecimal digits of the SHA-256 digest of its directory's name, which
+   is stable, unlike its place among the analyses, and says nothing of a
+   blind analysis's asset, which its name may (SEED-D140)."
+  (subseq (ironclad:byte-array-to-hex-string
+           (ironclad:digest-sequence :sha256 (babel:string-to-octets
+                                              (first (last (pathname-directory
+                                                            (uiop:ensure-directory-pathname directory))))
+                                              :encoding :utf-8)))
+          0 10))
+
+(defun find-analysis-directory (record &optional (root *analyses-directory*))
+  "The directory under ROOT holding the analysis whose record is RECORD, or
+   NIL."
+  (and (stringp record)
+       (find record (analysis-directories root) :key #'analysis-record :test #'string=)))
+
+(defun analysis-slug (name)
+  "The name of a directory for an analysis named NAME: its letters and
+   digits in lower case, each run of anything else a hyphen, as
+   eurcad-proto for EURCAD Proto; analysis if it has none."
+  (let ((slug (string-trim "-" (with-output-to-string (out)
+                                 (let ((gap nil))
+                                   (loop :for char :across name
+                                         :do (if (and (alphanumericp char) (< (char-code char) 128))
+                                                 (progn (when gap (write-char #\- out))
+                                                        (setf gap nil)
+                                                        (write-char (char-downcase char) out))
+                                                 (setf gap t))))))))
+    (if (zerop (length slug)) "analysis" slug)))
+
+(defun create-analysis (name &key (description "") blind (root *analyses-directory*)
+                               (template (asdf:system-relative-pathname :abcd "template/")))
+  "Create an analysis named NAME, with DESCRIPTION, viewed BLIND if true,
+   in a new directory under ROOT named from its name — its ANALYSIS-SLUG,
+   with -2, -3 and so on after it if that is taken — from the file of
+   TEMPLATE, an analysis without series or figures, its properties written
+   through Philo as data, so that nothing a name holds is read as code.
+   Return the new directory."
+  (unless (and (stringp name) (plusp (length (string-trim " " name))))
+    (analysis-error "An analysis needs a name."))
+  (unless (stringp description)
+    (analysis-error "The description of an analysis is text, not ~s." description))
+  (let* ((slug (analysis-slug name))
+         (directory (loop :for count :from 1
+                          :for candidate := (merge-pathnames (if (= count 1)
+                                                                 (format nil "~a/" slug)
+                                                                 (format nil "~a-~d/" slug count))
+                                                             (uiop:ensure-directory-pathname root))
+                          :unless (probe-file candidate) :return candidate))
+         (path (analysis-file directory)))
+    (ensure-directories-exist directory)
+    (uiop:copy-file (analysis-file template) path)
+    (with-decimals
+      (setf (philo path :properties)
+            (append (list :name (string-trim " " name) :description description)
+                    (and blind (list :blind t)))))
+    directory))
 
 (defun read-analysis-properties (directory)
   "The properties of the analysis in DIRECTORY, a plist of keywords and

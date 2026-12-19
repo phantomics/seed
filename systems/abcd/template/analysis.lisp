@@ -3,7 +3,7 @@
 ;;;; written through Philo; nothing here is run.
 
 :properties
-(:name "(#| TMPL_VAR name |#)" :description "")
+(:name "" :description "")
 
 :series
 nil
