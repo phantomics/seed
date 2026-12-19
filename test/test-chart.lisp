@@ -157,3 +157,26 @@
                    (pla.browser.maple:build-static-page stream :portal.demo1))
                  page))
     (is-true (search "&quot;name&quot;:&quot;chart&quot;" page))))
+
+(def-test abcd-no-longer-depends-on-app-chart ()
+  "abcd depends on neither app.chart nor cl-csv, and neither of its packages
+   takes a symbol from app.chart (SEED-D139): its chart is KLineChart's,
+   through seed.mod.fin-chart, and its series are read by
+   seed.app.fin-chart."
+  (let ((dependencies (asdf:system-depends-on (asdf:find-system :abcd))))
+    (is-false (member "app.chart" dependencies :test #'equal))
+    (is-false (member "cl-csv" dependencies :test #'equal)))
+  (let ((app.chart (find-package :app.chart)))
+    (dolist (name '(:abcd :seed.branch.abcd))
+      (is (null (loop :for symbol :being :the :symbols :of (find-package name)
+                      :when (eq app.chart (symbol-package symbol)) :collect symbol))
+          "~a takes symbols from app.chart" name))))
+
+(def-test the-charts-pane-carries-no-dygraphs-wiring ()
+  "The chart's pane is a form's, as the figures' and the list's are, with
+   none of the dygraphs wiring the role pro-chart furnished."
+  (let ((panes (seed.modulate::render (make-instance 'seed.modulate::uim-web :portal :portal.demo1)
+                                      (seed.modulate::amake (second (seed.branch.abcd::grow :abcd :summary nil nil))))))
+    (is-true (search "data-seed-branch=\"chart\"" panes))
+    (is-false (search "linkedBranchId" panes))
+    (is-false (search "retraceX" panes))))

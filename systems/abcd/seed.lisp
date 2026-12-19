@@ -4,11 +4,11 @@
                           #:interface-format-form #:load-seed-system
                           #:syspath #:file-to-string
                           #:system-file-to-string #:adapt-from-alist #:adapt-from-json
-                          #:from-system-file #:at-path #:at-fx-path #:build-templater #:get-template-metadata
+                          #:at-path #:get-template-metadata
                           #:astr #:setf-value #:abind #:cbind #:text-wrap #:of-array-spec)
   (:shadowing-import-from #:seed.modulate #:dx #:render #:uim-web #:uim-web-stream
                           #:uic-anchor #:uic-page #:uic-frame #:uic-series #:uic-grid
-                          #:uicc-button #:uicc-field #:uicc-select #:uich-candle #:spec-graph-interface
+                          #:uicc-button #:uicc-field #:uicc-select #:spec-graph-interface
                           #:role-cast
                           #:uir-call #:uir-call-refreshing ;; #:uir-call-b
                           #:uir-form #:uir-call-form
@@ -20,15 +20,12 @@
                           #:aspect #:amake #:uia-name #:uia-based-pane-series #:uia-primal-dual-bank-pane
 
                           #:xfurnish
-                          #:uir-pro-form #:uir-pro-chart)
+                          #:uir-pro-form)
   (:shadowing-import-from #:pla.browser.maple #:*flat-sources* #:retrieve-flat-source
                           #:implement-start-controls #:write-to-file
                           #:build-static-page #:concat-files #:build-styles #:build-script-pdnd
                           #:build-script-cmirror #:build-script-pmirror #:build-script-misc)
-  (:shadowing-import-from #:seed.sublimate #:instantiate-priority-macro-reader)
-  (:shadowing-import-from #:app.chart #:list-entities #:eset #:essource #:span #:espan-weight)
-  (:shadowing-import-from #:seed.access #:authorize)
-  (:shadowing-import-from #:cl-csv #:read-csv))
+  (:shadowing-import-from #:seed.access #:authorize))
 
 (in-package :seed.branch.abcd)
 
@@ -41,16 +38,6 @@
 (defun buttonize (item index)
   (declare (ignore index))
   (make-instance 'uicc-button :base item :type '(:local)))
-
-;; (defun buttonize-calling (item index)
-;;   (declare (ignore index))
-;;   (make-instance 'uicc-button :base item :type '(:local)
-;;                               :role (list (make-instance 'uir-contact :base-key :action))))
-
-(defun buttonize-calling (item index)
-  (declare (ignore index))
-  (make-instance 'uicc-button :base item :type '(:local)
-                              :role (list (make-instance 'uir-call-refreshing :n :action))))
 
 (branch :summary
   (lambda (state input)
@@ -69,8 +56,11 @@
                 (aspect dual-bank-pane :name name :title title :role (pro-form)
                   :system *system* :controls (list cbank-primary cbank-secondary))))
             (aspect pane-series (:name :chart :role (patching))
+              ;; The chart's pane is a form's, as the others are: its chart
+              ;; is a component of its own (SEED-D138), not the dygraphs
+              ;; wiring the role pro-chart furnished.
               (let ((name :chart)    (title :chart-candle))
-                (aspect dual-bank-pane :name name :title title :role (pro-chart)
+                (aspect dual-bank-pane :name name :title title :role (pro-form)
                   :system *system* :controls (list cbank-primary cbank-secondary)))
               (let ((name :chentity) (title :entities-view))
                 (aspect dual-bank-pane :name name :title title :role (pro-form)
