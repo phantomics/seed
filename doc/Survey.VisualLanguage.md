@@ -19,6 +19,10 @@ relates-to:
   - SEED-0019
   - SEED-0020
   - SEED-0021
+  - SEED-0023
+  - SEED-0026
+  - SEED-0028
+  - SEED-0029
   - LEXTER-0016
   - LEXTER-0019
 cites:
@@ -54,6 +58,9 @@ cites:
     external:  true
   - title:     "Usability Hasn't Peaked: Exploring How Expressive Design Overcomes the Usability Plateau"
     locator:   "ACM Digital Library, doi:10.1145/3772318.3790373 (consulted December 2026)"
+    external:  true
+  - title:     "The Psyche Architecture — A Hardware Design Record for a Tagged Lisp Computing System"
+    locator:   "~/src/chat/PsycheArchitecture.md, §1.4, the biplanar architecture"
     external:  true
   - title:     "Malleable software: Restoring user agency in a world of locked-down apps"
     locator:   "Ink & Switch, https://www.inkandswitch.com/essay/malleable-software/ (2025)"
@@ -182,6 +189,9 @@ open-questions:
   - SEED-O104
   - SEED-O105
   - SEED-O106
+  - SEED-DRAFT-visuallanguage-O13
+  - SEED-DRAFT-visuallanguage-O14
+  - SEED-DRAFT-visuallanguage-O15
 ---
 
 # Seed's Visual Language: Survey
@@ -579,6 +589,107 @@ Shape would then say what a thing is, as Material 3 Expressive uses
 contrasting shapes to direct attention, and few interfaces give shape a
 fixed meaning of this kind.
 
+### Accent stripes
+
+The Scenario Engine's Inspinia theme placed, as its author recalls, a
+dark line 4px high along the top of each top-level box in its main pane:
+distinctive, yet understated, and one of the elements of that interface
+he liked best. (The stylesheets examined for "The Scenario Engine" were
+read for its controls' behaviour, and this line was not checked in them.) Seed's buttons already carry a 2px bottom border, and its work areas
+2px vermilion rules ("Seed now"). A stripe in a shade of its own, at the
+top or the bottom of a control, could turn that border from decoration
+into a signal — a second cue beside the control's shape, as "Signifiers,
+redundantly" asks. Discussed with Seed's author, the proposal is this.
+
+**Its position says what a thing is.** A control that carries a datum
+has its stripe at the bottom; one that acts, and carries none, has it at
+the top. In the terms of the ontology, the BY axis decides:
+
+Table: Where a control's stripe goes, by what the control is.
+
+| Stripe | What the control is | BY | Examples |
+|---|---|---|---|
+| Top | It acts, and carries no datum | `:activating`, `:submitting` | Save, Update, a remove control, a bank's actions, the trigger of an attached dialog |
+| Bottom | It carries a datum | `:entering`, `:choosing`, `:choosing-multiple`, `:cycling`, `:observing` | Fields, choices, toggles, a list's items, a figure's parameters |
+| By AS | A link | `:linking` | At the bottom within content, as in a wiki page; at the top within a control structure an interface generates, such as a bank, whose AS role is `:controls` |
+
+Position is a property of a block, not of each control: a bank's
+controls all carry theirs at the top, a form's fields all at the bottom,
+and a sequence never alternates. Stripes go on stops only, not on
+containers; a drag handle, which is not a stop, has none. Panes take a
+stripe of their own (below).
+
+The division has a counterpart in the Psyche architecture's two planes
+(cited, §1.4). Its noetic plane is "the plane of meaning, models, policy,
+and volition", where "decisions about what to compute are made"; its
+somatic plane "the plane of mass, motion, and contact with the wider
+world". Controls carry intent and authority, and sit above; data is what
+is manifest, and sits below. The record's own rule — "Planes are roles,
+not boards" — matches the choice of role, not provenance, as what places
+a stripe, and it notes that its planes "largely coincide" with the
+division between control and data planes, which the stripes would draw
+in an interface. One correspondence does not carry over: in Psyche the
+noetic plane is the typed one, while in an interface it is data that
+carries a type, its IS, and a control that carries none. The parallel is
+offered, as the record offers its own image of solar, telluric and lunar
+currents, as a design image.
+
+**Its colour says what the control does, then its state.** First the
+effect of acting on it, on the ladder the interchange Survey brings from
+Origin (SEED-O109): *safe*, which changes nothing; *idempotent*, which sets
+a value and can be repeated; *effecting*, which submits, creates or
+removes. Then status: a Save whose collection holds unsaved drafts, a
+field with an error. The colours would be a few named roles from the frame
+palette — a neutral stripe, the action colour, the effecting colour, a
+colour for status — with indigo kept for the keyboard's point
+(SEED-DRAFT-visuallanguage-O13).
+
+**It is part of the background.** The stripe is not a border but the
+lower or upper pixels of the control's own background, in another colour:
+
+```css
+background-image: linear-gradient(to top, var(--stripe) 0 3px, var(--fill) 3px);
+```
+
+A background is clipped by `border-radius`, so the stripe follows the
+rounded corners exactly, without the taper a border shows there; it sits
+inside the control's padding box, so it takes no height of its own; and
+`to bottom` turns it into a top stripe. The label's padding clears the
+stripe, so text never sits on it. Buttons take a stripe of 3px, and panes
+one of 4px, to be judged in a prototype.
+
+**Panes carry a stripe at the top,** in Inspinia's manner, given a job:
+its colour shows the pane's state — unsaved drafts, a refused submission
+— where a button's stripe shows a single control's.
+
+**What a transformation placed is marked by its block.** A component a
+branch attaches through an `:adapting` hook — a dialog for uploading a file
+to a list, a colour picker — is a block of its own, and is marked as a
+block, by a treatment of its edge or ground, saying that the branch added
+it and the form did not declare it. Its buttons keep their stripes as any
+others do (SEED-DRAFT-visuallanguage-O14).
+
+**Cautions.** Colour cannot be the only cue (WCAG 1.4.1), and effect and
+status must also be in a control's label, an icon or its accessible
+description. Forced-colours mode is believed to remove background images
+that are not URLs, gradients among them, so the stripe would vanish there;
+that is acceptable for a supplementary cue, provided a transparent border
+keeps the control's outline (see "Forced colours"), and should be tried in
+a browser. Designed as supplementary, a stripe needs no 3:1 contrast to
+meet WCAG 1.4.11. And no stripe should resemble the point, a 2px outline
+in blue.
+
+**In a terminal,** the same convention has two routes
+(SEED-DRAFT-visuallanguage-O15). On terminals in general, a bottom
+stripe is a coloured underline — the underline of SGR 4, coloured by
+SGR 58 where the terminal supports it — and a top stripe an overline,
+SGR 53, where supported. In Lexter it can be exact: a cell's glyphs are
+layers and masks, and its lines are glyphs, "a mask on the text in the
+text's color, or a layer beneath the text in their own" (LEXTER-D85,
+LEXTER-D88), so a stripe is a generated glyph, a band at the top or
+bottom of each cell, layered beneath the label in its own colour
+(LEXTER-D89) — within the control's own row, as in the browser.
+
 ### Segmented strips
 
 Seed's segmented controls chain buttons, inert titles and inputs, told
@@ -645,6 +756,28 @@ Variable widths are set in CSS with `font-stretch` or its newer name,
 `font-width`, as a percentage; the percentage form works in all the main
 browsers. Shipping fonts with Seed also removes the dependence on Google
 Fonts that yeti brings.
+
+### Type that says what a value is
+
+The type of a value — text, a number, a date — could be told by its
+typography rather than by colour, leaving colour to effect and status
+("Accent stripes"):
+
+- **dates and times:** bold digits, with their separators (`:`, `/`, `.`,
+  `-`) in the regular weight;
+- **numbers:** tabular figures (`font-variant-numeric: tabular-nums`),
+  aligned on the decimal point in columns;
+- **text:** the interface face, unmarked;
+- **keywords and symbols:** small capitals, or the monospaced face.
+
+The server would split a value into spans by kind of character as it
+renders. A screen reader reads the text unchanged, and weight survives
+forced-colours mode, which colour does not. In a terminal, bold is an SGR
+attribute, and in Lexter a choice of glyph from a bold font (LEXTER-D116).
+This is a use of IS in rendering, which the critique of the form ontology
+found rendering never makes (SEED-0023) and which the refactor names as a
+candidate for its second phase (SEED-0028); its first case comes with
+charting, which gives IS a specializer for times (SEED-D137).
 
 ## Icons
 
@@ -764,6 +897,10 @@ label read instead.
   this survey, and APCA's with an implementation not checked against its
   reference.
 - **Lexter's icons** are named but not explored.
+- **Accent stripes are untried.** Whether forced-colours mode removes the
+  gradient that draws them, which terminals colour underlines and draw
+  overlines, and how 3px and 4px look on Seed's controls and panes are all
+  unchecked.
 
 ## Relationship to Other Work
 
@@ -783,7 +920,18 @@ label read instead.
 - **SEED-0019 and SEED-0020:** the pinned libraries, including Bulma and
   yeti, which this survey's questions could change.
 - **LEXTER-0016 and LEXTER-0019:** Lexter's palettes, layers and masks,
-  and overprinting, which a palette and icons described once could reach.
+  and overprinting, which a palette and icons described once could reach,
+  and which could draw accent stripes as glyph layers within a cell.
+- **SEED-0023 and SEED-0028:** the critique of the form ontology and the
+  refactor answering it — rendering that never reads IS, which typography
+  by type would change, and the blocks a branch attaches, which
+  "Accent stripes" would mark.
+- **SEED-0029:** the charts whose IS specializer for times gives
+  typography by type its first case.
+- **SEED-0026:** the ladder of effects (SEED-O109) that a stripe's colour
+  would show.
+- **The Psyche architecture record** (cited): the noetic and somatic
+  planes, the design image behind the stripes' positions.
 
 ## Open Questions
 
@@ -859,3 +1007,31 @@ the opposite one, and may a person choose?
 How would Lexter draw Seed's icons — as glyph layers and masks, as tiles,
 or from pixel icons fitted to its cells — and how would that relate to
 the icons Seed draws in the browser? Left to its own discussion.
+
+### SEED-DRAFT-visuallanguage-O13 — The stripes' colours
+
+Which colours of the frame palette mark the three effects — safe,
+idempotent, effecting (SEED-O109) — and which mark status, such as unsaved
+drafts or an error? Where a control has both, as a Save with drafts
+pending, which shows? And how far apart must they be to be told apart,
+given that a stripe, as a supplementary cue, need not meet 3:1?
+
+### SEED-DRAFT-visuallanguage-O14 — Marking what a transformation placed
+
+A block a branch attaches through an `:adapting` hook is to be marked as
+a block. By what treatment — a rule along its leading edge, perhaps
+dashed, or a faintly different ground — and does the mark extend to the
+controls the Tier-1 defaults generate, such as a list's remove controls,
+which a modality supplies rather than a branch? Marking both would show
+everything the form did not declare; marking the attached blocks alone
+would show only what a branch chose to add. Either needs what was
+attached to be known when the tree is rendered, which the refactor's
+fifth step of its second phase would record (SEED-0028).
+
+### SEED-DRAFT-visuallanguage-O15 — Stripes in a terminal
+
+Which terminals colour underlines (SGR 58) and draw overlines (SGR 53),
+and do any colour an overline? Without them, what stands in for a stripe
+— a band of block elements in a row of its own, or nothing? And in
+Lexter, should a stripe be a generated glyph of fixed height, or a glyph
+whose height follows the cell's size?

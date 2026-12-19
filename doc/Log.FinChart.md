@@ -30,6 +30,8 @@ decisions:
   - SEED-DRAFT-fin-chart-log-D13
   - SEED-DRAFT-fin-chart-log-D14
   - SEED-DRAFT-fin-chart-log-D15
+  - SEED-DRAFT-fin-chart-log-D16
+  - SEED-DRAFT-fin-chart-log-D17
 ---
 
 # Financial Charts with KLineChart: Development Log
@@ -436,6 +438,51 @@ bars.
 **Alternatives:** Drafting every anchor at a drag's end — rejected, for
 the reason given. Identifiers made in the client — rejected: only the
 server knows the analysis's.
+
+### SEED-DRAFT-fin-chart-log-D16 — A widget naming a mode enters it when engaged, and the chart's mode binds its operations with Shift for the rest
+
+**Status:** Proposed
+**Context:** SEED-D143 makes panning, zooming, choosing a preset and
+removing the selected figure operations of the chart's mode. The
+keymapping architecture binds directions, triggers, modifier slots and
+the universal commands (SEED-0017); a local mode is pushed by the client
+(SEED-D69), as carrying an item is (SEED-D116). Engaging a stop clicks a
+control, or edits a field or an editor; the chart is a stop of neither
+kind. Drawing places anchors with the pointer, which no key does.
+**Decision:** A widget whose component names a mode, as its `keymode`,
+enters that mode when it is engaged, if the page's manifest has it, and
+leaves it when the point leaves the widget, or every local mode is left.
+The chart names `chart`: opaque, local and not reported, as carrying is.
+Left and Right pan by three bars and Up and Down zoom, as KLineChart's
+hotkeys did; `:alpha` — Shift on the keyboard — with Left or Right
+chooses the previous or next preset, announced, and Enter draws it;
+`:alpha` with Space removes the selected figure, at once; Escape cancels
+a drawing under way, or leaves the mode. A preset drawn from its control
+becomes the one chosen.
+**Alternatives:** Removal on Space alone — rejected: an operation written
+at once should not lie under a key pressed in passing. A widget pushing
+its own mode — rejected: every widget would repeat what the client's
+engagement can do once.
+
+### SEED-DRAFT-fin-chart-log-D17 — An add-on declares its modes with its client assets, and the portal's page carries them
+
+**Status:** Proposed
+**Context:** The page's `#main` carries the manifest of modes the client
+binds (SEED-D69), built from a fixed list. An add-on declares its client
+assets for a portal to gather (SEED-DRAFT-fin-chart-log-D8). The page,
+`index.html`, is built by the portal, while `int.js`, Seed's own client,
+is tested against a build without add-ons.
+**Decision:** `declare-client-assets` takes `:keymodes`, the names of the
+modes an add-on defines, and the page's manifest carries them after the
+standard modes, with their Mousetrap combos. The page is the portal's:
+its test of being current moves from `seed.client.test`, which loads no
+add-on, to `seed.fin-chart.test`, which builds it with the portal's
+add-ons loaded. Rebuild it with `(portal.demo1::portal-browser-faculties
+:index)`.
+**Alternatives:** The add-ons' modes sent in `ext.js` and merged by the
+client — rejected (SEED-0029's step 6b, at the steward's choice): the
+page already names its portal, and the merge would be code for a
+boundary the page does not keep.
 
 ## Update 2026-12-16 — Step 1: the systems
 
@@ -1484,7 +1531,7 @@ Log at `37bd832` and `33378a2`.
 
 ## Update 2026-12-18 — Step 6a: editing on the chart
 
-Step 6a of SEED-0029: figures selected, dragged, drawn and removed on the
+Landed at `85b9a17`: step 6a of SEED-0029, figures selected, dragged, drawn and removed on the
 chart, reported to the figures' form (SEED-D136, SEED-D142), with
 KLineChart's hotkeys disabled (SEED-D143).
 
@@ -1498,7 +1545,8 @@ form's fields for each point. A chart so answered unlocks its figures:
 - **Selection:** a figure pressed is selected for its form, unless it is
   already, through the client's queue, so that a figure dragged before it
   was selected is selected before its drafts are checked (SEED-D142).
-- **Dragging:** when a drag ends, the chart drafts the time and value of
+- **Dragging:** when a drag ends, the chart
+  (`mod/seed.mod.fin-chart/client.lisp:+chart-component+@85b9a17`) drafts the time and value of
   each anchor the drag moved, as the form presents them — ISO 8601 text,
   or a count to two places in a blind view, and the value with all the
   places of its precision — naming the figure as their record
@@ -1515,7 +1563,8 @@ form's fields for each point. A chart so answered unlocks its figures:
   chart starts, and its removal of a figure on a right-click is prevented,
   since the file would keep it.
 
-The `:chart` branch draws each figure as its drafts in the figures' form
+The `:chart` branch (`systems/abcd/seed.lisp:drafted-figures@85b9a17`)
+draws each figure as its drafts in the figures' form
 leave it, for the analysis they were made in, so that a figure dragged,
 or edited in the form, and left for another is drawn where it was left
 (SEED-D141); a figure whose drafts cannot be read is drawn as stored. A
@@ -1525,23 +1574,26 @@ its next reload.
 ### Creating and removing figures
 
 The figures' branch gains two actions, written at once (SEED-D136).
-`create` reads a figure drawn on the chart — its preset's template and
-its anchors as the form presents them — with `new-figure`, in
-`seed.mod.fin-chart`, gives it the next identifier, writes it with its
-preset's defaults, and selects it. `remove`, from Remove figure in the
-selected figure's form, clears the figure's drafts, removes it from the
+`create` (`systems/abcd/seed.lisp:figures-create@85b9a17`) reads a figure
+drawn on the chart — its preset's template and
+its anchors as the form presents them — with
+`mod/seed.mod.fin-chart/form.lisp:new-figure@85b9a17`, gives it the next identifier, writes it with its
+preset's defaults, and selects it. `remove` (`systems/abcd/seed.lisp:figures-remove@85b9a17`), from Remove
+figure in the selected figure's form, clears the figure's drafts, removes it from the
 file, and selects none. Creating a figure without a pointer is left open
 (SEED-O131).
 
 ### What the chart asked of `modulate2` and the client
 
 - **Controls running operations** (SEED-DRAFT-fin-chart-log-D14):
-  `make-control`'s `:operation`, rendered as `data-seed-operation` and
+  `modulate2/modulate2.lisp:make-control@85b9a17`'s `:operation`, rendered as `data-seed-operation` and
   `data-seed-arguments`, which the client runs from its library of
   handlers with `seed-run-operation`, posting nothing.
-- **Another branch's drafts**: `branch-drafts`, for a branch that draws
+- **Another branch's drafts**:
+  `modulate2/modulate2.lisp:branch-drafts@85b9a17`, for a branch that draws
   what another's view declares.
-- **A view reloaded alone**: the client's `seed-reload-view`
+- **A view reloaded alone**: the client's
+  `platform/browser/pla.browser.maple/maple.lisp:seed-reload-view@85b9a17`
   (SEED-DRAFT-fin-chart-log-D13).
 
 ### Tests
@@ -1585,7 +1637,7 @@ the page.
 
 ### Verification
 
-Table: The test systems after step 6a.
+Table: The test systems at `85b9a17`.
 
 | Main system | Test system | Checks | Result |
 |---|---|---|---|
@@ -1633,7 +1685,8 @@ files, which `git restore systems/abcd/analyses/` puts back after:
 
 ### Files
 
-Table: Files changed in step 6a.
+Table: Files changed in step 6a: the code at `85b9a17`, this Log at
+`7a65dd9`.
 
 | File | Action | Description |
 |---|---|---|
@@ -1650,11 +1703,140 @@ Table: Files changed in step 6a.
 | `test/client/client.test.js`, `test/helpers-client.lisp` | Modified | Operations and views reloaded, in jsdom; the fixture of a control running an operation |
 | `doc/Log.FinChart.md` | Modified | This section and its decisions |
 
+## Update 2026-12-18 — Step 6b: the chart's keys
+
+Step 6b of SEED-0029: the chart's mode in the keymapping architecture,
+entered by engaging the chart, and an add-on's modes carried by the
+page's manifest (SEED-D143).
+
+### The chart's mode
+
+`seed.mod.fin-chart` defines the mode `chart`, in a new file, `keys.lisp`
+(SEED-DRAFT-fin-chart-log-D16): Left and Right pan, Up and Down zoom,
+Shift with Left or Right chooses a preset, Enter draws it, Shift with
+Space removes the selected figure, and Escape cancels a drawing or
+leaves. The chart registers the operations in the client's library of
+handlers when it starts, each acting on the chart at the point, or in the
+pane of the control that runs it, and announces what it chose, drew and
+removed. An editable chart's reply carries its presets, each its
+template's name and label, for the mode to choose among. The chart's
+component names its mode, as its `keymode`, and announces it when it is
+entered.
+
+### Widget modes
+
+The client's engagement of a stop enters the mode the widget there names,
+if the manifest has it, and tells the widget; the point leaving the
+widget, or the universal command leaving every mode, leaves it
+(`seed-nav-enter-widget-mode`, `seed-nav-leave-widget-mode`).
+
+### The page's manifest
+
+`declare-client-assets` takes `:keymodes`, and the page's manifest
+carries the modes of the add-ons loaded after the standard ones, the
+chart's among them, with their combos
+(SEED-DRAFT-fin-chart-log-D17). The portal's page is rebuilt, its
+manifest gaining the chart's mode alone, and the test of its being
+current moves to `seed.fin-chart.test`; `seed.client.test`, which loads no
+add-on, keeps its test of the manifest a fresh page carries.
+
+### Tests
+
+- `seed.mod.fin-chart.test`: the chart's mode binding its operations, on
+  the keyboard removal on Shift with Space; the add-on declaring its mode
+  with its client assets; an editable chart sent its presets, and a chart
+  not editable none; and, in Node, the chart naming its mode and
+  announcing it, the arrows panning by three bars and zooming, presets
+  chosen in turn and wrapping, each announced, and the chosen one drawn,
+  a preset drawn from its control becoming the one chosen, Escape
+  cancelling a drawing and else leaving the mode, the selected figure
+  removed at once and the chart's figures shown afresh, and nothing
+  removed, with an announcement, when none is selected. The step's own
+  fault — a template given to the chart's drawing, but not among its
+  presets, drawn as the chosen preset — was caught by step 6a's test.
+- `seed.client.test`: in jsdom, engaging a widget that names a mode
+  entering it and telling the widget, and the point leaving the widget
+  leaving the mode; and a widget naming a mode the manifest lacks
+  entering none. Its test of the tracked page moves.
+- `seed.fin-chart.test`: the portal's page being the page the current
+  sources build, its manifest carrying the chart's mode; it failed
+  against the page before the rebuild.
+
+Ten mutants were run, each failing the tests meant for it: the add-ons'
+modes left out of the manifest; an editable chart sent no presets;
+removal bound to Space alone, which failed the test of the mode and of
+the page; in the component, panning one way only, presets chosen without
+wrapping, Escape leaving a drawing under way, a preset's control drawing
+the chosen preset rather than its own, and the chart naming another mode;
+and, in the client, engaging entering no widget's mode, and the point
+leaving a widget leaving its mode on.
+
+### Verification
+
+Table: The test systems after step 6b.
+
+| Main system | Test system | Checks | Result |
+|---|---|---|---|
+| `seed.generate` | `seed.generate.test` | 65 | All pass |
+| `seed.modulate2` | `seed.modulate2.test` | 520 | All pass |
+| `seed.keys` | `seed.keys.test` | 133 | All pass |
+| `seed.bridge.classic` | `seed.bridge.classic.test` | 34 | All pass |
+| `portal.demo1` | `seed.cms.test` | 299 | All pass |
+| `pla.browser.maple` | `seed.client.test` | 73, and 87 jsdom tests | All pass |
+| `seed.contact.http` | `seed.contact.http.test` | 39 | All pass |
+| `seed.app.fin-chart` | `seed.app.fin-chart.test` | 215 | All pass |
+| `seed.mod.fin-chart` | `seed.mod.fin-chart.test` | 117, and 33 tests in Node | All pass |
+| `abcd` | `seed.fin-chart.test` | 139 | All pass |
+
+The new sources give no warning. The portal's `index.html`, `int.js` and
+`ext.js` are rebuilt.
+
+### The check in a browser
+
+For the steward, after a restart, with a screen reader's announcements
+or the page's live region in view; the checks change the prototypes'
+files, which `git restore systems/abcd/analyses/` puts back after:
+
+1. Move the point to the chart and press Enter: "Chart: the arrows pan
+   and zoom; Escape leaves" is announced.
+2. Left and Right pan the bars, Up and Down zoom; the point stays on the
+   chart, and nothing else on the page moves.
+3. Shift with Right, then Right again: "Channel", "Note" and so on are
+   announced in turn, wrapping at the end.
+4. Enter: "Drawing a …: place its anchors on the chart" is announced;
+   Escape cancels it, and "Drawing cancelled." is announced. Enter again,
+   and click its anchors: the figure is created and selected, as in step
+   6a.
+5. With a figure selected, Shift with Space: it is removed from the chart,
+   the list and the file, and "Removed …" is announced; with none
+   selected, "No figure is selected."
+6. Escape, with no drawing: "Left the chart."; the arrows move the point
+   through the pane again. Engaging the chart and moving the point off it
+   with the mouse leaves its mode too.
+7. A preset chosen from the chart's bank and then Shift with Right in the
+   chart's mode announces the preset after it.
+8. No error is logged, in the browser or on the server.
+
+### Files
+
+Table: Files changed in step 6b.
+
+| File | Action | Description |
+|---|---|---|
+| `mod/seed.mod.fin-chart/keys.lisp` | Created | The chart's mode |
+| `mod/seed.mod.fin-chart/client.lisp` | Modified | The presets in an editable chart's data; the mode declared; the component's mode and operations |
+| `mod/seed.mod.fin-chart/seed.mod.fin-chart.asd` | Modified | `seed.keys`; the file |
+| `mod/seed.mod.fin-chart/test/test-client.lisp`, `test/node/component.test.js` | Modified | The mode, its declaration and the presets; the operations, in Node |
+| `platform/browser/pla.browser.common/common.lisp`, `package.lisp` | Modified | `:keymodes` among an add-on's client assets |
+| `platform/browser/pla.browser.maple/maple.lisp` | Modified | The add-ons' modes in the manifest; widget modes |
+| `portals/portal.demo1/ui-browser/index.html`, `build/int.js`, `build/ext.js` | Modified | The page, the client and the add-ons' scripts, rebuilt |
+| `test/test-chart.lisp` | Modified | The portal's page current |
+| `test/test-client.lisp`, `helpers-client.lisp`, `client/client.test.js` | Modified | The tracked page's test moved; the fixture of a chart's widget; widget modes, in jsdom |
+| `doc/Log.FinChart.md` | Modified | This section and its decisions; step 6a's commits |
+
 ## Outstanding Work
 
-- Step 6b, the chart's keys: its mode, and add-ons' modes in the page's
-  manifest (SEED-D143). Creating a figure without a pointer is open
-  (SEED-O131).
+- Creating a figure without a pointer is open (SEED-O131).
 - Steps 7 and 8, as SEED-0029's Roadmap gives them.
 - Later: references to shared parameters (SEED-O128); counts
   of calendar units and prices rescaled in a blind view
