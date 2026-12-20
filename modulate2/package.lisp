@@ -30,6 +30,14 @@
            #:define-axis-entry
            #:axis-error
            #:axis-error-message
+           ;; renderers, a table per medium (SEED-0028, step B4)
+           #:define-renderer
+           #:renderer
+           #:renderer-name
+           #:renderer-rank
+           #:select-renderer
+           #:render-body
+           #:provisioning-modality
            ;; manifestation classes
            #:manifestation
            #:mfn-atom

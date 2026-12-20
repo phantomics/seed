@@ -453,7 +453,7 @@ test('a widget naming a mode the manifest lacks enters none', async (t) => {
 });
 
 
-// List fields (SEED-DRAFT-classiccms-D22): a list field's value is its
+// List fields (SEED-D95): a list field's value is its
 // items', and adding or removing an item posts an edit of its draft, not
 // an action.
 

@@ -18,7 +18,7 @@
 ;;;; In the browser, a point is a list of a time, in milliseconds since the
 ;;;; Unix epoch, and a value as the decimal it is, a double float: computing
 ;;;; there only draws, and nothing it computes is stored
-;;;; (SEED-DRAFT-fin-chart-log-D2).  Parameters are an object keyed by their
+;;;; (SEED-D146).  Parameters are an object keyed by their
 ;;;; names: a choice as the lowercase name of its keyword, ratios as an
 ;;;; array of percentages, text as a string.
 

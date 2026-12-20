@@ -1,7 +1,7 @@
 ;;;; test/test-bridge.lisp
 ;;;;
-;;;; Tests of the Classic→fx bridge (SEED-DRAFT-classiccms-D19 to
-;;;; SEED-DRAFT-classiccms-D21): finding a panel's lens, and generating one
+;;;; Tests of the Classic→fx bridge (SEED-D92 to
+;;;; SEED-D94): finding a panel's lens, and generating one
 ;;;; field for each of its properties from the slot's metadata, the lens's
 ;;;; display mode and whether the branch can write the slot.
 

@@ -3,7 +3,7 @@
 ;;;; Exact numbers.  Prices are kept as integers in units of their series'
 ;;;; precision — 1.23456 at a precision of 5 is 123456 — and what is derived
 ;;;; from them as exact rationals, so that no value drifts through binary
-;;;; floating point (SEED-DRAFT-fin-chart-log-D2).  Files write readable
+;;;; floating point (SEED-D146).  Files write readable
 ;;;; decimals; a decimal read as a float is recovered exactly from its
 ;;;; shortest printed form, which is the decimal written.
 

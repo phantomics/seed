@@ -29,6 +29,7 @@
 (def-suite m2-adapting   :in modulate2 :description "The second tier: :adapting processors applied by manifest")
 (def-suite m2-renderings :in modulate2 :description "Renderings: the passes' results kept beside the tree, which rendering leaves unchanged")
 (def-suite m2-axes       :in modulate2 :description "The axes as objects: terms and typed entries, declared, checked and written back")
+(def-suite m2-renderers  :in modulate2 :description "Renderers: a table per medium, chosen by tests over the axes and ranks")
 
 ;;; -----------------------------------------------------------------------
 ;;; Helpers
@@ -113,6 +114,12 @@
              (maphash (lambda (key definition) (setf (gethash key copy) definition))
                       seed.modulate2::*axis-entries*)
              copy)))
+     ,@body))
+
+(defmacro with-clean-renderers (() &body body)
+  "Run BODY with a table of renderers of its own, holding those registered,
+   so that the renderers BODY registers leave no trace."
+  `(let ((seed.modulate2::*renderers* (copy-list seed.modulate2::*renderers*)))
      ,@body))
 
 (defmacro in-cms ((&optional (branch :cms)) &body body)

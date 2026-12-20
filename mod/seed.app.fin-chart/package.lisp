@@ -7,7 +7,7 @@
   (:export ;; times (SEED-D134)
            #:parse-time
            #:format-time
-           ;; exact numbers (SEED-DRAFT-fin-chart-log-D2)
+           ;; exact numbers (SEED-D146)
            #:parse-decimal
            #:to-units
            #:units-text

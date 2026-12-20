@@ -113,7 +113,7 @@
 (defun figure-form (figure)
   "FIGURE's stored form: its definition's name, its identifier, its anchors
    as ISO 8601 times and values, and every parameter, in its definition's
-   order (SEED-DRAFT-fin-chart-log-D3).  Values and ratios are numbers that
+   order (SEED-D147).  Values and ratios are numbers that
    print as readable decimals, when the float format the form is printed
    with is double-float."
   (list* (definition-name (figure-definition figure))

@@ -5,7 +5,7 @@
 ;;;; that weekends and sessions take no counts.  A time between two bars is
 ;;;; the fraction of the way between their counts, and a time beyond the
 ;;;; bars is counted by the nearest interval, as the chart places times
-;;;; (SEED-DRAFT-fin-chart-log-D6).  The chart is sent each count as a
+;;;; (SEED-D150).  The chart is sent each count as a
 ;;;; synthetic timestamp, a count's worth of days from a fixed origin, never
 ;;;; the series' own times.  All of it is exact.
 

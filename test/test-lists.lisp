@@ -1,8 +1,8 @@
 ;;;; test/test-lists.lisp
 ;;;;
-;;;; Tests for labels declared beside names (SEED-DRAFT-classiccms-D23) and
+;;;; Tests for labels declared beside names (SEED-D96) and
 ;;;; for list fields, edited on the server as drafts
-;;;; (SEED-DRAFT-classiccms-D22).
+;;;; (SEED-D95).
 
 (in-package #:seed.modulate2.test)
 

@@ -143,11 +143,19 @@
                                      \"focus\":\"@0/#0/title\",\"visited\":{\"@0\":\"#0\",\"@0/#0\":\"title\"},
                                      \"modes\":[\"field-editing\"],\"state\":{}}")))
       (view "tags" (lambda () (render-view (tag-form))))
+      ;; The chart's renderer is its add-on's, which the client's tests do
+      ;; not load; a stand-in renders the element its component fills.
       (view "chart" (lambda ()
-                      (render-view (dx (:as :page)
-                                       (dx (:as :chart :by :provision-chart :label "Chart")
-                                           (list :demo.access :cms))
-                                       (dx (:by :entering :name :key) "")))))
+                      (let ((seed.modulate2::*renderers* (copy-list seed.modulate2::*renderers*)))
+                        (define-renderer :provision-chart ((medium seed.modulate::uim-web) m)
+                          :rank 20
+                          :test (eq :provision-chart (provisioning-modality (mfn-by m)))
+                          `(:div :class "mfn-provision provision-chart" :x-data "seedChart"
+                                 :aria-label ,(mfn-label m)))
+                        (render-view (dx (:as :page)
+                                         (dx (:as :chart :by :provision-chart :label "Chart")
+                                             (list :demo.access :cms))
+                                         (dx (:by :entering :name :key) ""))))))
       (view "operation" (lambda ()
                           (render-view (dx (:as :controls)
                                            (make-control :run "Run" :operation '(:test :run "x" :next))))))

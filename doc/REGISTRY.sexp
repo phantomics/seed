@@ -329,3 +329,4 @@
 (:id "SEED-0031" :kind :document :draft "SEED-DRAFT-form-ontology-log" :path "doc/Log.FormOntology.md" :date "2026-12-20" :by "Andrew Sengul")
 (:id "SEED-D164" :kind :decision :draft "SEED-DRAFT-form-ontology-log-D1" :host "SEED-0031" :date "2026-12-20" :by "Andrew Sengul")
 (:id "SEED-D165" :kind :decision :draft "SEED-DRAFT-form-ontology-log-D2" :host "SEED-0031" :date "2026-12-20" :by "Andrew Sengul")
+(:id "SEED-D166" :kind :decision :draft "SEED-DRAFT-form-ontology-log-D3" :host "SEED-0031" :date "2026-12-20" :by "Andrew Sengul")

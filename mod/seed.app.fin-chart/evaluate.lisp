@@ -17,7 +17,7 @@
 ;;;; earlier anchor's time to the later's; one in time runs from the lower
 ;;;; anchor's value to the higher's, extended both ways.  Every number is
 ;;;; exact: an integer, or a rational where a ratio falls between units,
-;;;; rounded only where it is shown or drawn (SEED-DRAFT-fin-chart-log-D2).
+;;;; rounded only where it is shown or drawn (SEED-D146).
 
 (in-package #:seed.app.fin-chart)
 

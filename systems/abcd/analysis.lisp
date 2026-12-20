@@ -8,7 +8,7 @@
 ;;;; read and written through Philo, which reads with *READ-EVAL* false, so
 ;;;; nothing in it is run.  Numbers are read and printed with double floats
 ;;;; as the default, so that a decimal reads as the number it writes and
-;;;; prints as it was written (SEED-DRAFT-fin-chart-log-D2).  An analysis
+;;;; prints as it was written (SEED-D146).  An analysis
 ;;;; whose properties say :blind t is viewed blind (SEED-D140): its file
 ;;;; keeps its real times, and the chart is shown counts of bars.
 

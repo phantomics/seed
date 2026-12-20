@@ -407,7 +407,7 @@
            :initform nil
            :initarg  :label
            :documentation "The text people see for the node, as :name is the program's
-                          (SEED-DRAFT-classiccms-D23).  A field without one is labelled
+                          (SEED-D96).  A field without one is labelled
                           with its name.")
    (%context :accessor mfn-context
              :initform seed.generate:*branch-context*
@@ -964,7 +964,7 @@
   "Tier-1 :extending for a sequence that is not a field — STUB.  An 'add
    item' action for the branch should be returned for the sequence's own
    header; not yet implemented.  A list field's entry and add control are
-   rendered with it (SEED-DRAFT-classiccms-D22)."
+   rendered with it (SEED-D95)."
   (declare (ignore medium node))
   ;; TODO: return an add-item control for NODE's own header.
   nil)
@@ -1042,7 +1042,7 @@
 
 (defparameter +list-modalities+ '(:extending :reducing)
   "Modalities whose sequence, when named, is a list field: a field whose value
-   is the list of its items' values (SEED-DRAFT-classiccms-D22).")
+   is the list of its items' values (SEED-D95).")
 
 (defun collection-node-p (node)
   (and (typep node 'manifestation) (member :collecting (mfn-by node))))
@@ -1534,77 +1534,128 @@
   (loop :for role :in (mfn-as m)
         :thereis (rest (assoc role +editor-languages+))))
 
-(defun generate-provisioned (medium m)
-  "Generate HTML for a provisioned manifestation.  Called from the mfn-atom
-   and mfn-sequence primary methods when a :provision-* modality is present."
-  (let* ((prov (provisioning-modality (mfn-by m)))
-         (name (mfn-name m))
-         (value (mfn-value m)))
-    (case prov
-      (:provision-text
-       ;; CodeMirror text editor.  Value is (system branch) for server-fetched
-       ;; content, or a string for direct content.
-       (let* ((sys-branch (and (listp value) (= 2 (length value)) value))
-              (system (first sys-branch))
-              (branch (second sys-branch))
-              (token  (if sys-branch
-                          (format nil "cm-texteditor-~a-~a"
-                                  (string-downcase (string system))
-                                  (string-downcase (string branch)))
-                          (format nil "cm-~a" (or (and name (string-downcase (string name)))
-                                                  "editor")))))
-         ;; The registered seedEditor component (SEED-D32): server-fetched
-         ;; content is loaded from the branch its parameters name, through
-         ;; that branch's text protocol, which supplies any draft; direct
-         ;; content is the text, or its draft.  Its language follows the
-         ;; field's AS format role (SEED-D30).  A named editor is a field.
-         (let* ((language (editor-language m))
-                (params (append (and sys-branch
-                                     (list :system (string-downcase (string system))
-                                           :branch (string-downcase (string branch))))
-                                (and language (list :language language))))
-                (editor `(:div :id ,token
-                               :class "mfn-provision provision-text"
-                               :x-data "seedEditor"
-                               ,@(and params
-                                      (list :data-seed-params (seed.generate::json-convert-to params)))
-                               ,@(unless sys-branch
-                                   (list :data-content (or (field-draft-value m)
-                                                           (if (stringp value) value ""))))
-                               ,@(and (mfn-label m) (list :aria-label (mfn-label m)))
-                               ,@(field-attributes m)
-                               ,@(error-attributes m))))
-           (if (error-message m)
-               `(:div :class "mfn-field" ,editor ,@(error-message m))
-               editor))))
+;;; ===================================================================
+;;; SECTION: Renderers — a table per medium (SEED-0028, step B4)
+;;; ===================================================================
 
-      (:provision-sheet
-       ;; Stub: canvas-datagrid.
-       `(:div :class "mfn-provision provision-sheet"
-              ,@(when name (list :id (string-downcase (string name))))))
+;;; How a node is rendered is chosen from a table, not a closed `case`
+;;; (SEED-O88): each renderer is registered for a medium's class, with a
+;;; test over the node's axes — IS among them — and a rank; the renderer
+;;; whose test passes with the highest rank renders the node, the latest
+;;; registered among equals, so that an add-on registers its own, or
+;;; overrides one, as JSON Forms ranks its testers and Causeway chains its
+;;; factories (SEED-0024).  Renderers return the node's body; the generate
+;;; methods add what every node of their class takes, as a header of
+;;; controls.
 
-      (:provision-chart
-       ;; The registered component seedChart (SEED-D138), which a charting
-       ;; add-on supplies to the client: its value is (system branch), the
-       ;; branch it loads its bars and figures from.
-       (let ((sys-branch (and (listp value) (= 2 (length value)) value)))
-         `(:div :class "mfn-provision provision-chart"
-                :x-data "seedChart"
-                :style "height: 32rem"
-                ,@(when name (list :id (string-downcase (string name))))
-                ,@(and sys-branch
-                       (list :data-seed-params
-                             (seed.generate::json-convert-to
-                              (list :system (string-downcase (string (first sys-branch)))
-                                    :branch (string-downcase (string (second sys-branch)))))))
-                ,@(and (mfn-label m) (list :aria-label (mfn-label m))))))
+(defstruct (renderer (:copier nil))
+  "A renderer: its NAME; the class of MEDIUM it renders for; TEST, a
+   function of a node, true if it renders it; RANK, a number, higher
+   preferred; FUNCTION, of the medium and the node, returning the node's
+   body; and its DOCUMENTATION."
+  name medium test (rank 0) function documentation)
 
-      (:provision-graph
-       ;; Stub: SVG graph editor.
-       `(:div :class "mfn-provision provision-graph"
-              ,@(when name (list :id (string-downcase (string name))))))
+(defvar *renderers* nil
+  "The renderers registered, the latest first.")
 
-      (otherwise nil))))
+(defun register-renderer (renderer)
+  "Make RENDERER the one its name names, the latest registered."
+  (setf *renderers* (cons renderer (remove (renderer-name renderer) *renderers*
+                                           :key #'renderer-name)))
+  renderer)
+
+(defmacro define-renderer (name ((medium-var medium-class) node-var) &body body)
+  "Register the renderer NAME for media of MEDIUM-CLASS: BODY, with
+   MEDIUM-VAR and NODE-VAR bound, returns a node's body.  BODY may begin
+   with a documentation string, then :RANK, a number (0 by default), and
+   :TEST, a form over NODE-VAR, true for the nodes it renders (every node,
+   by default)."
+  (let ((documentation (and (stringp (first body)) (rest body) (pop body)))
+        (rank 0) (test t))
+    (loop :while (member (first body) '(:rank :test))
+          :do (ecase (pop body)
+                (:rank (setf rank (pop body)))
+                (:test (setf test (pop body)))))
+    `(register-renderer
+      (make-renderer :name ,name :medium ',medium-class :rank ,rank
+                     :documentation ,documentation
+                     :test (lambda (,node-var) (declare (ignorable ,node-var)) ,test)
+                     :function (lambda (,medium-var ,node-var)
+                                 (declare (ignorable ,medium-var ,node-var))
+                                 ,@body)))))
+
+(defun select-renderer (medium node)
+  "The renderer of NODE for MEDIUM: of those registered for its class whose
+   test NODE passes, the one of highest rank, the latest registered among
+   equals; or NIL."
+  (let ((chosen nil))
+    (dolist (renderer *renderers* chosen)
+      (when (and (typep medium (renderer-medium renderer))
+                 (funcall (renderer-test renderer) node)
+                 (or (null chosen) (> (renderer-rank renderer) (renderer-rank chosen))))
+        (setf chosen renderer)))))
+
+(defun render-body (medium node)
+  "NODE's body for MEDIUM, as its renderer gives it, or NIL if none renders
+   it."
+  (let ((renderer (select-renderer medium node)))
+    (and renderer (funcall (renderer-function renderer) medium node))))
+
+(defun provisioning-p (node kind)
+  "True if NODE's BY provisions KIND, as :provision-text."
+  (eq kind (provisioning-modality (mfn-by node))))
+
+;;; Provisioned nodes, ranked above the modalities', since a provisioned
+;;; node's widget is what engages with it.  The chart's renderer is its
+;;; add-on's (seed.mod.fin-chart).
+
+(define-renderer :provision ((medium seed.modulate::uim-web) m)
+  "A provisioned node no renderer of its own renders, as a sheet or a graph
+   is now: an element marked with its kind, which a widget may fill."
+  :rank 15
+  :test (provisioning-modality (mfn-by m))
+  `(:div :class ,(format nil "mfn-provision ~(~a~)" (provisioning-modality (mfn-by m)))
+         ,@(when (mfn-name m) (list :id (string-downcase (string (mfn-name m)))))))
+
+(define-renderer :provision-text ((medium seed.modulate::uim-web) m)
+  "The text editor, the registered seedEditor component (SEED-D32):
+   server-fetched content, when the value is (system branch), loaded from
+   the branch its parameters name, through that branch's text protocol,
+   which supplies any draft; direct content the text, or its draft.  Its
+   language follows the field's AS format role (SEED-D30).  A named editor
+   is a field."
+  :rank 20
+  :test (provisioning-p m :provision-text)
+  (let* ((name (mfn-name m))
+         (value (mfn-value m))
+         (sys-branch (and (listp value) (= 2 (length value)) value))
+         (system (first sys-branch))
+         (branch (second sys-branch))
+         (token  (if sys-branch
+                     (format nil "cm-texteditor-~a-~a"
+                             (string-downcase (string system))
+                             (string-downcase (string branch)))
+                     (format nil "cm-~a" (or (and name (string-downcase (string name)))
+                                             "editor"))))
+         (language (editor-language m))
+         (params (append (and sys-branch
+                              (list :system (string-downcase (string system))
+                                    :branch (string-downcase (string branch))))
+                         (and language (list :language language))))
+         (editor `(:div :id ,token
+                        :class "mfn-provision provision-text"
+                        :x-data "seedEditor"
+                        ,@(and params
+                               (list :data-seed-params (seed.generate::json-convert-to params)))
+                        ,@(unless sys-branch
+                            (list :data-content (or (field-draft-value m)
+                                                    (if (stringp value) value ""))))
+                        ,@(and (mfn-label m) (list :aria-label (mfn-label m)))
+                        ,@(field-attributes m)
+                        ,@(error-attributes m))))
+    (if (error-message m)
+        `(:div :class "mfn-field" ,editor ,@(error-message m))
+        editor)))
 
 ;;; ===================================================================
 ;;; SECTION: Layout — CSS grid positioning for sequence items
@@ -1707,7 +1758,7 @@
   (and (mfn-name m) (format nil "seed-label-~a" (lisp->camel-case (mfn-name m)))))
 
 (defun field-label (m)
-  "The label of M (SEED-DRAFT-classiccms-D23): its own, or else its name."
+  "The label of M (SEED-D96): its own, or else its name."
   (or (mfn-label m)
       (and (mfn-name m) (lisp->camel-case (mfn-name m)))
       ""))
@@ -1792,117 +1843,143 @@
    would be dragged in its item's place."
   '(:span :class "mfn-drag-handle" :aria-hidden "true" "⠿"))
 
-(defmethod generate ((medium seed.modulate::uim-web) (m mfn-atom))
-  "Generate HTML for an atomic manifestation, wrapping it with a header when
-   the rendering gave it controls (e.g. a per-item remove button)."
-  (when (member :drag-handle (mfn-as m))
-    (return-from generate (drag-handle-element)))
+;;; An atom's renderers, by its first modality, as its `case` chose them.
+
+(defun first-modality-p (node &rest modalities)
+  "True if NODE's first modality is one of MODALITIES."
+  (and (member (first (mfn-by node)) modalities) t))
+
+(define-renderer :drag-handle ((medium seed.modulate::uim-web) m)
+  "A drag handle (SEED-D114), marked by its AS."
+  :rank 30
+  :test (member :drag-handle (mfn-as m))
+  (drag-handle-element))
+
+(define-renderer :control ((medium seed.modulate::uim-web) m)
+  "A control: a button the client's delegated listener handles by its
+   data-action, posting data-args and data-target, and gathering the
+   collection named by data-seed-submits; or, if its BY's entry :operation
+   names one, running that operation in the client, posting no action."
+  :rank 10
+  :test (and (typep m 'mfn-atom) (first-modality-p m :activating :submitting))
+  (destructuring-bind (&key action label target args) (mfn-value m)
+    (let ((operation (axis-entry (mfn-by-axis m) :operation)))
+      `(:button :class ,(format nil "button mfn-control~@[ ~a~]"
+                                (when action (string-downcase (string action))))
+                ,@(when (and action (not operation))
+                    (list :data-action (string-downcase (string action))))
+                ,@(when operation (operation-attributes operation))
+                ,@(when args
+                    (list :data-args (seed.generate::json-convert-to args)))
+                ,@(when target
+                    (list :data-target (navigation-key-string target)))
+                ,@(field-attributes m)
+                ,(or label "")))))
+
+(define-renderer :entering ((medium seed.modulate::uim-web) m)
+  "A field entered as text, labelled, with its draft if it has one."
+  :rank 10
+  :test (and (typep m 'mfn-atom) (first-modality-p m :entering))
   (let* ((value (mfn-value m))
-         (by   (mfn-by m))
-         (as   (mfn-as m))
-         (modality (first by))
-         (provisioned (and (provisioning-modality by)
-                           (generate-provisioned medium m)))
-         (body
-           (or provisioned
-            (case modality
-             ((:activating :submitting)
-              ;; A control: a button the client's delegated listener handles
-              ;; by its data-action, posting data-args and data-target, and
-              ;; gathering the collection named by data-seed-submits.
-              (destructuring-bind (&key action label target args
-                                   &aux (operation (axis-entry (mfn-by-axis m) :operation)))
-                  value
-                `(:button :class ,(format nil "button mfn-control~@[ ~a~]"
-                                          (when action (string-downcase (string action))))
-                          ;; A control running an operation in the client
-                          ;; posts no action.
-                          ,@(when (and action (not operation))
-                              (list :data-action (string-downcase (string action))))
-                          ,@(when operation (operation-attributes operation))
-                          ,@(when args
-                              (list :data-args (seed.generate::json-convert-to args)))
-                          ,@(when target
-                              (list :data-target (navigation-key-string target)))
-                          ,@(field-attributes m)
-                          ,(or label ""))))
+         (display-value (or (field-draft-value m)
+                            (if value (princ-to-string value) "")))
+         (field-name (or (and (mfn-name m) (lisp->camel-case (mfn-name m))) "")))
+    `(:div :class "mfn-atom entering"
+           ,(label-element m)
+           (:input :class "input" :type "text"
+                   :value ,display-value
+                   :name ,field-name
+                   ,@(labelled-by m)
+                   ,@(field-attributes m)
+                   ,@(error-attributes m))
+           ,@(error-message m))))
 
-             (:entering
-              (let ((display-value (or (field-draft-value m)
-                                       (if value (princ-to-string value) "")))
-                    (field-name (or (and (mfn-name m) (lisp->camel-case (mfn-name m))) "")))
-                `(:div :class "mfn-atom entering"
-                       ,(label-element m)
-                       (:input :class "input" :type "text"
-                               :value ,display-value
-                               :name ,field-name
-                               ,@(labelled-by m)
-                               ,@(field-attributes m)
-                               ,@(error-attributes m))
-                       ,@(error-message m))))
+(define-renderer :choosing ((medium seed.modulate::uim-web) m)
+  "A field chosen among its BY's entry :options, the one its value or draft
+   names selected."
+  :rank 10
+  :test (and (typep m 'mfn-atom) (first-modality-p m :choosing))
+  (let* ((value (mfn-value m))
+         (options (axis-entry (mfn-by-axis m) :options))
+         (field-name (or (and (mfn-name m) (lisp->camel-case (mfn-name m))) ""))
+         (current-value (or (field-draft-value m)
+                            (if value (princ-to-string value) ""))))
+    `(:div :class "mfn-atom choosing"
+           ,(label-element m)
+           (:span :class "select"
+                  (:select :name ,field-name
+                           ,@(labelled-by m)
+                           ,@(field-attributes m)
+                           ,@(error-attributes m)
+                           ,@(loop :for opt :in options
+                                   :collect (let ((opt-str (princ-to-string opt))
+                                                  (selected (and (equalp (princ-to-string opt)
+                                                                         current-value)
+                                                                 '(:selected "selected"))))
+                                              `(:option ,@selected ,opt-str)))))
+           ,@(error-message m))))
 
-             (:choosing
-              (let ((options (axis-entry (mfn-by-axis m) :options))
-                    (field-name (or (and (mfn-name m) (lisp->camel-case (mfn-name m))) ""))
-                    (current-value (or (field-draft-value m)
-                                       (if value (princ-to-string value) ""))))
-                `(:div :class "mfn-atom choosing"
-                       ,(label-element m)
-                       (:span :class "select"
-                              (:select :name ,field-name
-                                       ,@(labelled-by m)
-                                       ,@(field-attributes m)
-                                       ,@(error-attributes m)
-                                       ,@(loop :for opt :in options
-                                               :collect (let ((opt-str (princ-to-string opt))
-                                                              (selected (and (equalp (princ-to-string opt)
-                                                                                     current-value)
-                                                                             '(:selected "selected"))))
-                                                          `(:option ,@selected ,opt-str)))))
-                       ,@(error-message m))))
+(define-renderer :cycling ((medium seed.modulate::uim-web) m)
+  "A field cycled through its states, showing its BY's entry :display."
+  :rank 10
+  :test (and (typep m 'mfn-atom) (first-modality-p m :cycling))
+  (let ((display (axis-entry (mfn-by-axis m) :display))
+        (field-name (or (and (mfn-name m) (lisp->camel-case (mfn-name m))) "")))
+    `(:div :class "mfn-atom cycling"
+           (:button :name ,field-name
+                    :class "button"
+                    ,(or (and display (princ-to-string (first display)))
+                         (princ-to-string (mfn-value m)))))))
 
-             (:cycling
-              (let ((display (axis-entry (mfn-by-axis m) :display))
-                    (field-name (or (and (mfn-name m) (lisp->camel-case (mfn-name m))) "")))
-                `(:div :class "mfn-atom cycling"
-                       (:button :name ,field-name
-                                :class "button"
-                                ,(or (and display (princ-to-string (first display)))
-                                     (princ-to-string value))))))
+(define-renderer :linking ((medium seed.modulate::uim-web) m)
+  "A link: an anchor to its address, opening in a new tab, which it says to
+   those who listen (SEED-D81).  An address it may not lead to is shown as
+   its label, not linked."
+  :rank 10
+  :test (and (typep m 'mfn-atom) (first-modality-p m :linking))
+  (let* ((value (mfn-value m))
+         (address (link-address value))
+         (label (or (mfn-label m) (and (stringp value) value) "")))
+    (if address
+        `(:a :class "mfn-link" :href ,address
+             :target "_blank" :rel "noopener noreferrer"
+             ,label
+             (:span :class "is-sr-only" " (opens in a new tab)"))
+        `(:span :class "mfn-atom observing" ,label))))
 
-             (:linking
-              ;; A link: an anchor to its address, opening in a new tab, which
-              ;; it says to those who listen (SEED-D81).  An address it may
-              ;; not lead to is shown as its label, not linked.
-              (let ((address (link-address value))
-                    (label (or (mfn-label m) (and (stringp value) value) "")))
-                (if address
-                    `(:a :class "mfn-link" :href ,address
-                         :target "_blank" :rel "noopener noreferrer"
-                         ,label
-                         (:span :class "is-sr-only" " (opens in a new tab)"))
-                    `(:span :class "mfn-atom observing" ,label))))
+(define-renderer :observing ((medium seed.modulate::uim-web) m)
+  "A value observed, beside its label if it has one, marked with its first
+   role."
+  :rank 10
+  :test (and (typep m 'mfn-atom) (first-modality-p m :observing))
+  (let* ((value (mfn-value m))
+         (as (mfn-as m))
+         (display-value (cond ((null value) "")
+                              ((stringp value) value)
+                              (t (princ-to-string value)))))
+    `(:span :class ,(format nil "mfn-atom observing~@[ ~a~]"
+                            (when as (string-downcase (princ-to-string (first as)))))
+            ,@(if (mfn-label m)
+                  `((:span :class "mfn-label" ,(mfn-label m))
+                    " "
+                    (:span :class "mfn-value" ,display-value))
+                  (list display-value)))))
 
-             (:observing
-              (let ((display-value (cond ((null value) "")
-                                         ((stringp value) value)
-                                         (t (princ-to-string value)))))
-                `(:span :class ,(format nil "mfn-atom observing~@[ ~a~]"
-                                        (when as (string-downcase (princ-to-string (first as)))))
-                        ;; A labelled value is shown beside its label.
-                        ,@(if (mfn-label m)
-                              `((:span :class "mfn-label" ,(mfn-label m))
-                                " "
-                                (:span :class "mfn-value" ,display-value))
-                              (list display-value)))))
+(define-renderer :atom ((medium seed.modulate::uim-web) m)
+  "Any other atom: its value, as text."
+  :test (typep m 'mfn-atom)
+  (let ((value (mfn-value m)))
+    `(:span :class "mfn-atom" ,(if value (princ-to-string value) ""))))
 
-             (otherwise
-              `(:span :class "mfn-atom"
-                      ,(if value (princ-to-string value) "")))))))
-    (let ((header (emit-header medium m)))
-      (if header
-          `(:div :class "mfn-item-wrap" ,header ,body)
-          body))))
+(defmethod generate ((medium seed.modulate::uim-web) (m mfn-atom))
+  "Generate HTML for an atomic manifestation: its body, as the renderer the
+   table chooses for it gives it (SEED-0028, step B4), wrapped with a header
+   when the rendering gave it controls (e.g. a per-item remove button)."
+  (let ((body (render-body medium m))
+        (header (emit-header medium m)))
+    (if header
+        `(:div :class "mfn-item-wrap" ,header ,body)
+        body)))
 
 (defun generate-item-list (medium items layout)
   "Generate a list of mfn-item divs from ITEMS, applying CSS grid positioning
@@ -1923,7 +2000,7 @@
     (if found draft (mapcar #'item-value (mfn-members m)))))
 
 (defun generate-list-field (medium m)
-  "Generate HTML for the list field M (SEED-DRAFT-classiccms-D22): a group
+  "Generate HTML for the list field M (SEED-D95): a group
    labelled by its label, carrying its field attributes, holding its items
    from its draft or its members — each with a remove control if it is
    :reducing — and, if it is :extending, an entry and an add control.  The
@@ -1999,7 +2076,7 @@
          (layout  (and (typep m 'mfn-sequence) (mfn-layout m)))
          (members (mfn-members m))
          (provisioned (and (provisioning-modality by)
-                           (generate-provisioned medium m)))
+                           (render-body medium m)))
          (class-parts (list "mfn-sequence"))
          (is-sorting  (member :sorting by))
          (is-reducing (member :reducing by)))
@@ -2197,7 +2274,7 @@
 ;;; (SEED-D34) — from the session into *REPORTED-STATE*, for the rest of the
 ;;; branch's call; stores the drafts and focus an envelope reports, accepting
 ;;; drafts only for fields the view declares; applies an edit of a list
-;;; field to its draft (SEED-DRAFT-classiccms-D22); answers a request that
+;;; field to its draft (SEED-D95); answers a request that
 ;;; only sends drafts or edits a list itself; and passes a submission to the
 ;;; branch as a plist,
 ;;; with only the declared fields of the submitted collection.  The fields
@@ -2353,7 +2430,7 @@
 
 (defun apply-list-edit (drafts fields edit &optional record)
   "DRAFTS with EDIT, an envelope's list element, applied to the draft of the
-   list field it names (SEED-DRAFT-classiccms-D22): extend adds its item,
+   list field it names (SEED-D95): extend adds its item,
    trimmed, unless it is blank or already in the list; reduce removes the
    item at its index; reposition moves the item named by its value before
    the one named by BEFORE, or to the end (SEED-D112).  A move that does not

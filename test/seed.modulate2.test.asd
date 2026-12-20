@@ -19,6 +19,7 @@
                (:file "test-sorting")
                (:file "test-adapting")
                (:file "test-rendering")
-               (:file "test-axes"))
+               (:file "test-axes")
+               (:file "test-renderers"))
   :perform (test-op (o s)
              (uiop:symbol-call :seed.modulate2.test :run-all-tests)))

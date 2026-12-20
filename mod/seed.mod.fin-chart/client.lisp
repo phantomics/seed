@@ -105,6 +105,28 @@
             (and blind (list :blind (list :origin +blind-origin+ :unit +blind-unit+)))
             (and editing (list :editing editing :presets (chart-presets))))))
 
+;;; The chart's renderer, registered with modulate2's table (SEED-0028,
+;;; step B4), which knows nothing of the component it names.
+
+(seed.modulate2:define-renderer :provision-chart ((medium seed.modulate::uim-web) m)
+  "The chart, the registered component seedChart (SEED-D138): its value is
+   (system branch), the branch it loads its bars and figures from."
+  :rank 20
+  :test (eq :provision-chart (seed.modulate2:provisioning-modality (seed.modulate2:mfn-by m)))
+  (let* ((value (seed.modulate2:mfn-value m))
+         (name (seed.modulate2:mfn-name m))
+         (sys-branch (and (listp value) (= 2 (length value)) value)))
+    `(:div :class "mfn-provision provision-chart"
+           :x-data "seedChart"
+           :style "height: 32rem"
+           ,@(when name (list :id (string-downcase (string name))))
+           ,@(and sys-branch
+                  (list :data-seed-params
+                        (seed.generate::json-convert-to
+                         (list :system (string-downcase (string (first sys-branch)))
+                               :branch (string-downcase (string (second sys-branch)))))))
+           ,@(and (seed.modulate2:mfn-label m) (list :aria-label (seed.modulate2:mfn-label m))))))
+
 (defun chart-presets ()
   "The presets a chart may draw, each a plist of its :template's name and
    its :label, in the order of the chart's control bank."
@@ -126,7 +148,7 @@
 ;;; A chart whose reply names the view editing its figures (SEED-D136) is
 ;;; editable: a figure pressed is selected there, before anything else is
 ;;; sent of it (SEED-D142); a drag's end sends drafts of the anchors it
-;;; moved, as the form presents them (SEED-DRAFT-fin-chart-log-D10); a
+;;; moved, as the form presents them (SEED-D154); a
 ;;; figure drawn from a preset is sent to be created, at once; and each
 ;;; reloads the editing view alone, so that the chart keeps its scroll and
 ;;; zoom.  KLineChart's hotkeys are disabled (SEED-D143), and its removal of

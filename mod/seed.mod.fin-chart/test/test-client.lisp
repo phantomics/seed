@@ -205,3 +205,24 @@
                          (has-plist-entries :template "seed-time-retracement")
                          (has-plist-entries :template "seed-trend-line" :label "Trend line")))
   (is (null (member :presets (chart-data)))))
+
+(def-test the-add-on-renders-the-charts-node ()
+  "The add-on registers the chart's renderer with modulate2's table: a
+   :provision-chart node with a (system branch) value renders the
+   registered seedChart component, which loads its bars and figures from
+   that branch, with a height to draw in and its label as its name; its
+   markup carries no script (SEED-D138)."
+  (let* ((node (make-instance 'seed.modulate2:mfn-atom :value '(:abcd :chart)
+                                                      :by '(:provision-chart) :label "Chart"))
+         (tree (seed.modulate2:generate (make-instance 'seed.modulate::uim-web) node))
+         (attributes (loop :for (key value) :on (rest tree) :by #'cddr
+                           :while (keywordp key) :append (list key value))))
+    (is (eq :provision-chart (seed.modulate2:renderer-name
+                              (seed.modulate2:select-renderer (make-instance 'seed.modulate::uim-web) node))))
+    (is (eq :div (first tree)))
+    (assert-that attributes (has-plist-entries :class "mfn-provision provision-chart"
+                                               :x-data "seedChart" :aria-label "Chart"
+                                               :style "height: 32rem"))
+    (assert-that (com.inuoe.jzon:parse (getf attributes :data-seed-params))
+                 (has-hash-entries "system" "abcd" "branch" "chart"))
+    (is (= (length (rest tree)) (length attributes)) "no children")))

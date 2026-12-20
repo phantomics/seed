@@ -844,7 +844,7 @@
 
 ;; The client side of the control protocol (SEED-D26, SEED-D27, SEED-D31,
 ;; SEED-D33, SEED-D34, SEED-D35), of list edits
-;; (SEED-DRAFT-classiccms-D22), and of controls running operations in the
+;; (SEED-D95), and of controls running operations in the
 ;; client (SEED-D69).  Markup declares controls, collections,
 ;; fields, the branch context and regions as attributes, and these functions
 ;; interpret them; generated markup carries no handler code.  Listeners on

@@ -1,7 +1,7 @@
 ;;;; bridge.lisp
 ;;;;
 ;;;; The Classic→fx bridge (SEED-0011, "Classic's Self-Describing Model";
-;;;; SEED-DRAFT-classiccms-D19 to SEED-DRAFT-classiccms-D21).  For an
+;;;; SEED-D92 to SEED-D94).  For an
 ;;;; instance and a Classic lens, it generates one field for each of the
 ;;;; lens's properties, from the slot's metadata — its persistence, type and
 ;;;; format, read through Classic's metaclass — the lens entry's display
@@ -119,9 +119,9 @@
 
 (defun lens-fields (lens instance &key writable labels)
   "One field for each of LENS's properties, in its order, for INSTANCE
-   (SEED-DRAFT-classiccms-D19).  WRITABLE lists the slots the branch can
+   (SEED-D92).  WRITABLE lists the slots the branch can
    write, which become fields of their kind; every other slot is an
-   :observing value (SEED-DRAFT-classiccms-D20).  LABELS is an alist of
+   :observing value (SEED-D93).  LABELS is an alist of
    slots to their labels; a slot without one is labelled with its name made
    readable.  When INSTANCE is NIL, as when creating one, only the writable
    slots are generated, empty.  A property's :SORTING lets a writable list

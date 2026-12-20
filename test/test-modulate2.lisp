@@ -370,24 +370,15 @@
     (is (search "provision-text" (tree-class tree)))
     (is (equal "some text" (tree-attr tree :data-content)))))
 
-(def-test render-provision-chart ()
-  "A :provision-chart node with a (system branch) value renders the
-   registered seedChart component, which loads its bars and figures from
-   that branch, with a height to draw in and its label as its name; its
-   markup carries no script."
-  (let* ((m (make-instance 'mfn-atom
-                           :value '(:abcd :chart)
-                           :by '(:provision-chart)
-                           :label "Chart"))
-         (tree (generate (make-web-medium) m)))
+(def-test render-provision-without-a-renderer-of-its-own ()
+  "A provisioned node no renderer of its own renders, as a graph's, renders
+   as an element marked with its kind and named for its node, for a widget
+   to fill."
+  (let ((tree (generate (make-web-medium)
+                        (make-instance 'mfn-atom :value '(:a :b) :by '(:provision-graph) :name :overview))))
     (is (eq :div (tree-tag tree)))
-    (is (search "provision-chart" (tree-class tree)))
-    (assert-that (tree-attrs tree)
-                 (has-plist-entries :x-data "seedChart" :aria-label "Chart"
-                                    :style "height: 32rem"))
-    (assert-that (com.inuoe.jzon:parse (tree-attr tree :data-seed-params))
-                 (has-hash-entries "system" "abcd" "branch" "chart"))
-    (is (null (tree-children tree)))))
+    (is (equal "mfn-provision provision-graph" (tree-class tree)))
+    (is (equal "overview" (tree-attr tree :id)))))
 
 (def-test provision-form-retired ()
   ":provision-form is no longer a modality: :collecting replaces it, and
