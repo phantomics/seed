@@ -14,6 +14,9 @@ relates-to:
   - SEED-0023
   - SEED-0024
   - SEED-0029
+decisions:
+  - SEED-DRAFT-form-ontology-log-D1
+  - SEED-DRAFT-form-ontology-log-D2
 ---
 
 # The Form Ontology Refactor: Development Log
@@ -63,8 +66,44 @@ use.
 
 ## Design Decisions
 
-The decisions of Phase A are the Plan's (SEED-D124 to SEED-D129). Questions
-the work settles that the Plan leaves open will be recorded here.
+The decisions of Phase A are the Plan's (SEED-D124 to SEED-D129), and
+Phase B's revision is SEED-D144. Questions the work settles that the Plan
+leaves open are recorded here.
+
+### SEED-DRAFT-form-ontology-log-D1 — The axes' readers are kept, over the objects
+
+**Status:** Accepted
+**Context:** Step B1 makes AS and BY each one value, its terms and its
+typed entries (SEED-D144). About fifty call sites and tests read the axes
+through `mfn-as` and `mfn-by`, as lists of terms, and through
+`mfn-layout`, `mfn-member`, `mfn-submits`, `mfn-adapting` and
+`mfn-valence`, slot readers until now; tests and branches build nodes
+with an axis given as a list.
+**Decision:** The slots `%as` and `%by` hold the axes, read whole with
+`mfn-as-axis` and `mfn-by-axis`. `mfn-as` and `mfn-by` return their terms,
+and the other readers become functions reading their entries, with the
+same names; `axis-entry` reads any entry. An axis given to a node as a
+list is read as the grammar's spec of it. `parse-as-spec` and
+`parse-by-spec` keep their values, read from the axis.
+**Alternatives:** Every call site reading through the axes — rejected, at
+the steward's choice: B1 would rewrite most of `modulate2`'s readers and
+their tests at once, and tests that pass unchanged prove that nothing
+visible moved.
+
+### SEED-DRAFT-form-ontology-log-D2 — A sub-form no entry declares is refused
+
+**Status:** Accepted
+**Context:** `parse-by-spec` dropped a sub-form it did not know, silently,
+so that a choice's `(:options …)`, which its rendering read, was lost for
+as long as it went unnoticed (SEED-0029's step 5). With entries declared
+in a registry, the axes know every sub-form they may hold.
+**Decision:** Reading an axis refuses, with an `axis-error` naming it, a
+sub-form no entry of the axis declares, anything neither a term nor a
+sub-form, an entry written twice that may not be, and a value its entry's
+check refuses. Nothing written in the codebase was refused.
+**Alternatives:** Ignoring an unknown sub-form, as before — rejected, at
+the steward's choice: a form carrying another image's entries would build
+here, but the next lost sub-form would go unnoticed again.
 
 ## Update 2026-12-16 — Step A1: the second tier under test
 
@@ -457,12 +496,125 @@ Table: Files changed in step C.
 | `doc/Plan.FormOntology.md` | Modified | Phase B revised; SEED-D144 and SEED-O132; the introduction, the staging, the scope and the Roadmap |
 | `doc/Log.FormOntology.md` | Modified | This section |
 
+## Update 2026-12-20 — Step B1: structured axes with typed entries
+
+Step B1 of SEED-0028, as step C revised it (SEED-D144): AS and BY each
+one value, holding its terms and its typed entries, B2 merged into it.
+Answers SEED-O87 and SEED-O89.
+
+### The axes
+
+An axis is a structure of plain data: its name, `:as` or `:by`; its
+terms, the flat keywords it is written with — AS's roles, BY's
+modalities; and its entries, a plist of typed values. An entry is declared
+once, with `define-axis-entry`: the sub-form the grammar writes it as, how
+the rest of that sub-form is read, a check of the values it may take, its
+default, the term its sub-form asserts and the value that term implies
+written alone, whether it may be repeated, and how it is written back.
+The entries declared now are those the forms written so far use:
+
+- AS: `:layout`, and `:member`, repeated sub-forms appended;
+- BY: `:submits`, written `(:submitting …)`, asserting the term
+  `:submitting` and implied by it alone; `:adapting`; `:valence`; a
+  choice's `:options`, which were carried in BY's list of modalities as
+  `:options` followed by a list; a cycle's `:display`, which its rendering
+  read but nothing wrote; and a control's `:operation` in the client
+  (SEED-DRAFT-fin-chart-log-D14), which was carried in the control's
+  value.
+
+`parse-axis` reads a spec, refusing what no entry declares
+(SEED-DRAFT-form-ontology-log-D2); `axis-entry` reads an entry, or its
+default, and refuses a key its axis declares none of; `axis-spec` writes
+an axis back as the grammar's spec, which reads as the same axis. A
+feature adds an entry, not a slot: a test declares one, writes it, reads
+it, and finds the class's slots as they were.
+
+### The class
+
+The base class loses `%member`, `%submits` and `%adapting`, and its
+subclasses `%valence` and `%layout`, all now entries: eight slots in the
+base class, from eleven, and the members alone in a sequence or a
+container. The readers are kept, over the axes
+(SEED-DRAFT-form-ontology-log-D1). `express-new`, `construct` and
+`make-control` build axes; the renderings of a choice, a cycle and a
+control read their entries.
+
+### The grammar
+
+`parse-dx-spec` reads the value after `:name`, `:label` or `:record` as
+that value, whatever it is, so that a field may be named `:name`, as the
+charting work found it could not (SEED-0029, step 7).
+
+### Tests
+
+- `seed.modulate2.test` gains the suite `m2-axes`: each axis one value, read
+  through the axis and the node's readers; an entry not written taking its
+  default, and an undeclared key refused; a term an entry asserts
+  implying it; sub-forms no entry declares, items neither term nor
+  sub-form, entries written twice and values their checks refuse, all
+  refused, repeated `:member`s appended; a feature adding an entry
+  without a slot, in a registry of the test's own
+  (`with-clean-axis-entries`); axes written back and read as the same; a
+  choice's options and a control's operation as entries; a field named
+  `:name`; and an axis given as a list read as its spec. The test of the
+  class's slots counts eight; the state compared before and after
+  rendering holds the axes as their specs; the second tier's tests give
+  their hooks as BY's sub-form; and the test of a choice's options reads
+  its entry.
+- `seed.mod.fin-chart.test`: a choice's options, and a preset's operation,
+  read as entries.
+
+Every other test passes unchanged, the client's in jsdom among them, so
+that no page renders otherwise.
+
+Six mutants were run, each failing the tests meant for it: entries'
+values unchecked; an axis written back without its entries; a term
+written alone implying nothing, which failed `parse-by-spec`'s own test
+too; unknown sub-forms dropped, as they were; the identity keywords read
+as switches, as they were; and a control's operation not kept on its BY,
+which failed the test of its rendering.
+
+### Verification
+
+Table: The test systems after step B1.
+
+| Main system | Test system | Checks | Result |
+|---|---|---|---|
+| `seed.generate` | `seed.generate.test` | 65 | All pass |
+| `seed.modulate2` | `seed.modulate2.test` | 561 | All pass |
+| `seed.keys` | `seed.keys.test` | 133 | All pass |
+| `seed.bridge.classic` | `seed.bridge.classic.test` | 34 | All pass |
+| `portal.demo1` | `seed.cms.test` | 299 | All pass |
+| `pla.browser.maple` | `seed.client.test` | 73, and 87 jsdom tests | All pass |
+| `seed.contact.http` | `seed.contact.http.test` | 39 | All pass |
+| `seed.app.fin-chart` | `seed.app.fin-chart.test` | 215 | All pass |
+| `seed.mod.fin-chart` | `seed.mod.fin-chart.test` | 118, and 33 tests in Node | All pass |
+| `abcd` | `seed.fin-chart.test` | 184 | All pass |
+
+The sources give no new warning.
+
+### Files
+
+Table: Files changed in step B1.
+
+| File | Action | Description |
+|---|---|---|
+| `modulate2/modulate2.lisp` | Modified | The axes and their entries; the class narrowed; expression, construction, controls and rendering over the axes; the grammar's identity keywords |
+| `modulate2/package.lisp` | Modified | The axes' exports |
+| `test/test-axes.lisp` | Created | The suite `m2-axes` |
+| `test/helpers-m2.lisp`, `seed.modulate2.test.asd` | Modified | The suite and `with-clean-axis-entries`; the file |
+| `test/test-rendering.lisp`, `test-adapting.lisp`, `test-lists.lisp` | Modified | Eight slots; axes compared as specs; hooks as sub-forms; options as an entry |
+| `mod/seed.mod.fin-chart/test/test-form.lisp`, `test-client.lisp` | Modified | Options and operations as entries |
+| `doc/Log.FormOntology.md` | Modified | This section and its decisions |
+
 ## Outstanding Work
 
 - The `**Resolution:**` of SEED-O123, for the steward to write, now that
   step C answers it (SEED-D144).
-- Phase B, as step C revised it: B1, B4, B6, then B3 and B5, each weighed
-  against the Plan before it is built.
+- The `**Resolution:**` of SEED-O87 and SEED-O89, which step B1 answers,
+  for the steward to write.
+- Phase B's remaining steps, as step C revised it: B4, B6, then B3 and B5,
+  each weighed against the Plan before it is built.
 - SEED-O121 and SEED-O122 remain open: whether a request should keep the
   rendering of its view, and whether a rendering should pass through
   old-grammar components.
