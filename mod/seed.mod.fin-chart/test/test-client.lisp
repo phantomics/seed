@@ -170,7 +170,7 @@
   (let ((controls (chart-preset-controls)))
     (assert-that (mapcar (lambda (control) (getf (seed.modulate2:mfn-value control) :label)) controls)
                  (contains "Channel" "Note" "Price retracement" "Time retracement" "Trend line"))
-    (assert-that (getf (seed.modulate2:mfn-value (first (last controls))) :operation)
+    (assert-that (seed.modulate2:axis-entry (seed.modulate2:mfn-by-axis (first (last controls))) :operation)
                  (contains :chart :draw "seed-trend-line"))))
 
 (def-test the-charts-mode-binds-its-operations ()

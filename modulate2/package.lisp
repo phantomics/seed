@@ -17,6 +17,19 @@
            #:parse-as-spec
            #:parse-by-spec
            #:parse-dx-spec
+           ;; the axes as objects (SEED-0028, step B1)
+           #:axis
+           #:axis-name
+           #:axis-terms
+           #:axis-entries
+           #:axis-entry
+           #:axis-term-p
+           #:make-axis
+           #:parse-axis
+           #:axis-spec
+           #:define-axis-entry
+           #:axis-error
+           #:axis-error-message
            ;; manifestation classes
            #:manifestation
            #:mfn-atom
@@ -27,6 +40,8 @@
            #:mfn-is
            #:mfn-as
            #:mfn-by
+           #:mfn-as-axis
+           #:mfn-by-axis
            #:mfn-name
            #:mfn-label
            #:mfn-members

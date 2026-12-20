@@ -136,9 +136,9 @@
   '(;; Interaction gestures
     :observing            ; non-interactive display (default for fx)
     :entering             ; user provides/edits arbitrary value
-    :choosing             ; user selects from options (subordinates :options)
+    :choosing             ; user selects from options (its BY's entry :options)
     :choosing-multiple    ; user selects multiple from options
-    :cycling              ; user cycles through ordered states (subordinates :options, :display)
+    :cycling              ; user cycles through ordered states (its BY's entry :display)
     :activating           ; user triggers an action (generated controls use this)
     :submitting           ; activating submits a collection; implies :activating
                           ; (structured form: (:submitting [collection] [:action a]))
@@ -165,9 +165,209 @@
     ;; Suppression
     :bare                 ; suppress Tier-1 default affordances for this node
     )
-  "The vocabulary of interaction modalities for the :by axis.  Structured
-   sub-forms (:valence ...), (:adapting ...) and (:submitting ...) are parsed
-   out separately.")
+  "The vocabulary of interaction modalities for the :by axis: its terms.  Its
+   sub-forms, such as (:valence ...), (:adapting ...) and (:submitting ...),
+   are its entries, declared with DEFINE-AXIS-ENTRY.")
+
+;;; ===================================================================
+;;; SECTION: The axes as objects (SEED-0028, step B1; SEED-D144)
+;;; ===================================================================
+
+;;; An axis is one value of plain data (SEED-O87): its flat terms — AS's
+;;; roles, BY's modalities — and its typed entries, each declared once, with
+;;; the sub-form the grammar writes it as, how that is read, what a value
+;;; must be, and its default.  A feature adds an entry, not a slot to the
+;;; class (SEED-O89); an axis writes itself back as the grammar's spec, so
+;;; that a tree, or the forms that build it, can cross between images and be
+;;; rebuilt there; and a sub-form no entry declares is refused, naming it.
+
+(define-condition axis-error (error)
+  ((message :initarg :message :reader axis-error-message))
+  (:report (lambda (condition stream)
+             (format stream "~a" (axis-error-message condition))))
+  (:documentation "Signalled for an axis written as no entry declares it."))
+
+(defun axis-error (control &rest arguments)
+  (error 'axis-error :message (apply #'format nil control arguments)))
+
+(defstruct (axis (:constructor %make-axis (name terms entries)) (:copier nil))
+  "One axis of a manifestation, as one value of plain data: its NAME, :as or
+   :by; its TERMS, the flat keywords it is written with, in order — AS's
+   roles, BY's modalities; and its ENTRIES, a plist of its typed entries'
+   values, each one an entry declared for the axis holds."
+  (name nil :read-only t)
+  (terms nil :read-only t)
+  (entries nil :read-only t))
+
+(defstruct (axis-entry-definition (:conc-name entry-) (:copier nil))
+  "An entry an axis may hold: its AXIS, :as or :by; its KEY; the HEAD of the
+   sub-form the grammar writes it as; the function PARSE reading the rest of
+   that sub-form into its value; CHECK, true of a value it may take; its
+   DEFAULT; the TERM its sub-form asserts too, if any, and the value IMPLIED
+   when that term is written alone; whether its sub-form may be REPEATED,
+   its values appended; the function WRITE giving its sub-form from a value;
+   and its DOCUMENTATION."
+  axis key head parse check default term implied repeated write documentation)
+
+(defvar *axis-entries* (make-hash-table :test #'equal)
+  "The entries declared for the axes, by (AXIS . KEY).")
+
+(defun axis-entry-definitions (axis)
+  "The entries declared for AXIS, :as or :by."
+  (loop :for definition :being :the :hash-values :of *axis-entries*
+        :when (eq axis (entry-axis definition)) :collect definition))
+
+(defun register-axis-entry (definition)
+  (setf (gethash (cons (entry-axis definition) (entry-key definition)) *axis-entries*) definition))
+
+(defmacro define-axis-entry (axis key &key (head key) (parse '#'identity) (check '(constantly t))
+                                            default term implied repeated write documentation)
+  "Declare the entry KEY of AXIS, :as or :by (SEED-O89): the grammar writes
+   it as the sub-form (HEAD . REST), whose REST PARSE reads into its value;
+   CHECK is true of the values it may take, and DEFAULT is its value where it
+   is not written.  TERM, if given, is a flat term its sub-form asserts as
+   well, and IMPLIED the value it takes when TERM is written alone.  A
+   REPEATED sub-form's values are appended; another is written once.  WRITE
+   gives its sub-form from a value, by default (HEAD . VALUE)."
+  `(register-axis-entry
+    (make-axis-entry-definition :axis ,axis :key ,key :head ,head :parse ,parse :check ,check
+                                :default ,default :term ,term :implied ,implied
+                                :repeated ,repeated
+                                :write ,(or write `(lambda (value) (cons ,head value)))
+                                :documentation ,documentation)))
+
+(defun find-axis-entry (axis key)
+  "The definition of AXIS's entry KEY; an error if AXIS declares none."
+  (or (gethash (cons axis key) *axis-entries*)
+      (axis-error "~:@(~a~) declares no entry ~s, only ~{~s~^, ~}"
+                  axis key (mapcar #'entry-key (axis-entry-definitions axis)))))
+
+(defun axis-entry (axis key)
+  "The value of AXIS's entry KEY, or the entry's default where AXIS does not
+   hold it; an error for a KEY its axis declares no entry for."
+  (let ((definition (find-axis-entry (axis-name axis) key)))
+    (getf (axis-entries axis) key (entry-default definition))))
+
+(defun checked-entry (axis key value)
+  "VALUE, checked as AXIS's entry KEY may hold it."
+  (unless (funcall (entry-check (find-axis-entry axis key)) value)
+    (axis-error "~:@(~a~)'s entry ~s may not hold ~s" axis key value))
+  value)
+
+(defun make-axis (name &key terms entries)
+  "The axis NAME, :as or :by, of TERMS and ENTRIES, a plist of declared
+   entries' values, each checked."
+  (unless (and (listp terms) (every #'keywordp terms))
+    (axis-error "~:@(~a~)'s terms are keywords, not ~s" name terms))
+  (loop :for (key value) :on entries :by #'cddr :do (checked-entry name key value))
+  (%make-axis name (remove-duplicates terms :from-end t) entries))
+
+(defun parse-axis (name spec)
+  "The axis NAME, :as or :by, that SPEC writes: flat keywords are its terms,
+   in order, and each sub-form (HEAD . REST) the entry whose head is HEAD,
+   read from REST.  A term an entry asserts, written alone, gives the entry
+   its implied value.  Signal an AXIS-ERROR for anything else in SPEC: a
+   sub-form no entry of the axis declares, an entry written twice that may
+   not be, or a value its entry may not hold."
+  (let ((definitions (axis-entry-definitions name))
+        (terms nil) (entries nil))
+    (unless (listp spec)
+      (axis-error "~:@(~a~) is written as a list, not ~s" name spec))
+    (dolist (item spec)
+      (cond ((keywordp item) (push item terms))
+            ((and (consp item) (keywordp (first item)))
+             (let ((definition (find (first item) definitions :key #'entry-head)))
+               (unless definition
+                 (axis-error "~:@(~a~) has no entry written as ~s, in ~s; its entries are written as ~{~s~^, ~}"
+                             name (first item) item (mapcar #'entry-head definitions)))
+               (let* ((key (entry-key definition))
+                      (value (funcall (entry-parse definition) (rest item)))
+                      (held (getf entries key :absent)))
+                 (when (entry-term definition)
+                   (push (entry-term definition) terms))
+                 (cond ((eq held :absent) (setf entries (append entries (list key value))))
+                       ((entry-repeated definition) (setf (getf entries key) (append held value)))
+                       (t (axis-error "~:@(~a~) writes its entry ~s twice, in ~s" name key spec))))))
+            (t (axis-error "~:@(~a~) holds ~s, which is neither a term nor a sub-form of an entry"
+                           name item))))
+    ;; A term an entry asserts, written alone, implies the entry.
+    (dolist (definition definitions)
+      (when (and (entry-term definition)
+                 (member (entry-term definition) terms)
+                 (eq :absent (getf entries (entry-key definition) :absent)))
+        (setf entries (append entries (list (entry-key definition) (entry-implied definition))))))
+    (make-axis name :terms (nreverse terms) :entries entries)))
+
+(defun axis-spec (axis)
+  "AXIS written as the grammar writes it: its terms, then the sub-form of
+   each entry it holds, unless an entry holds the value its term implies.
+   PARSE-AXIS reads it back as AXIS."
+  (append (axis-terms axis)
+          (loop :for (key value) :on (axis-entries axis) :by #'cddr
+                :for definition := (find-axis-entry (axis-name axis) key)
+                :unless (and (entry-term definition) (equal value (entry-implied definition)))
+                  :collect (funcall (entry-write definition) value))))
+
+(defun axis-term-p (axis term)
+  "True if AXIS is written with TERM."
+  (and (member term (axis-terms axis)) t))
+
+(defun keyword-list-p (value)
+  (and (listp value) (every #'keywordp value)))
+
+(defun parse-submitting (rest)
+  "Parse the rest of a (:submitting [collection] [:action action]) sub-form
+   into a plist (:collection NAME :action ACTION)."
+  (let ((collection (if (and rest (not (eq :action (first rest))))
+                        (pop rest)
+                        :nearest)))
+    (list :collection collection :action (getf rest :action))))
+
+;;; The entries of the forms written so far.  AS: layout and membership.
+;;; BY: submission, the second tier's hooks, valence, a choice's options, a
+;;; cycle's display, and a control's operation in the client.
+
+(define-axis-entry :as :layout
+  :check #'listp
+  :documentation "A layout directive, as (:horizontal :even); open-ended, read by the medium.")
+
+(define-axis-entry :as :member
+  :check #'keyword-list-p :repeated t
+  :documentation "Collections the node is also a member of, beside those nesting gives (SEED-D35).")
+
+(define-axis-entry :by :submits
+  :head :submitting :term :submitting :parse #'parse-submitting
+  :implied (list :collection :nearest :action nil)
+  :check (lambda (value) (and (listp value) (evenp (length value))))
+  :write (lambda (value)
+           (destructuring-bind (&key collection action) value
+             (append (list :submitting)
+                     (and (not (eq collection :nearest)) (list collection))
+                     (and action (list :action action)))))
+  :documentation "What a :submitting node submits, (:collection NAME :action ACTION), NAME being
+                  :nearest for the nearest enclosing collection.")
+
+(define-axis-entry :by :adapting
+  :check #'keyword-list-p
+  :documentation "The second tier's hooks the node is receptive to, in order (SEED-D128).")
+
+(define-axis-entry :by :valence
+  :parse #'first :check (lambda (value) (and (listp value) (every #'integerp value)))
+  :write (lambda (value) (list :valence value))
+  :documentation "Grouping for display: (-2 4) puts two members in the header, the rest in fours.")
+
+(define-axis-entry :by :options
+  :check (lambda (value) (and (consp value) (every #'atom value)))
+  :documentation "The options a :choosing node chooses among.")
+
+(define-axis-entry :by :display
+  :check #'listp
+  :documentation "What a :cycling node shows for each of its states.")
+
+(define-axis-entry :by :operation
+  :check (lambda (value) (and (consp value) (keywordp (first value)) (keywordp (second value))))
+  :documentation "For a control, the operation of the client's library of handlers it runs in place
+                  of posting an action: a mode, the operation and its arguments (SEED-D69).")
 
 ;;; ===================================================================
 ;;; SECTION: Manifestation class hierarchy
@@ -186,14 +386,19 @@
            :initform nil
            :initarg  :is
            :documentation "Data character: intrinsic type and structural identity. Often inferred.")
-   (%as    :accessor mfn-as
-           :initform nil
+   (%as    :accessor mfn-as-axis
+           :initform (make-axis :as)
            :initarg  :as
-           :documentation "Semantic role: what function this element serves in its context.")
-   (%by    :accessor mfn-by
-           :initform nil
+           :documentation "Semantic role, an axis (SEED-0028, step B1): its roles, and its
+                          entries, as the layout and the collections the node is also a
+                          member of.  Given as a list, it is read as the grammar's spec.")
+   (%by    :accessor mfn-by-axis
+           :initform (make-axis :by)
            :initarg  :by
-           :documentation "Interaction modality: the flat modality keywords for this element.")
+           :documentation "Interaction modality, an axis: its modalities, and its entries, as
+                          what it submits, the second tier's hooks, valence, a choice's
+                          options and a control's operation.  Given as a list, it is read as
+                          the grammar's spec.")
    (%name  :accessor mfn-name
            :initform nil
            :initarg  :name
@@ -204,11 +409,6 @@
            :documentation "The text people see for the node, as :name is the program's
                           (SEED-DRAFT-classiccms-D23).  A field without one is labelled
                           with its name.")
-   (%adapting :accessor mfn-adapting
-              :initform nil
-              :initarg  :adapting
-              :documentation "Named :adapting hooks (keywords) this node is receptive to.
-                             Tier-2 processors from the lexicon are matched against these.")
    (%context :accessor mfn-context
              :initform seed.generate:*branch-context*
              :initarg  :context
@@ -217,16 +417,6 @@
                             Some manifestations, such as the controls in a control bank,
                             are rendered after their branch's call has returned, so the
                             context cannot be read when rendering.")
-   (%member :accessor mfn-member
-            :initform nil
-            :initarg  :member
-            :documentation "Collections this node is also a member of, from an
-                           (:as (:member ...)) sub-form; added to those nesting gives.")
-   (%submits :accessor mfn-submits
-             :initform nil
-             :initarg  :submits
-             :documentation "For a :submitting node, a plist (:collection NAME :action ACTION),
-                            NAME being :nearest for the nearest enclosing collection.")
    (%record :accessor mfn-record
             :initform nil
             :initarg  :record
@@ -237,8 +427,46 @@
   (:documentation
    "Base class for all manifestations — objects produced by expressing fx-annotated forms
     through the IS/AS/BY taxonomy. A manifestation carries its datum along with the three
-    axis values that describe its character, role, and interaction mode.  What the passes
-    of a rendering derive from it is kept by the rendering, not here (SEED-D124)."))
+    axis values that describe its character, role, and interaction mode, AS and BY each
+    one value holding its terms and its entries (SEED-0028, step B1).  What the passes of
+    a rendering derive from it is kept by the rendering, not here (SEED-D124)."))
+
+(defmethod initialize-instance :after ((m manifestation) &key)
+  "Read an AS or BY given as a list as the grammar's spec of its axis."
+  (with-slots (%as %by) m
+    (when (listp %as) (setf %as (parse-axis :as %as)))
+    (when (listp %by) (setf %by (parse-axis :by %by)))))
+
+;;; The axes read as they were before they were objects: AS and BY as their
+;;; terms, and each entry by a reader of its own.
+
+(defun mfn-as (m)
+  "M's roles: the terms of its AS."
+  (axis-terms (mfn-as-axis m)))
+
+(defun mfn-by (m)
+  "M's modalities: the terms of its BY."
+  (axis-terms (mfn-by-axis m)))
+
+(defun mfn-layout (m)
+  "M's layout directive, its AS's entry :layout."
+  (axis-entry (mfn-as-axis m) :layout))
+
+(defun mfn-member (m)
+  "The collections M is also a member of, its AS's entry :member."
+  (axis-entry (mfn-as-axis m) :member))
+
+(defun mfn-submits (m)
+  "What M submits, its BY's entry :submits."
+  (axis-entry (mfn-by-axis m) :submits))
+
+(defun mfn-adapting (m)
+  "The second tier's hooks M is receptive to, its BY's entry :adapting."
+  (axis-entry (mfn-by-axis m) :adapting))
+
+(defun mfn-valence (m)
+  "M's valence, its BY's entry :valence."
+  (axis-entry (mfn-by-axis m) :valence))
 
 (defclass mfn-atom (manifestation)
   ()
@@ -250,18 +478,7 @@
   ((%members :accessor mfn-members
              :initform nil
              :initarg  :members
-             :documentation "Ordered list of child manifestations.")
-   (%valence :accessor mfn-valence
-             :initform nil
-             :initarg  :valence
-             :documentation "Valence spec: grouping structure for display. E.g., (-2 4) means
-                            first 2 items are header, rest group by 4.")
-   (%layout  :accessor mfn-layout
-             :initform nil
-             :initarg  :layout
-             :documentation "Layout directive from an (:as (:layout ...)) sub-form. E.g.,
-                            (:horizontal :even) or (:vertical :of 3 1 1 1). The vocabulary
-                            is open-ended and interpreted by the medium's generate methods."))
+             :documentation "Ordered list of child manifestations."))
   (:documentation
    "A sequence manifestation — an ordered collection of child manifestations.
     Corresponds to lists, series of form fields, sortable collections, etc."))
@@ -270,11 +487,7 @@
   ((%members :accessor mfn-members
              :initform nil
              :initarg  :members
-             :documentation "Named or structured child manifestations.")
-   (%layout  :accessor mfn-layout
-             :initform nil
-             :initarg  :layout
-             :documentation "Layout directive, as for mfn-sequence."))
+             :documentation "Named or structured child manifestations."))
   (:documentation
    "A container manifestation — holds structured content with named regions or slots.
     Used for frames, panels, binding-form bodies, and other compound structures."))
@@ -303,56 +516,24 @@
     (list :is is-val :as as-val :by by-val :name name :record record :label label)))
 
 (defun parse-as-spec (as-spec)
-  "Separate an :as spec into its components. An :as spec mixes flat role
-   keywords with structured sub-forms, e.g.
+  "AS-SPEC's parts, as PARSE-AXIS reads it, e.g.
      (:workspace (:layout :horizontal :even) (:member :article))
-   Returns three values: the flat role keyword list, the layout directive (or
-   nil), and the collections named by a (:member ...) sub-form (or nil).  The
-   layout vocabulary is open-ended and not enumerated."
-  (let ((roles) (layout) (member))
-    (dolist (item as-spec)
-      (cond ((keywordp item) (push item roles))
-            ((and (consp item) (eq :layout (first item)))
-             (setf layout (rest item)))
-            ((and (consp item) (eq :member (first item)))
-             (setf member (append member (rest item))))))
-    (values (nreverse roles) layout member)))
-
-(defun parse-submitting (rest)
-  "Parse the rest of a (:submitting [collection] [:action action]) sub-form
-   into a plist (:collection NAME :action ACTION)."
-  (let ((collection (if (and rest (not (eq :action (first rest))))
-                        (pop rest)
-                        :nearest)))
-    (list :collection collection :action (getf rest :action))))
+   Returns three values: the roles, the layout directive (or nil), and the
+   collections named by its (:member ...) sub-forms (or nil)."
+  (let ((axis (parse-axis :as as-spec)))
+    (values (axis-terms axis) (axis-entry axis :layout) (axis-entry axis :member))))
 
 (defun parse-by-spec (by-spec)
-  "Separate a :by spec into its components. A :by spec mixes flat modality
-   keywords with structured sub-forms, e.g.
+  "BY-SPEC's parts, as PARSE-AXIS reads it, e.g.
      (:sorting :reducing (:valence (-2 4)) (:adapting :upload-spec :info-spec))
-   A :choosing node's (:options ...) sub-form stays among its modalities, as
-   :options followed by the list of its options, where its rendering reads
-   them.  Returns four values: the modality keyword list, the valence spec (or nil),
-   the list of :adapting hook keywords (or nil), and, for a :submitting node,
-   what it submits as a plist (:collection NAME :action ACTION), NAME being
-   :nearest unless a (:submitting NAME ...) sub-form gives one."
-  (let ((modalities) (valence) (adapting) (submits))
-    (dolist (item by-spec)
-      (cond ((keywordp item)
-             (push item modalities)
-             (when (eq :submitting item)
-               (setf submits (or submits (parse-submitting nil)))))
-            ((consp item)
-             (case (first item)
-               (:valence    (setf valence (second item)))
-               (:adapting   (setf adapting (rest item)))
-               (:submitting (push :submitting modalities)
-                            (setf submits (parse-submitting (rest item))))
-               (:options    (push :options modalities)
-                            (push (rest item) modalities))
-               (t nil)))))
-    (values (remove-duplicates (nreverse modalities) :from-end t)
-            valence adapting submits)))
+   Returns four values: the modalities, the valence (or nil), the second
+   tier's hooks (or nil), and, for a :submitting node, what it submits as a
+   plist (:collection NAME :action ACTION), NAME being :nearest unless a
+   (:submitting NAME ...) sub-form gives one.  A choice's options and a
+   control's operation are entries of the axis, which PARSE-AXIS gives."
+  (let ((axis (parse-axis :by by-spec)))
+    (values (axis-terms axis) (axis-entry axis :valence) (axis-entry axis :adapting)
+            (axis-entry axis :submits))))
 
 ;;; ===================================================================
 ;;; SECTION: Expression — transforming fx-annotated data into manifestations
@@ -373,6 +554,10 @@
   (cond (modalities modalities)
         (context-interactive-p (list :entering))
         (t (list :observing))))
+
+(defun axis-with-terms (axis terms)
+  "AXIS, with TERMS in place of its own."
+  (make-axis (axis-name axis) :terms terms :entries (axis-entries axis)))
 
 (defun fx-form-p (form)
   "Test whether a form is an fx-annotated expression (a list starting with the symbol FX)."
@@ -411,47 +596,29 @@
             (record   (getf parsed :record))
             (label    (getf parsed :label))
             (resolved-is (resolve-is value is-spec)))
-       (multiple-value-bind (as-roles layout member) (parse-as-spec as-raw)
-         (multiple-value-bind (modalities valence adapting submits) (parse-by-spec by-raw)
-           (let* ((resolved-by (resolve-by modalities context-interactive-p))
-                  ;; A context becomes interactive for children when an explicit
-                  ;; interactive modality (anything other than :observing) is present.
-                  (children-interactive-p
-                    (or context-interactive-p
-                        (and modalities (not (member :observing modalities)))))
-                  ;; A list value is a sequence unless its :as role marks it atomic.
-                  (sequence-p (and (listp value)
-                                   (not (atomic-as-p as-roles)))))
-             (if sequence-p
-                 (let ((members (loop :for item :in value
-                                      :collect (express-new item
-                                                            :context-interactive-p
-                                                            children-interactive-p))))
-                   (make-instance 'mfn-sequence
-                                  :value value
-                                  :is resolved-is
-                                  :as as-roles
-                                  :by resolved-by
-                                  :name name
-                                  :record record
-                                  :label label
-                                  :member member
-                                  :submits submits
-                                  :adapting adapting
-                                  :members members
-                                  :valence valence
-                                  :layout layout))
-                 (make-instance 'mfn-atom
-                                :value value
-                                :is resolved-is
-                                :as as-roles
-                                :by resolved-by
-                                :name name
-                                :record record
-                                :label label
-                                :member member
-                                :submits submits
-                                :adapting adapting)))))))
+       (let* ((as (parse-axis :as as-raw))
+              (by-written (parse-axis :by by-raw))
+              (modalities (axis-terms by-written))
+              (by (axis-with-terms by-written (resolve-by modalities context-interactive-p)))
+              ;; A context becomes interactive for children when an explicit
+              ;; interactive modality (anything other than :observing) is present.
+              (children-interactive-p
+                (or context-interactive-p
+                    (and modalities (not (member :observing modalities)))))
+              ;; A list value is a sequence unless its :as role marks it atomic.
+              (sequence-p (and (listp value)
+                               (not (atomic-as-p (axis-terms as))))))
+         (if sequence-p
+             (make-instance 'mfn-sequence
+                            :value value :is resolved-is :as as :by by
+                            :name name :record record :label label
+                            :members (loop :for item :in value
+                                           :collect (express-new item
+                                                                 :context-interactive-p
+                                                                 children-interactive-p)))
+             (make-instance 'mfn-atom
+                            :value value :is resolved-is :as as :by by
+                            :name name :record record :label label)))))
 
     ;; Plain list of forms (no fx wrapper) — treat as implicit sequence
     ((and (listp form) (some #'fx-form-p form))
@@ -677,18 +844,21 @@
    control run an operation of the client's library of handlers (SEED-D69)
    rather than post anything: a list of a mode, the operation and its
    arguments, as a mode's table names it, such as (:chart :draw
-   \"seed-trend-line\").  CONTEXT is the branch the control acts in: by
-   default the one bound as it is built; a control a rendering generates
-   takes its node's (SEED-D126)."
+   \"seed-trend-line\"), kept as its BY's entry :operation.  CONTEXT is the
+   branch the control acts in: by default the one bound as it is built; a
+   control a rendering generates takes its node's (SEED-D126)."
   (make-instance 'mfn-atom
-                 :value (list :action action :label label :target target :args args
-                              :operation operation)
-                 :as (list :controls)
-                 :by (if submitting (list :submitting :activating) (list :activating))
-                 :context context
-                 :submits (and submitting
-                               (list :collection (if (eq t submitting) :nearest submitting)
-                                     :action action))))
+                 :value (list :action action :label label :target target :args args)
+                 :as (make-axis :as :terms (list :controls))
+                 :by (make-axis :by
+                                :terms (if submitting (list :submitting :activating) (list :activating))
+                                :entries (append
+                                          (and submitting
+                                               (list :submits
+                                                     (list :collection (if (eq t submitting) :nearest submitting)
+                                                           :action action)))
+                                          (and operation (list :operation operation))))
+                 :context context))
 
 (defun navigation-key (node position)
   "The navigation key of NODE, a member at POSITION in its sequence: its name,
@@ -1640,7 +1810,9 @@
               ;; A control: a button the client's delegated listener handles
               ;; by its data-action, posting data-args and data-target, and
               ;; gathering the collection named by data-seed-submits.
-              (destructuring-bind (&key action label target args operation) value
+              (destructuring-bind (&key action label target args
+                                   &aux (operation (axis-entry (mfn-by-axis m) :operation)))
+                  value
                 `(:button :class ,(format nil "button mfn-control~@[ ~a~]"
                                           (when action (string-downcase (string action))))
                           ;; A control running an operation in the client
@@ -1670,12 +1842,10 @@
                        ,@(error-message m))))
 
              (:choosing
-              (let ((options (rest (member :options by)))
+              (let ((options (axis-entry (mfn-by-axis m) :options))
                     (field-name (or (and (mfn-name m) (lisp->camel-case (mfn-name m))) ""))
                     (current-value (or (field-draft-value m)
                                        (if value (princ-to-string value) ""))))
-                (when (and options (listp (first options)))
-                  (setf options (first options)))
                 `(:div :class "mfn-atom choosing"
                        ,(label-element m)
                        (:span :class "select"
@@ -1692,10 +1862,8 @@
                        ,@(error-message m))))
 
              (:cycling
-              (let ((display (rest (member :display by)))
+              (let ((display (axis-entry (mfn-by-axis m) :display))
                     (field-name (or (and (mfn-name m) (lisp->camel-case (mfn-name m))) "")))
-                (when (and display (listp (first display)))
-                  (setf display (first display)))
                 `(:div :class "mfn-atom cycling"
                        (:button :name ,field-name
                                 :class "button"
@@ -1942,22 +2110,29 @@
      (:as :workspace (:layout :horizontal :even) :by :provision-text :name :main)
    Returns a plist of (:is ... :as-raw ... :by-raw ... :name ...) where the
    -raw values are lists ready for parse-as-spec / parse-by-spec."
-  (let ((is) (as-parts) (by-parts) (name) (record) (label) (current-axis nil))
+  (let ((is) (as-parts) (by-parts) (name) (record) (label) (current-axis nil) (identity nil))
     (dolist (item spec-list)
       (cond
-        ;; An axis keyword, or an identity keyword: switch the current axis.
-        ((member item '(:is :as :by :name :record :label))
+        ;; The value after an identity keyword is that value, whatever it is,
+        ;; so that a field may be named :name (SEED-0028, step B1).
+        (identity
+         (case identity
+           (:name   (setf name item))
+           (:record (setf record item))
+           (:label  (setf label item)))
+         (setf identity nil))
+        ((member item '(:name :record :label))
+         (setf identity item current-axis nil))
+        ;; An axis keyword: switch the current axis.
+        ((member item '(:is :as :by))
          (setf current-axis item))
-        ;; A value — an atom or a structured sub-form: assign or append it to
-        ;; the current axis.
+        ;; A value — an atom or a structured sub-form: append it to the
+        ;; current axis.
         (current-axis
          (case current-axis
            (:as     (push item as-parts))
            (:by     (push item by-parts))
-           (:is     (push item is))
-           (:name   (setf name item))
-           (:record (setf record item))
-           (:label  (setf label item))))))
+           (:is     (push item is))))))
     (list :is (nreverse is) :as-raw (nreverse as-parts)
           :by-raw (nreverse by-parts) :name name :record record :label label)))
 
@@ -1982,41 +2157,25 @@
          (label   (getf parsed :label))
          ;; A single manifestation child is a sequence of one, not a value.
          (children (if (typep children 'manifestation) (list children) children)))
-    (multiple-value-bind (as-roles layout member) (parse-as-spec as-raw)
-      (multiple-value-bind (modalities valence adapting submits) (parse-by-spec by-raw)
-        (let ((resolved-by (or modalities (list :observing))))
-          ;; A sequence that can gain or lose items is one even while it has
-          ;; none, as an empty list field is.
-          (if (or (and children (listp children))
-                  (and (null children) (intersection +list-modalities+ resolved-by)))
-              ;; Sequence: each child is a member.
-              (make-instance 'mfn-sequence
-                             :value children
-                             :is (resolve-is children (or is-spec (list :list)))
-                             :as as-roles
-                             :by resolved-by
-                             :name name
-                             :record record
-                             :label label
-                             :member member
-                             :submits submits
-                             :adapting adapting
-                             :members (loop :for child :in children
-                                            :collect (ensure-manifestation child))
-                             :valence valence
-                             :layout layout)
-              ;; Atom: single value or nil.
-              (make-instance 'mfn-atom
-                             :value children
-                             :is (resolve-is children is-spec)
-                             :as as-roles
-                             :by resolved-by
-                             :name name
-                             :record record
-                             :label label
-                             :member member
-                             :submits submits
-                             :adapting adapting)))))))
+    (let* ((as (parse-axis :as as-raw))
+           (by-written (parse-axis :by by-raw))
+           (by (axis-with-terms by-written (or (axis-terms by-written) (list :observing)))))
+      ;; A sequence that can gain or lose items is one even while it has
+      ;; none, as an empty list field is.
+      (if (or (and children (listp children))
+              (and (null children) (intersection +list-modalities+ (axis-terms by))))
+          ;; Sequence: each child is a member.
+          (make-instance 'mfn-sequence
+                         :value children
+                         :is (resolve-is children (or is-spec (list :list)))
+                         :as as :by by :name name :record record :label label
+                         :members (loop :for child :in children
+                                        :collect (ensure-manifestation child)))
+          ;; Atom: single value or nil.
+          (make-instance 'mfn-atom
+                         :value children
+                         :is (resolve-is children is-spec)
+                         :as as :by by :name name :record record :label label)))))
 
 (defun ensure-manifestation (value)
   "If VALUE is already a manifestation, return it unchanged.  Otherwise wrap

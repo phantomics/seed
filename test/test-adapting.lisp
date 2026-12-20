@@ -49,7 +49,7 @@
   "A node's processors run in the order its hooks are declared, whatever the
    order of the lexicon that supplies them."
   (multiple-value-bind (make records) (recorder)
-    (apply-named-processors (make-instance 'mfn-atom :value "x" :adapting '(:second :first))
+    (apply-named-processors (make-instance 'mfn-atom :value "x" :by '((:adapting :second :first)))
                             (list :first (funcall make :first)
                                   :second (funcall make :second)))
     (assert-that (funcall records) (contains '(:second "x") '(:first "x")))))
@@ -84,7 +84,7 @@
   "A hook the lexicon has no processor for is skipped: the hooks that are
    answered still run, and the node is returned as it was."
   (multiple-value-bind (make records) (recorder)
-    (let* ((node (make-instance 'mfn-atom :value "x" :adapting '(:missing :present)))
+    (let* ((node (make-instance 'mfn-atom :value "x" :by '((:adapting :missing :present))))
            (result (apply-named-processors node (list :present (funcall make :present)))))
       (is (eq node result))
       (assert-that (funcall records) (contains '(:present "x"))))))

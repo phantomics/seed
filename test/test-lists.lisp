@@ -51,12 +51,14 @@
     (is (equal "Status" (label-of tree select)))))
 
 (def-test render-choosing-options ()
-  "A :choosing field's (:options …) are kept among its modalities and
-   rendered as its select's options, the one its value names selected."
+  "A :choosing field's (:options …) are its BY's entry :options, apart from
+   its modalities, and are rendered as its select's options, the one its
+   value names selected."
   (let* ((field (dx (:by :choosing (:options "none" "right") :name :extend :label "Extend") "right"))
          (tree (generate (make-web-medium) (dx (:by :collecting :name :figure) field)))
          (options (find-trees tree (tagged :option))))
-    (assert-that (mfn-by field) (contains :choosing :options '("none" "right")))
+    (assert-that (mfn-by field) (contains :choosing))
+    (assert-that (axis-entry (mfn-by-axis field) :options) (contains "none" "right"))
     (assert-that (mapcar #'tree-text options) (contains "none" "right"))
     (assert-that (mapcar (lambda (option) (tree-attr option :selected)) options)
                  (contains nil "selected"))))

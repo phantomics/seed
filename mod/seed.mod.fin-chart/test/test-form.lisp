@@ -76,8 +76,9 @@
    selected."
   (let ((extend (fifth (field-nodes (figure '(:trend-line :id "t1" :anchors (("2011-12-06" 1) ("2011-12-08" 2))
                                               :extend :right))))))
-    (assert-that (seed.modulate2:mfn-by extend)
-                 (contains :choosing :options '("none" "left" "right" "both")))
+    (assert-that (seed.modulate2:mfn-by extend) (contains :choosing))
+    (assert-that (seed.modulate2:axis-entry (seed.modulate2:mfn-by-axis extend) :options)
+                 (contains "none" "left" "right" "both"))
     (is (equal "right" (seed.modulate2:mfn-value extend)))))
 
 (def-test ratios-are-a-list-of-percentages ()

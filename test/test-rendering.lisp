@@ -37,17 +37,17 @@
                     (mapcan #'tree-nodes (mfn-members tree))))))
 
 (defun tree-state (tree)
-  "For every node of TREE, the node and a copy of what its slots hold."
+  "For every node of TREE, the node and a copy of what its slots hold, its
+   axes as the specs they write."
   (loop :for node :in (tree-nodes tree)
         :collect (cons node
                        (copy-tree
-                        (list (mfn-value node) (mfn-is node) (mfn-as node) (mfn-by node)
+                        (list (mfn-value node) (mfn-is node)
+                              (axis-spec (mfn-as-axis node)) (axis-spec (mfn-by-axis node))
                               (mfn-name node) (mfn-label node) (mfn-record node)
-                              (mfn-adapting node) (mfn-context node) (mfn-member node)
-                              (mfn-submits node)
+                              (mfn-context node)
                               (and (typep node '(or mfn-sequence mfn-container))
-                                   (list (mfn-members node) (mfn-layout node)))
-                              (and (typep node 'mfn-sequence) (mfn-valence node)))))))
+                                   (mfn-members node)))))))
 
 (defun action-buttons (tree action)
   "The buttons of TREE whose data-action is ACTION."
@@ -55,14 +55,15 @@
                                     (equal action (tree-attr n :data-action))))))
 
 (def-test the-class-holds-no-results-of-passes ()
-  "The base class holds what the author declared, the parts of its axes, and
-   the context it was built in: eleven slots, none of them a pass's result."
+  "The base class holds what the author declared, its two axes, each one
+   value (SEED-0028, step B1), and the context it was built in: eight slots,
+   none of them a pass's result, nor a part of an axis."
   (let ((class (find-class 'manifestation)))
     (sb-mop:finalize-inheritance class)
     (assert-that (mapcar (lambda (slot) (symbol-name (sb-mop:slot-definition-name slot)))
                          (sb-mop:class-slots class))
                  (contains-in-any-order "%VALUE" "%IS" "%AS" "%BY" "%NAME" "%LABEL" "%RECORD"
-                                        "%MEMBER" "%SUBMITS" "%ADAPTING" "%CONTEXT"))))
+                                        "%CONTEXT"))))
 
 (def-test rendering-leaves-the-tree-unchanged ()
   "Rendering a tree writes nothing into it: every node holds what it held,

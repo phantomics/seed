@@ -28,6 +28,7 @@
 (def-suite m2-sorting    :in modulate2 :description "Sorting on the server: marks, keys, handles, errors, moves and their annotations")
 (def-suite m2-adapting   :in modulate2 :description "The second tier: :adapting processors applied by manifest")
 (def-suite m2-renderings :in modulate2 :description "Renderings: the passes' results kept beside the tree, which rendering leaves unchanged")
+(def-suite m2-axes       :in modulate2 :description "The axes as objects: terms and typed entries, declared, checked and written back")
 
 ;;; -----------------------------------------------------------------------
 ;;; Helpers
@@ -103,6 +104,16 @@
 (defun tagged (tag)
   "A predicate for Spinneret nodes whose tag is TAG."
   (lambda (node) (eq tag (tree-tag node))))
+
+(defmacro with-clean-axis-entries (() &body body)
+  "Run BODY with a registry of the axes' entries of its own, holding those
+   declared, so that the entries BODY declares leave no trace."
+  `(let ((seed.modulate2::*axis-entries*
+           (let ((copy (make-hash-table :test #'equal)))
+             (maphash (lambda (key definition) (setf (gethash key copy) definition))
+                      seed.modulate2::*axis-entries*)
+             copy)))
+     ,@body))
 
 (defmacro in-cms ((&optional (branch :cms)) &body body)
   "Run BODY as if within the demo.access system's BRANCH function: with its
