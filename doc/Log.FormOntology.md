@@ -1,5 +1,5 @@
 ---
-id:            SEED-DRAFT-form-ontology-log
+id:            SEED-0031
 title:         "The Form Ontology Refactor: Development Log"
 genre:         Log
 scope:         project
@@ -19,8 +19,8 @@ relates-to:
   - SEED-0024
   - SEED-0029
 decisions:
-  - SEED-DRAFT-form-ontology-log-D1
-  - SEED-DRAFT-form-ontology-log-D2
+  - SEED-D164
+  - SEED-D165
 ---
 
 # The Form Ontology Refactor: Development Log
@@ -74,7 +74,7 @@ The decisions of Phase A are the Plan's (SEED-D124 to SEED-D129), and
 Phase B's revision is SEED-D144. Questions the work settles that the Plan
 leaves open are recorded here.
 
-### SEED-DRAFT-form-ontology-log-D1 — The axes' readers are kept, over the objects
+### SEED-D164 — The axes' readers are kept, over the objects
 
 **Status:** Accepted
 **Context:** Step B1 makes AS and BY each one value, its terms and its
@@ -94,7 +94,7 @@ the steward's choice: B1 would rewrite most of `modulate2`'s readers and
 their tests at once, and tests that pass unchanged prove that nothing
 visible moved.
 
-### SEED-DRAFT-form-ontology-log-D2 — A sub-form no entry declares is refused
+### SEED-D165 — A sub-form no entry declares is refused
 
 **Status:** Accepted
 **Context:** `parse-by-spec` dropped a sub-form it did not know, silently,
@@ -527,7 +527,7 @@ The entries declared now are those the forms written so far use:
   value.
 
 `parse-axis` reads a spec, refusing what no entry declares
-(SEED-DRAFT-form-ontology-log-D2); `axis-entry` reads an entry, or its
+(SEED-D165); `axis-entry` reads an entry, or its
 default, and refuses a key its axis declares none of; `axis-spec` writes
 an axis back as the grammar's spec, which reads as the same axis. A
 feature adds an entry, not a slot: a test declares one, writes it, reads
@@ -539,7 +539,7 @@ The base class loses `%member`, `%submits` and `%adapting`, and its
 subclasses `%valence` and `%layout`, all now entries: eight slots in the
 base class, from eleven, and the members alone in a sequence or a
 container. The readers are kept, over the axes
-(SEED-DRAFT-form-ontology-log-D1). `express-new`, `construct` and
+(SEED-D164). `express-new`, `construct` and
 `make-control` build axes; the renderings of a choice, a cycle and a
 control read their entries.
 

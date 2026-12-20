@@ -377,7 +377,7 @@ step that answers it is built.
 **Status:** Accepted
 **Context:** SEED-D130 left Phase B's steps provisional, to be revised
 when charting's Log was written, and SEED-O123 asked what the checkpoint
-should learn from it. Charting's Log (SEED-DRAFT-fin-chart-log, "Step 8:
+should learn from it. Charting's Log (SEED-0030, "Step 8:
 retirement, and what the checkpoint asks") answers: charting added no
 slot to the class; its concerns found ad hoc homes — a choice's options
 carried in BY's flat list of modalities, a control's client operation in
@@ -482,7 +482,7 @@ classes.
   modalities and, as typed entries with defaults, submission, the second
   tier's hooks, valence, a choice's options, and how a control is
   activated — posting an action or running an operation in the client
-  (SEED-DRAFT-fin-chart-log-D14). A feature adds an entry to an axis, as
+  (SEED-D158). A feature adds an entry to an axis, as
   Causeway adds a facet and Magritte a property (SEED-0024), and not a
   slot to the class; charting, which added none, found its concerns homes
   only in a control's value, BY's flat list and markup. The `dx` grammar
@@ -506,7 +506,7 @@ classes.
   it. IS, through B4's table, chooses how a value is presented, read and
   validated, and a value submitted as it was presented keeps the stored
   one, as the chart's form does by hand
-  (SEED-DRAFT-fin-chart-log-D10, SEED-DRAFT-fin-chart-log-D12); that form's
+  (SEED-D154, SEED-D156); that form's
   presenters and readers are its first use.
 - **B3 — Defaults as inferred affordances.** The Tier-1 defaults read as
   affordances inferred from the modalities, ranked below what a form
@@ -606,12 +606,12 @@ new, and B3 and B5 come last.
 ### SEED-O132 — Where do reporting across branches and the client's points of extension belong?
 
 Charting's chart reports its drafts into the figures' form, another
-branch's view, and reloads that view alone (SEED-DRAFT-fin-chart-log-D13),
+branch's view, and reloads that view alone (SEED-D157),
 where the client's fallback refreshes the whole page (SEED-D44); and its
 add-on extends the client with its assets, the operations its controls
 run, the modes its widgets enter, and their place in the page's manifest
-(SEED-DRAFT-fin-chart-log-D8, SEED-DRAFT-fin-chart-log-D14,
-SEED-DRAFT-fin-chart-log-D16, SEED-DRAFT-fin-chart-log-D17). Neither is a
+(SEED-D152, SEED-D158,
+SEED-D160, SEED-D161). Neither is a
 matter of the classes Phase B restructures. Does reporting across
 branches belong to the branch model (SEED-0009), and the client's points
 of extension to the frame stage, or to a Plan of the client's own?

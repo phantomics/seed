@@ -48,7 +48,7 @@ data in each analysis, drawn by KLineChart, and edited both on the chart
 and in a properties form derived from their definitions, with `abcd`'s
 chart, figure editor and list of analyses moved to `modulate2`. It grows
 with one Update section per step, as the form ontology's Log
-(SEED-DRAFT-form-ontology-log) does, and it is the evidence that the form
+(SEED-0031) does, and it is the evidence that the form
 ontology refactor's checkpoint awaits (SEED-0028, its open question
 SEED-O123).
 
@@ -71,7 +71,7 @@ SEED-0029's step 4, with every test system passing: `seed.generate.test`
 65 checks, `seed.modulate2.test` 459, `seed.keys.test` 133,
 `seed.bridge.classic.test` 34, `seed.cms.test` 299, `seed.client.test` 74
 and 78 jsdom tests, and `seed.contact.http.test` 39
-(SEED-DRAFT-form-ontology-log, "Step A3").
+(SEED-0031, "Step A3").
 
 ## Design Decisions
 

@@ -396,7 +396,7 @@ tool for unbiased trading: an analyst reads the movement without the
 history and expectations its name and timeline bring. The data should stay
 real, so that the analysis can be revealed when useful. Figures are stored
 by time (SEED-D134), and the chart places a time at a fractional bar index,
-interpolated between bars (SEED-DRAFT-fin-chart-log-D6). KLineChart writes
+interpolated between bars (SEED-D150). KLineChart writes
 dates on its time axis, its crosshair, its tooltip and its overlays' labels
 on the axis, all through one formatter, `formatDate`, which `setFormatter`
 replaces.
@@ -637,7 +637,7 @@ same levels, changed together. A figure could take its parameters from a
 reference: a named set of parameters that is not drawn, or a figure of the
 same fundamental class as the drawn ones, lacking only anchors. The figure
 would state only what it overrides, so that the reference keeps its hold
-(SEED-DRAFT-fin-chart-log-D3). Which is the reference — a set, or a figure
+(SEED-D147). Which is the reference — a set, or a figure
 without anchors? Is it kept in the analysis's file, or in a library shared
 by analyses? May a reference serve figures of other definitions with
 parameters of the same names, refer to another reference, or be removed
