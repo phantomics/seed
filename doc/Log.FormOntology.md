@@ -21,6 +21,7 @@ relates-to:
 decisions:
   - SEED-D164
   - SEED-D165
+  - SEED-D166
 ---
 
 # The Form Ontology Refactor: Development Log
@@ -108,6 +109,30 @@ check refuses. Nothing written in the codebase was refused.
 **Alternatives:** Ignoring an unknown sub-form, as before — rejected, at
 the steward's choice: a form carrying another image's entries would build
 here, but the next lost sub-form would go unnoticed again.
+
+### SEED-D166 — A renderer returns a node's body, chosen by rank, the latest registered among equals
+
+**Status:** Accepted
+**Context:** Step B4 replaces the atom's `case` on its first modality, and
+the provisioning clauses, with renderers registered per medium and chosen
+by tests over the axes (SEED-D144). JSON Forms ranks its testers by
+number; Causeway chains its factories in order (SEED-0024). An add-on
+must be able to add a renderer, as the chart's does, or to override one
+of `modulate2`'s, without editing it. What every node of a class takes —
+an atom's header of the controls its rendering gave it — is not a
+renderer's choice.
+**Decision:** A renderer is registered by name for a class of media, with
+a test of a node and a numeric rank; of those registered for the medium's
+class whose tests a node passes, the one of highest rank renders it, the
+latest registered among equals, and one registered again under its name
+replaces itself. A renderer returns the node's body; the generate
+methods add what their class takes, as an atom's header. The renderers of
+a provision rank 20, the generic provision 15, an atom's modalities 10,
+and the last resort 0; a drag handle, marked by its AS, ranks 30.
+**Alternatives:** Ties broken by the earliest registered — rejected: an
+add-on could not override a renderer of equal rank without knowing the
+order systems load in. A renderer returning the node with its header —
+rejected: every renderer would repeat what its class takes.
 
 ## Update 2026-12-16 — Step A1: the second tier under test
 
@@ -502,7 +527,7 @@ Table: Files changed in step C.
 
 ## Update 2026-12-20 — Step B1: structured axes with typed entries
 
-Step B1 of SEED-0028, as step C revised it (SEED-D144): AS and BY each
+Landed at `fc9660a`: step B1 of SEED-0028, as step C revised it (SEED-D144): AS and BY each
 one value, holding its terms and its typed entries, B2 merged into it.
 Answers SEED-O87 and SEED-O89.
 
@@ -511,7 +536,8 @@ Answers SEED-O87 and SEED-O89.
 An axis is a structure of plain data: its name, `:as` or `:by`; its
 terms, the flat keywords it is written with — AS's roles, BY's
 modalities; and its entries, a plist of typed values. An entry is declared
-once, with `define-axis-entry`: the sub-form the grammar writes it as, how
+once, with `modulate2/modulate2.lisp:define-axis-entry@fc9660a`: the
+sub-form the grammar writes it as, how
 the rest of that sub-form is read, a check of the values it may take, its
 default, the term its sub-form asserts and the value that term implies
 written alone, whether it may be repeated, and how it is written back.
@@ -526,16 +552,17 @@ The entries declared now are those the forms written so far use:
   (SEED-D158), which was carried in the control's
   value.
 
-`parse-axis` reads a spec, refusing what no entry declares
+`modulate2/modulate2.lisp:parse-axis@fc9660a` reads a spec, refusing what no entry declares
 (SEED-D165); `axis-entry` reads an entry, or its
-default, and refuses a key its axis declares none of; `axis-spec` writes
-an axis back as the grammar's spec, which reads as the same axis. A
+default, and refuses a key its axis declares none of; `modulate2/modulate2.lisp:axis-spec@fc9660a`
+writes an axis back as the grammar's spec, which reads as the same axis. A
 feature adds an entry, not a slot: a test declares one, writes it, reads
 it, and finds the class's slots as they were.
 
 ### The class
 
-The base class loses `%member`, `%submits` and `%adapting`, and its
+The base class (`modulate2/modulate2.lisp:manifestation@fc9660a`) loses
+`%member`, `%submits` and `%adapting`, and its
 subclasses `%valence` and `%layout`, all now entries: eight slots in the
 base class, from eleven, and the members alone in a sequence or a
 container. The readers are kept, over the axes
@@ -545,7 +572,7 @@ control read their entries.
 
 ### The grammar
 
-`parse-dx-spec` reads the value after `:name`, `:label` or `:record` as
+`modulate2/modulate2.lisp:parse-dx-spec@fc9660a` reads the value after `:name`, `:label` or `:record` as
 that value, whatever it is, so that a field may be named `:name`, as the
 charting work found it could not (SEED-0029, step 7).
 
@@ -580,7 +607,7 @@ which failed the test of its rendering.
 
 ### Verification
 
-Table: The test systems after step B1.
+Table: The test systems at `fc9660a`.
 
 | Main system | Test system | Checks | Result |
 |---|---|---|---|
@@ -599,7 +626,8 @@ The sources give no new warning.
 
 ### Files
 
-Table: Files changed in step B1.
+Table: Files changed in step B1: the code at `fc9660a`, this Log last at
+`8de24cf`.
 
 | File | Action | Description |
 |---|---|---|
@@ -611,13 +639,120 @@ Table: Files changed in step B1.
 | `mod/seed.mod.fin-chart/test/test-form.lisp`, `test-client.lisp` | Modified | Options and operations as entries |
 | `doc/Log.FormOntology.md` | Modified | This section and its decisions |
 
+## Update 2026-12-20 — Step B4: a table of renderers per medium
+
+Step B4 of SEED-0028, as step C revised it (SEED-D144): renderers
+registered per medium and chosen by tests over the axes, IS among them,
+in place of the atom's `case` on its first modality and the provisioning
+modalities' clauses; the chart's renderer moved into its add-on. Answers
+the part of SEED-O88 that concerns choosing renderers.
+
+### The table
+
+`define-renderer` registers a renderer by name for a class of media: a
+test of a node, over its IS, AS and BY, a rank, and a body returning the
+node's body. `select-renderer` chooses, of those registered for the
+medium's class whose tests the node passes, the one of highest rank, the
+latest registered among equals (SEED-D166), and
+`render-body` renders with it. The atom's generate method asks the table
+for its body and adds its header, as it did; a provisioned sequence asks
+it too.
+
+Each branch of the old `case` is a renderer of its own, moved as it was:
+the control, entering, choosing, cycling, linking and observing, by the
+atom's first modality, at rank 10; the last resort, at 0; and the drag
+handle, by its AS, at 30. The provisions rank above the modalities: the
+text editor at 20, and, at 15, a generic provision — an element marked
+with its kind and named for its node — which renders the sheet's and the
+graph's stubs as their clauses did, and any provision no renderer of its
+own renders.
+
+### The chart's renderer, in its add-on
+
+`modulate2` no longer names `seedChart`: `seed.mod.fin-chart` registers
+the renderer of `:provision-chart`, at rank 20, with the markup it had,
+so that the chart renders as before wherever the add-on is loaded, and
+as a generic provision where it is not. The client's tests, which load no
+add-on, render their fixture of a chart's widget with a stand-in renderer
+of their own.
+
+### What did not change
+
+Nothing renders otherwise: every test of rendering passes as it was, the
+client's in jsdom among them, and the portal's built client is unchanged.
+No renderer yet reads IS in production; a test shows one doing so, and
+step B6 is its first use.
+
+### Tests
+
+- `seed.modulate2.test` gains the suite `m2-renderers`: each kind of atom
+  rendered by its modality's renderer, provisions above them, a drag
+  handle by its own and any other atom by the last resort; the highest
+  rank chosen, the latest registered among equals, overriding one of
+  `modulate2`'s, and a renderer registered again replacing itself; a
+  renderer chosen by IS, rendering a field specialized as a `:time`, and
+  other fields as before; a renderer rendering for its medium's class
+  alone; and an add-on's renderer of a provision rendering atoms and
+  sequences in place of the generic provision — each in a table of its
+  own (`with-clean-renderers`). The test of the chart's rendering moves to
+  the add-on, and in its place a provision without a renderer of its own
+  renders as the generic provision.
+- `seed.mod.fin-chart.test`: the add-on renders the chart's node, through
+  its renderer in modulate2's table.
+- `seed.client.test`: its fixture of a chart's widget renders through a
+  stand-in renderer.
+
+Five mutants were run, each failing the tests meant for it: ranks ignored,
+the first applicable renderer chosen, which failed nearly every test of
+rendering; ties going to the earliest registered; the medium's class
+ignored; a renderer registered again kept beside its namesake; and the
+chart's renderer unregistered, which failed the add-on's test of it.
+
+### Verification
+
+Table: The test systems after step B4.
+
+| Main system | Test system | Checks | Result |
+|---|---|---|---|
+| `seed.generate` | `seed.generate.test` | 65 | All pass |
+| `seed.modulate2` | `seed.modulate2.test` | 574 | All pass |
+| `seed.keys` | `seed.keys.test` | 133 | All pass |
+| `seed.bridge.classic` | `seed.bridge.classic.test` | 34 | All pass |
+| `portal.demo1` | `seed.cms.test` | 299 | All pass |
+| `pla.browser.maple` | `seed.client.test` | 73, and 87 jsdom tests | All pass |
+| `seed.contact.http` | `seed.contact.http.test` | 39 | All pass |
+| `seed.app.fin-chart` | `seed.app.fin-chart.test` | 215 | All pass |
+| `seed.mod.fin-chart` | `seed.mod.fin-chart.test` | 123, and 33 tests in Node | All pass |
+| `abcd` | `seed.fin-chart.test` | 184 | All pass |
+
+The sources give no warning; `generate-provisioned`'s, of a medium it did
+not use, is gone with it.
+
+### Files
+
+Table: Files changed in step B4.
+
+| File | Action | Description |
+|---|---|---|
+| `modulate2/modulate2.lisp` | Modified | The table of renderers; each branch of the atom's `case` and each provision a renderer; the chart's clause removed |
+| `modulate2/package.lisp` | Modified | The table's exports |
+| `mod/seed.mod.fin-chart/client.lisp` | Modified | The chart's renderer |
+| `test/test-renderers.lisp` | Created | The suite `m2-renderers` |
+| `test/helpers-m2.lisp`, `seed.modulate2.test.asd`, `test-modulate2.lisp` | Modified | The suite and `with-clean-renderers`; the file; the chart's test replaced by the generic provision's |
+| `mod/seed.mod.fin-chart/test/test-client.lisp` | Modified | The chart's rendering, through its renderer |
+| `test/helpers-client.lisp` | Modified | A stand-in renderer for the fixture of a chart's widget |
+| The code citing the Logs' decisions — 15 files | Modified | Their provisional identifiers replaced by their numbers |
+| `doc/Log.FormOntology.md` | Modified | This section and its decision; step B1's commits |
+
 ## Outstanding Work
 
 - The `**Resolution:**` of SEED-O123, for the steward to write, now that
   step C answers it (SEED-D144).
 - The `**Resolution:**` of SEED-O87 and SEED-O89, which step B1 answers,
   for the steward to write.
-- Phase B's remaining steps, as step C revised it: B4, B6, then B3 and B5,
+- The `**Resolution:**` of SEED-O88, in part: step B4 answers its choice of
+  renderers, and the frame stage its medium classes.
+- Phase B's remaining steps, as step C revised it: B6, then B3 and B5,
   each weighed against the Plan before it is built.
 - SEED-O121 and SEED-O122 remain open: whether a request should keep the
   rendering of its view, and whether a rendering should pass through
