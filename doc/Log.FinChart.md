@@ -313,7 +313,7 @@ the analysis's file — rejected: the bars already say it.
 
 ### SEED-DRAFT-fin-chart-log-D10 — A figure's form presents values as the chart does, and a field submitted as presented keeps the figure's own
 
-**Status:** Proposed
+**Status:** Accepted
 **Context:** A figure is stored exactly: its times in milliseconds, its
 values in units of its series' precision, its ratios as rationals
 (SEED-DRAFT-fin-chart-log-D2). Its form shows text, and a blind view shows
@@ -335,7 +335,7 @@ writes whole counts.
 
 ### SEED-DRAFT-fin-chart-log-D11 — Leaving an analysis discards its figures' drafts and selection
 
-**Status:** Proposed
+**Status:** Accepted
 **Context:** The figures' drafts are kept by field name and by record, the
 figure's identifier (SEED-D136), in the session of the `:chentity` branch,
 which shows whichever analysis the list of analyses has chosen. Two
@@ -353,7 +353,7 @@ its identifier.
 
 ### SEED-DRAFT-fin-chart-log-D12 — modulate2 checks times itself, and a choice's options are a sub-form of BY
 
-**Status:** Proposed
+**Status:** Accepted
 **Context:** SEED-D137 gives IS a specializer for times, which a
 submission's validation checks. `seed.app.fin-chart` reads ISO 8601 times
 (`parse-time`), but it depends on nothing of Seed's interface, and
@@ -375,7 +375,7 @@ it would be the first such library, and the check is a few dozen lines.
 
 ### SEED-DRAFT-fin-chart-log-D13 — A chart reports to the view whose form declares its figures' fields, and reloads that view alone
 
-**Status:** Proposed
+**Status:** Accepted
 **Context:** The figures' fields are declared by the figures' form, in the
 `:chentity` branch (SEED-D136, SEED-D137), and drafts are accepted only
 for fields a branch's view declares (SEED-D28). The chart is in the
@@ -399,7 +399,7 @@ the control banks would need refreshing with their regions.
 
 ### SEED-DRAFT-fin-chart-log-D14 — A control may run an operation of the client instead of posting an action
 
-**Status:** Proposed
+**Status:** Accepted
 **Context:** A preset is chosen to put the chart into drawing, which
 happens in the browser alone until the drawing ends; posting an action
 would refresh the page, and the chart with it. The keymapping
@@ -421,7 +421,7 @@ and the drawing.
 
 ### SEED-DRAFT-fin-chart-log-D15 — A drag drafts the anchors it moved, and a figure drawn is created with the next identifier and selected
 
-**Status:** Proposed
+**Status:** Accepted
 **Context:** A drag ends with all of a figure's points, moved or not. A
 point the chart reports and the form's presentation of it could differ
 in the last place for a time between bars, and a draft differing from
@@ -443,7 +443,7 @@ server knows the analysis's.
 
 ### SEED-DRAFT-fin-chart-log-D16 — A widget naming a mode enters it when engaged, and the chart's mode binds its operations with Shift for the rest
 
-**Status:** Proposed
+**Status:** Accepted
 **Context:** SEED-D143 makes panning, zooming, choosing a preset and
 removing the selected figure operations of the chart's mode. The
 keymapping architecture binds directions, triggers, modifier slots and
@@ -468,7 +468,7 @@ engagement can do once.
 
 ### SEED-DRAFT-fin-chart-log-D17 — An add-on declares its modes with its client assets, and the portal's page carries them
 
-**Status:** Proposed
+**Status:** Accepted
 **Context:** The page's `#main` carries the manifest of modes the client
 binds (SEED-D69), built from a fixed list. An add-on declares its client
 assets for a portal to gather (SEED-DRAFT-fin-chart-log-D8). The page,
@@ -488,7 +488,7 @@ boundary the page does not keep.
 
 ### SEED-DRAFT-fin-chart-log-D18 — An analysis is named to the page by a digest of its directory's name
 
-**Status:** Proposed
+**Status:** Accepted
 **Context:** The list of analyses chose an analysis by its place among its
 directories, unsorted, which a new analysis may shift, so that a page
 left open would choose another; Seed addresses data by name or record,
@@ -507,7 +507,7 @@ say nothing either.
 
 ### SEED-DRAFT-fin-chart-log-D19 — An analysis is created as data, in a directory named from its name
 
-**Status:** Proposed
+**Status:** Accepted
 **Context:** An analysis was created by filling the template's text with
 quickproject's templates, so that a name holding a quotation mark broke
 the file or put other forms in it, in a directory numbered by the count
