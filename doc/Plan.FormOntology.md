@@ -595,6 +595,14 @@ renderer strained the `case` on modalities; and which of these widened
 the class, and why. Are these the right questions, and how should the
 charting Log record the answers?
 
+**Resolution:** 2026-12-19 — resolved: answered by SEED-D144, in
+SEED-0028, at its checkpoint (step C), from charting's Log (SEED-0029).
+The questions were mostly the right ones; charting's Log answers each in
+its last section, and raises two the classes do not hold, reporting across
+branches and the client's points of extension, asked in SEED-O<m>. Phase B
+is revised: B1 absorbs B2, B4 follows it with IS among its tests, B6 is
+new, and B3 and B5 come last.
+
 ### SEED-O132 — Where do reporting across branches and the client's points of extension belong?
 
 Charting's chart reports its drafts into the figures' form, another
