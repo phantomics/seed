@@ -1,12 +1,16 @@
 ---
-id:            SEED-DRAFT-fin-chart-log
+id:            SEED-0030
 title:         "Financial Charts with KLineChart: Development Log"
 genre:         Log
 scope:         project
 project:       Seed
 component:     fin-chart
 language:      en
-status:        Draft
+status:        Implemented
+authors:
+  - Andrew Sengul
+approved-by:   Andrew Sengul
+reviewed:      2026-12-20
 provenance:
   assistant:   claude-opus-5-5
 relates-to:
@@ -15,25 +19,25 @@ relates-to:
   - SEED-0012
   - SEED-0021
 decisions:
-  - SEED-DRAFT-fin-chart-log-D1
-  - SEED-DRAFT-fin-chart-log-D2
-  - SEED-DRAFT-fin-chart-log-D3
-  - SEED-DRAFT-fin-chart-log-D4
-  - SEED-DRAFT-fin-chart-log-D5
-  - SEED-DRAFT-fin-chart-log-D6
-  - SEED-DRAFT-fin-chart-log-D7
-  - SEED-DRAFT-fin-chart-log-D8
-  - SEED-DRAFT-fin-chart-log-D9
-  - SEED-DRAFT-fin-chart-log-D10
-  - SEED-DRAFT-fin-chart-log-D11
-  - SEED-DRAFT-fin-chart-log-D12
-  - SEED-DRAFT-fin-chart-log-D13
-  - SEED-DRAFT-fin-chart-log-D14
-  - SEED-DRAFT-fin-chart-log-D15
-  - SEED-DRAFT-fin-chart-log-D16
-  - SEED-DRAFT-fin-chart-log-D17
-  - SEED-DRAFT-fin-chart-log-D18
-  - SEED-DRAFT-fin-chart-log-D19
+  - SEED-D145
+  - SEED-D146
+  - SEED-D147
+  - SEED-D148
+  - SEED-D149
+  - SEED-D150
+  - SEED-D151
+  - SEED-D152
+  - SEED-D153
+  - SEED-D154
+  - SEED-D155
+  - SEED-D156
+  - SEED-D157
+  - SEED-D158
+  - SEED-D159
+  - SEED-D160
+  - SEED-D161
+  - SEED-D162
+  - SEED-D163
 ---
 
 # Financial Charts with KLineChart: Development Log
@@ -75,7 +79,7 @@ The decisions of the charting work are the Plan's (SEED-D131 to
 SEED-D139). The records below settle questions the Plan leaves open, as
 the work met them.
 
-### SEED-DRAFT-fin-chart-log-D1 — A price retracement measures back from the move's end, and its levels run right from the earlier anchor
+### SEED-D145 — A price retracement measures back from the move's end, and its levels run right from the earlier anchor
 
 **Status:** Accepted
 **Context:** SEED-D133 names the price and time retracements and their
@@ -104,7 +108,7 @@ rejected for now: Seed's charts have drawn them from the move, and
 at the higher price, as the present client does — rejected: it depends on
 the move's direction, where measuring from the move's end does not.
 
-### SEED-DRAFT-fin-chart-log-D2 — The evaluator derives segments, circles, rectangles, text and labels, exactly, with values in units of their series' precision
+### SEED-D146 — The evaluator derives segments, circles, rectangles, text and labels, exactly, with values in units of their series' precision
 
 **Status:** Accepted
 **Context:** The evaluator in Lisp and the templates compiled for a chart
@@ -147,7 +151,7 @@ cannot be interpolated. Levels as a kind of their own — rejected: the four
 kinds map onto a chart library's lines, circles, rectangles and text, and
 a level is a line.
 
-### SEED-DRAFT-fin-chart-log-D3 — A figure's stored form states every parameter
+### SEED-D147 — A figure's stored form states every parameter
 
 **Status:** Accepted
 **Context:** SEED-D135's example states a trend line's extension; it does
@@ -167,7 +171,7 @@ parameter may be named `id`, `anchors` or `parameters`.
 shorter files, but a figure drawn and saved would be redrawn differently
 after a change of default.
 
-### SEED-DRAFT-fin-chart-log-D4 — Operators are matched by name, and a family's ratios are a parameter of their own
+### SEED-D148 — Operators are matched by name, and a family's ratios are a parameter of their own
 
 **Status:** Accepted
 **Context:** SEED-D133 lists the primitives — segment, level, parallel,
@@ -199,7 +203,7 @@ could have levels of its own, and no field could show them. Exported
 operator symbols — rejected: a definition would have to use the add-on's
 package, and names as common as `text` and `level` clash with others.
 
-### SEED-DRAFT-fin-chart-log-D5 — abcd's analyses are a system of their own, abcd/analysis
+### SEED-D149 — abcd's analyses are a system of their own, abcd/analysis
 
 **Status:** Accepted
 **Context:** SEED-0029's table of systems gives `abcd` the reading and
@@ -220,7 +224,7 @@ branches the portal loads nor the tests could reach them. The functions in
 `seed.app.fin-chart` — rejected: it would depend on Philo, in
 `seed.generate`, Seed's branch system, which SEED-D131 keeps it apart from.
 
-### SEED-DRAFT-fin-chart-log-D6 — A template places a time between bars by interpolation, and extends a segment by the order of its ends in time
+### SEED-D150 — A template places a time between bars by interpolation, and extends a segment by the order of its ends in time
 
 **Status:** Accepted
 **Context:** A compiled template turns shapes in data space into pixels
@@ -245,13 +249,13 @@ snaps, and the helpers that do not are not exported (SEED-0021). Placing
 times by a fixed bar interval — rejected: a gap between sessions takes no
 space on the chart, so a fixed interval misplaces every time after one.
 
-### SEED-DRAFT-fin-chart-log-D7 — The compiled templates are tested in data space against the evaluator, and in pixels against stub axes
+### SEED-D151 — The compiled templates are tested in data space against the evaluator, and in pixels against stub axes
 
 **Status:** Accepted
 **Context:** SEED-D132 has the agreement tests run the compiled templates
 in Node against stub axes, for the same anchors as the evaluator in Lisp,
 comparing the results. A template works in two stages, shapes in data
-space and figures in pixels (SEED-DRAFT-fin-chart-log-D6), and only the
+space and figures in pixels (SEED-D150), and only the
 first has a counterpart in Lisp.
 **Decision:** The agreement tests compare each template's shapes, from a
 figure's points and parameters as the client has them, with the shapes the
@@ -265,7 +269,7 @@ and a figure still being drawn.
 the evaluator would need the stub axes too, and a failure would not say
 whether the shapes or their placing were wrong.
 
-### SEED-DRAFT-fin-chart-log-D8 — Add-ons declare their client assets, and a portal gathers them into its ext.js
+### SEED-D152 — Add-ons declare their client assets, and a portal gathers them into its ext.js
 
 **Status:** Accepted
 **Context:** SEED-D131 gives `seed.mod.fin-chart` its own client assets,
@@ -289,14 +293,14 @@ and keep it in step by hand. The add-ons' scripts in `int.js` — rejected:
 the client's test of `int.js` builds it without the add-ons, and their
 scripts need the libraries `ext.js` holds.
 
-### SEED-DRAFT-fin-chart-log-D9 — A chart is sent its series as decimals, with the period of its shortest interval, and its figures as their templates take them
+### SEED-D153 — A chart is sent its series as decimals, with the period of its shortest interval, and its figures as their templates take them
 
 **Status:** Accepted
 **Context:** The chart component loads its bars and figures from its
 branch by request (SEED-D138). KLineChart takes bars as objects of a
 timestamp and prices, a symbol with a precision for its axis, and a
 period, which it uses to place times beyond its bars. Prices are kept as
-integers at their series' precision (SEED-DRAFT-fin-chart-log-D2).
+integers at their series' precision (SEED-D146).
 **Decision:** A branch answers its chart with `chart-data`: the name and
 precision of its series; its period, the shortest interval between its
 bars in the largest unit that measures it, so that daily bars with
@@ -311,12 +315,12 @@ rejected: KLineChart's magnet, its crosshair and its axis read prices as
 they are given, and decimals for display store nothing. A period stated in
 the analysis's file — rejected: the bars already say it.
 
-### SEED-DRAFT-fin-chart-log-D10 — A figure's form presents values as the chart does, and a field submitted as presented keeps the figure's own
+### SEED-D154 — A figure's form presents values as the chart does, and a field submitted as presented keeps the figure's own
 
 **Status:** Accepted
 **Context:** A figure is stored exactly: its times in milliseconds, its
 values in units of its series' precision, its ratios as rationals
-(SEED-DRAFT-fin-chart-log-D2). Its form shows text, and a blind view shows
+(SEED-D146). Its form shows text, and a blind view shows
 times as counts of bars (SEED-D140), which between bars are fractions
 such as −5/3 that no decimal writes. A submission carries every field of
 the collection, edited or not.
@@ -333,7 +337,7 @@ the form would move an anchor no one edited. Presenting counts exactly, as
 fractions — rejected: −5/3 is not a number anyone types, and the chart
 writes whole counts.
 
-### SEED-DRAFT-fin-chart-log-D11 — Leaving an analysis discards its figures' drafts and selection
+### SEED-D155 — Leaving an analysis discards its figures' drafts and selection
 
 **Status:** Accepted
 **Context:** The figures' drafts are kept by field name and by record, the
@@ -351,7 +355,7 @@ that drafts outlive leaving it — rejected for now: drafts no one can see
 would accumulate in the session, and SEED-D136 keys a figure's record by
 its identifier.
 
-### SEED-DRAFT-fin-chart-log-D12 — modulate2 checks times itself, and a choice's options are a sub-form of BY
+### SEED-D156 — modulate2 checks times itself, and a choice's options are a sub-form of BY
 
 **Status:** Accepted
 **Context:** SEED-D137 gives IS a specializer for times, which a
@@ -373,7 +377,7 @@ alone, as the CMS's dates show, and one specializer does not yet call for
 an extension point. A library of times beneath both systems — deferred:
 it would be the first such library, and the check is a few dozen lines.
 
-### SEED-DRAFT-fin-chart-log-D13 — A chart reports to the view whose form declares its figures' fields, and reloads that view alone
+### SEED-D157 — A chart reports to the view whose form declares its figures' fields, and reloads that view alone
 
 **Status:** Accepted
 **Context:** The figures' fields are declared by the figures' form, in the
@@ -397,7 +401,7 @@ and the figures keep their pane. Regions refreshed alone for every
 request — deferred: SEED-D44's fallback holds for the CMS's controls, and
 the control banks would need refreshing with their regions.
 
-### SEED-DRAFT-fin-chart-log-D14 — A control may run an operation of the client instead of posting an action
+### SEED-D158 — A control may run an operation of the client instead of posting an action
 
 **Status:** Accepted
 **Context:** A preset is chosen to put the chart into drawing, which
@@ -419,14 +423,14 @@ keyboard's tree. An action whose reply tells the chart to draw —
 rejected: the request and the page's refresh would come between a choice
 and the drawing.
 
-### SEED-DRAFT-fin-chart-log-D15 — A drag drafts the anchors it moved, and a figure drawn is created with the next identifier and selected
+### SEED-D159 — A drag drafts the anchors it moved, and a figure drawn is created with the next identifier and selected
 
 **Status:** Accepted
 **Context:** A drag ends with all of a figure's points, moved or not. A
 point the chart reports and the form's presentation of it could differ
 in the last place for a time between bars, and a draft differing from
 the field's value would be kept, moving an anchor no one moved
-(SEED-DRAFT-fin-chart-log-D10). A figure drawn needs an identifier unique
+(SEED-D154). A figure drawn needs an identifier unique
 in its analysis.
 **Decision:** The chart keeps a figure's points as a drag begins and,
 when it ends, drafts the time and value of each anchor whose point
@@ -441,7 +445,7 @@ bars.
 the reason given. Identifiers made in the client — rejected: only the
 server knows the analysis's.
 
-### SEED-DRAFT-fin-chart-log-D16 — A widget naming a mode enters it when engaged, and the chart's mode binds its operations with Shift for the rest
+### SEED-D160 — A widget naming a mode enters it when engaged, and the chart's mode binds its operations with Shift for the rest
 
 **Status:** Accepted
 **Context:** SEED-D143 makes panning, zooming, choosing a preset and
@@ -466,12 +470,12 @@ at once should not lie under a key pressed in passing. A widget pushing
 its own mode — rejected: every widget would repeat what the client's
 engagement can do once.
 
-### SEED-DRAFT-fin-chart-log-D17 — An add-on declares its modes with its client assets, and the portal's page carries them
+### SEED-D161 — An add-on declares its modes with its client assets, and the portal's page carries them
 
 **Status:** Accepted
 **Context:** The page's `#main` carries the manifest of modes the client
 binds (SEED-D69), built from a fixed list. An add-on declares its client
-assets for a portal to gather (SEED-DRAFT-fin-chart-log-D8). The page,
+assets for a portal to gather (SEED-D152). The page,
 `index.html`, is built by the portal, while `int.js`, Seed's own client,
 is tested against a build without add-ons.
 **Decision:** `declare-client-assets` takes `:keymodes`, the names of the
@@ -486,7 +490,7 @@ client — rejected (SEED-0029's step 6b, at the steward's choice): the
 page already names its portal, and the merge would be code for a
 boundary the page does not keep.
 
-### SEED-DRAFT-fin-chart-log-D18 — An analysis is named to the page by a digest of its directory's name
+### SEED-D162 — An analysis is named to the page by a digest of its directory's name
 
 **Status:** Accepted
 **Context:** The list of analyses chose an analysis by its place among its
@@ -505,7 +509,7 @@ choice: a blind analysis's asset would reach the page. Numbered
 directories — rejected, at the steward's choice: the names on disk would
 say nothing either.
 
-### SEED-DRAFT-fin-chart-log-D19 — An analysis is created as data, in a directory named from its name
+### SEED-D163 — An analysis is created as data, in a directory named from its name
 
 **Status:** Accepted
 **Context:** An analysis was created by filling the template's text with
@@ -628,7 +632,7 @@ from clauses — a documentation string, `(:anchors …)`,
 `(:magnet MAGNET)` — and registers it under the keyword of its name. Its
 parameters are choices among keywords, lists of ratios written as
 percentages, and text, each with a default. Its forms are the language of
-SEED-DRAFT-fin-chart-log-D4, checked when the definition is made
+SEED-D148, checked when the definition is made
 (`mod/seed.app.fin-chart/definition.lisp:check-form@a4a5bf6`), so that a
 definition naming an anchor it does not have, an extension that is not
 one, or a default its parameter cannot take signals a `definition-error`
@@ -640,7 +644,7 @@ than a weak one.
 The five presets of SEED-D133 are defined in the vocabulary
 (`mod/seed.app.fin-chart/presets.lisp@a4a5bf6`): the trend
 line, a segment extended as its `:extend` chooses; the price retracement
-and the time retracement, as SEED-DRAFT-fin-chart-log-D1 gives them, with
+and the time retracement, as SEED-D145 gives them, with
 the levels SEED-D133 states; the channel, the line through its first two
 anchors moved toward its third by each of its `:lines`, 0 and 100 by
 default, extended as it chooses, and moved along the time axis when its
@@ -656,7 +660,7 @@ defaults. A form that does not suit its definition signals a
 `figure-error` in the figure's terms — "The figure "f1", a trend-line, has
 1 anchor where it takes 2 (a, b)." `mod/seed.app.fin-chart/figure.lisp:figure-form@a4a5bf6` writes the
 figure back,
-with every parameter (SEED-DRAFT-fin-chart-log-D3).
+with every parameter (SEED-D147).
 
 Writing the tests showed what step 3 must keep in mind: the reader reads a
 number such as 61.8 as a single float, which is 61.79999923706055 as a
@@ -668,7 +672,7 @@ for the same reason.
 
 `mod/seed.app.fin-chart/evaluate.lisp:evaluate-figure@a4a5bf6` derives a
 figure's geometry in data space, as
-SEED-DRAFT-fin-chart-log-D2 gives it: its definition's forms once, then
+SEED-D146 gives it: its definition's forms once, then
 each family's forms at each ratio, as segments, circles, text and labels.
 It is the server's own reading of a figure, and the oracle the compiled
 templates of step 4 will be compared against.
@@ -752,8 +756,8 @@ decisions: prices kept as
 integers at their series' precision, and everything derived from them
 exact, where step 2 used double floats; a fifth form, the rectangle; and
 references to shared parameters left for later, as an open question of
-SEED-0029, SEED-O128. SEED-DRAFT-fin-chart-log-D2,
-SEED-DRAFT-fin-chart-log-D3 and SEED-DRAFT-fin-chart-log-D4 are revised
+SEED-0029, SEED-O128. SEED-D146,
+SEED-D147 and SEED-D148 are revised
 accordingly.
 
 ### Exact numbers
@@ -861,12 +865,12 @@ bars and its file, now `analysis.lisp`, of keyed forms of plain data:
 ```
 
 Its properties hold its name, its description, and the precision of its
-prices (SEED-DRAFT-fin-chart-log-D2); its series is the path of its bars,
+prices (SEED-D146); its series is the path of its bars,
 relative to its directory, or `nil`; its figures follow, one form each.
 
 ### Reading and writing
 
-The system `abcd/analysis` (SEED-DRAFT-fin-chart-log-D5) reads and writes
+The system `abcd/analysis` (SEED-D149) reads and writes
 analyses through Philo.
 `systems/abcd/analysis.lisp:read-analysis@76a6b60` reads an analysis's properties,
 its series and its figures, each checked against its definition at the
@@ -982,7 +986,7 @@ Table: Files changed in step 3: the code at `76a6b60`, this Log at `262ff79`.
 | `portals/portal.demo1/portal.demo1.asd` | Modified | Its dependency on `abcd/analysis` |
 | `test/seed.fin-chart.test.asd`, `package-fin-chart.lisp`, `helpers-fin-chart.lisp`, `test-analysis.lisp` | Created | The test system `seed.fin-chart.test` |
 | `AGENTS.md` | Modified | The test system and how it is run |
-| `doc/Log.FinChart.md` | Modified | This section and SEED-DRAFT-fin-chart-log-D5; the amendment's commits |
+| `doc/Log.FinChart.md` | Modified | This section and SEED-D149; the amendment's commits |
 
 ## Update 2026-12-17 — Step 4a: the compiler
 
@@ -1014,7 +1018,7 @@ parallel, a circle, a rectangle, text — once, or for each ratio of a
 family (`mod/seed.mod.fin-chart/compile.lisp:compile-form@19b2142`). Its
 `createPointFigures` then turns the shapes into KLineChart's
 lines, circles, rectangles and text, through the chart's axes, placing
-times and extending segments as SEED-DRAFT-fin-chart-log-D6 gives it; a
+times and extending segments as SEED-D150 gives it; a
 label shows its value in the series' precision, its ratio as a percentage
 and its time as a date, `138.20 (61.8%)`. An overlay's parameters take the
 template's defaults where it has none, and an overlay not yet given all
@@ -1023,7 +1027,7 @@ its anchors, while it is drawn, is a line through the points it has.
 On the client a point is a time in milliseconds and a value as the decimal
 it is, and a choice reaches it as the lowercase name of its keyword
 (`mod/seed.mod.fin-chart/compile.lisp:client-parameter-value@19b2142`): what the client computes is drawn, and never
-stored (SEED-DRAFT-fin-chart-log-D2).
+stored (SEED-D146).
 
 ### Tests
 
@@ -1039,7 +1043,7 @@ labelled with every part — and fifteen figures with the shapes the
 evaluator derives for them, among them anchors in either order, times of
 day, precisions of two, three and five places, and ratios beyond 100%. It
 then runs `node --test templates.test.js`, ten tests written by hand, as
-SEED-DRAFT-fin-chart-log-D7 gives them: every template derives the
+SEED-D151 gives them: every template derives the
 evaluator's shapes; a time on a bar, between bars across a gap, and beyond
 the bars; extensions to the edges of the pane, rightward, leftward and both;
 a level in time the height of the pane; circles and rectangles; labels in
@@ -1102,7 +1106,7 @@ The add-on declares its client assets — KLineChart, and the scripts of its
 templates and of its component — with
 `platform/browser/pla.browser.common/common.lisp:declare-client-assets@0ecc93b`,
 and the portal gathers them when it builds
-its `ext.js`, as SEED-DRAFT-fin-chart-log-D8 gives it, answering SEED-O127.
+its `ext.js`, as SEED-D152 gives it, answering SEED-O127.
 `portal.demo1` now depends on `seed.mod.fin-chart`, and its `ext.js` is
 rebuilt: before the change, a rebuild here reproduced the tracked file
 exactly; after it, the file gains KLineChart and the add-on's scripts at
@@ -1117,7 +1121,7 @@ does. On its element's start it registers the compiled templates with
 KLineChart, once for the page; makes a chart on its element; and asks the
 branch its parameters name for its data, with `(:chart (0))`, through the
 client's `fetchContact`, as the editor asks for its text. Given the reply,
-as SEED-DRAFT-fin-chart-log-D9 gives it
+as SEED-D153 gives it
 (`mod/seed.mod.fin-chart/client.lisp:chart-data@0ecc93b`), it sets the chart's symbol,
 period and data loader, which gives the bars once and then creates an
 overlay for each figure, locked. When its element leaves the page, it
@@ -1246,7 +1250,7 @@ step 5, so that what the chart reports is converted from its first draft.
 between two bars the fraction of the way between their counts, and a time
 beyond them a count by the first or last interval — a day, for a series of
 one bar — so that weekends and sessions take no counts, and a count falls
-where the chart places its time (SEED-DRAFT-fin-chart-log-D6).
+where the chart places its time (SEED-D150).
 `mod/seed.app.fin-chart/blind.lisp:count-time@eb96f3f` is its inverse,
 exact. A count is sent to the chart as a
 synthetic timestamp, a count's worth of days from a fixed origin,
@@ -1393,7 +1397,7 @@ labelled `A: bar`. `mod/seed.mod.fin-chart/form.lisp:submitted-figure@d62a473`
 is its inverse: it reads a
 submission back into a figure, checked against its definition, or gives
 the errors of the fields it cannot read. What is presented, and what is
-read back, follows SEED-DRAFT-fin-chart-log-D10. `seed.app.fin-chart`
+read back, follows SEED-D154. `seed.app.fin-chart`
 gains exact text for decimals, `units-text` and `decimal-text`, and
 exports `parse-decimal` and `to-units`.
 
@@ -1417,7 +1421,7 @@ plist, as the CMS reads it; the first version of the branch left it text,
 which the steward's check in a browser found signalling, and stalling the
 panes' requests, until `33378a2` added the stage. Leaving an analysis
 discards its figures' drafts and selection
-(SEED-DRAFT-fin-chart-log-D11). The branch finds analyses in
+(SEED-D155). The branch finds analyses in
 `abcd.analysis:*analyses-directory*`, as the list of analyses now does,
 rather than a path of its own, so that a test can give it analyses of
 its own. The old form's code — the macros editing `fx` paths, the loading
@@ -1444,10 +1448,10 @@ three things of `modulate2`, none of its classes:
   closes a flaw: drafts typed into an article's form left open in one tab
   were stored against whatever article another tab had opened since.
 - **Floats and times validated** (SEED-D137;
-  SEED-DRAFT-fin-chart-log-D12): a field whose IS is `:float` must hold a
+  SEED-D156): a field whose IS is `:float` must hold a
   number in decimal, and one specialized as a `:time` a time in ISO 8601
   (`modulate2/modulate2.lisp:validate-submission@d62a473`).
-- **Options for a choice** (SEED-DRAFT-fin-chart-log-D12): an
+- **Options for a choice** (SEED-D156): an
   `(:options …)` sub-form of BY, which its rendering already read but its
   parsing dropped.
 
@@ -1579,7 +1583,7 @@ KLineChart's hotkeys disabled (SEED-D143).
 
 The chart's reply names the view editing its figures, the figures'
 branch, and the figure it has selected
-(SEED-DRAFT-fin-chart-log-D13); each figure carries the names of its
+(SEED-D157); each figure carries the names of its
 form's fields for each point. A chart so answered unlocks its figures:
 
 - **Selection:** a figure pressed is selected for its form, unless it is
@@ -1590,10 +1594,10 @@ form's fields for each point. A chart so answered unlocks its figures:
   each anchor the drag moved, as the form presents them — ISO 8601 text,
   or a count to two places in a blind view, and the value with all the
   places of its precision — naming the figure as their record
-  (SEED-DRAFT-fin-chart-log-D15). KLineChart's magnet places the points.
+  (SEED-D159). KLineChart's magnet places the points.
 - **Drawing:** a control in the chart's primary control bank for each
   preset runs the chart's operation `chart:draw`, in the client
-  (SEED-DRAFT-fin-chart-log-D14), which puts the chart into drawing a
+  (SEED-D158), which puts the chart into drawing a
   figure of it; when the drawing ends, the figure is sent to be created.
 - **Reloading:** after each report, the chart reloads the figures' view
   alone, so that the form shows what was done and the chart keeps its
@@ -1625,7 +1629,7 @@ file, and selects none. Creating a figure without a pointer is left open
 
 ### What the chart asked of `modulate2` and the client
 
-- **Controls running operations** (SEED-DRAFT-fin-chart-log-D14):
+- **Controls running operations** (SEED-D158):
   `modulate2/modulate2.lisp:make-control@85b9a17`'s `:operation`, rendered as `data-seed-operation` and
   `data-seed-arguments`, which the client runs from its library of
   handlers with `seed-run-operation`, posting nothing.
@@ -1634,7 +1638,7 @@ file, and selects none. Creating a figure without a pointer is left open
   what another's view declares.
 - **A view reloaded alone**: the client's
   `platform/browser/pla.browser.maple/maple.lisp:seed-reload-view@85b9a17`
-  (SEED-DRAFT-fin-chart-log-D13).
+  (SEED-D157).
 
 ### Tests
 
@@ -1753,7 +1757,7 @@ page's manifest (SEED-D143).
 
 `seed.mod.fin-chart` defines the mode
 `mod/seed.mod.fin-chart/keys.lisp:chart@f03c0b9`
-(SEED-DRAFT-fin-chart-log-D16): Left and Right pan, Up and Down zoom,
+(SEED-D160): Left and Right pan, Up and Down zoom,
 Shift with Left or Right chooses a preset, Enter draws it, Shift with
 Space removes the selected figure, and Escape cancels a drawing or
 leaves. The chart registers the operations in the client's library of
@@ -1779,7 +1783,7 @@ takes `:keymodes`, and the page's manifest
 (`platform/browser/pla.browser.maple/maple.lisp:browser-keys-json@f03c0b9`)
 carries the modes of the add-ons loaded after the standard ones, the
 chart's among them, with their combos
-(SEED-DRAFT-fin-chart-log-D17). The portal's page is rebuilt, its
+(SEED-D161). The portal's page is rebuilt, its
 manifest gaining the chart's mode alone, and the test of its being
 current moves to `seed.fin-chart.test`; `seed.client.test`, which loads no
 add-on, keeps its test of the manifest a fresh page carries.
@@ -1894,7 +1898,7 @@ place, with nothing of its name, its description or its directory's name
 control showing it. An analysis is named to the page by its record, a
 digest of its directory's name
 (`systems/abcd/analysis.lisp:analysis-record@a9d3b7d`;
-SEED-DRAFT-fin-chart-log-D18): the
+SEED-D162): the
 session keeps the record of the analysis shown, which the chart and the
 figures' pane follow, and a record no analysis has is refused. Rows
 holding controls are keyed by their records in the navigation
@@ -1907,7 +1911,7 @@ New analysis, in the list's control bank, opens the form creating one: a
 collection of its required name, its description, and whether it is
 viewed blind, with Create and Cancel. Create checks the form, creates the
 analysis as data (`systems/abcd/analysis.lisp:create-analysis@a9d3b7d`;
-SEED-DRAFT-fin-chart-log-D19), shows it, and closes
+SEED-D163), shows it, and closes
 the form; a name left blank marks the field and creates nothing. The
 template is now plain data, and quickproject's templates are no longer
 used to create analyses. The branch reads the pane's report of its size,
@@ -2041,7 +2045,7 @@ strained the `case` on modalities, and which of these widened the class.
 - **IS.** A specializer for times, `(:is :- :time)`, text that is a time
   in ISO 8601, and the validation of fields whose IS is `:float` or a
   `:time`, beside that of `:integer`s (SEED-D137;
-  SEED-DRAFT-fin-chart-log-D12). `modulate2` recognises times itself,
+  SEED-D156). `modulate2` recognises times itself,
   having no time library beneath it, and a branch reads the values it
   accepts with its own readers, so that validation is two stages: the
   form's declaration, then the domain's reading, whose errors are reported
@@ -2051,7 +2055,7 @@ strained the `case` on modalities, and which of these widened the class.
   presented is a count — IS describes the presented value, not the stored
   one. A field presents a transformation of what is stored, and one
   submitted as presented keeps the stored value
-  (SEED-DRAFT-fin-chart-log-D10); the ontology says nothing of such a
+  (SEED-D154); the ontology says nothing of such a
   round trip.
 - **AS.** Nothing was added. The views' roles — `:figure-properties`,
   `:figure-row`, `:analysis-row` and the like — are plain names in AS's
@@ -2063,7 +2067,7 @@ strained the `case` on modalities, and which of these widened the class.
   followed by a list — a structured value carried in a list of keywords,
   the strain step B1 is meant to relieve. A control that runs an operation
   in the client, rather than posting an action
-  (SEED-DRAFT-fin-chart-log-D14), is a matter of how a control is
+  (SEED-D158), is a matter of how a control is
   activated, yet went into the control's value, beside its action and
   arguments, not into BY: evidence for step B2, a concern added without a
   slot, and for a BY that can hold it.
@@ -2081,7 +2085,7 @@ strained the `case` on modalities, and which of these widened the class.
   `:provision-chart` node in `:chart`, the form in `:chentity`. What they
   share is the form's branch's reported state, its drafts keyed by field
   and by record: the chart reports to the form's branch and reloads its
-  view (SEED-DRAFT-fin-chart-log-D13), and the chart's branch draws from
+  view (SEED-D157), and the chart's branch draws from
   those drafts (`branch-drafts`). The addition this needed was an
   envelope naming its record, now every collection's (SEED-D136, as
   amended). The critique's scenario of one tree rendered twice (SEED-0023,
@@ -2113,10 +2117,10 @@ the checkpoint to weigh:
   places — is read back without moving what was not edited; IS consulted
   in rendering, which Phase B lists as a candidate, is half of it.
 - **The client's points of extension.** What an add-on must add to the
-  client: its assets (SEED-DRAFT-fin-chart-log-D8), its operations, run by
-  controls (SEED-DRAFT-fin-chart-log-D14), the modes its widgets enter
-  (SEED-DRAFT-fin-chart-log-D16), and their place in the page's manifest
-  (SEED-DRAFT-fin-chart-log-D17).
+  client: its assets (SEED-D152), its operations, run by
+  controls (SEED-D158), the modes its widgets enter
+  (SEED-D160), and their place in the page's manifest
+  (SEED-D161).
 
 Smaller findings: a field cannot be named `:name`, `:label` or `:record`,
 which a `dx` spec reads as its identity's keywords, so the analysis's name
