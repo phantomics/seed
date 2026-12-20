@@ -385,7 +385,7 @@ Table: Files changed in step A3, at `9209af1`, and this Log at `d504aa2`.
 
 Step C of SEED-0028, the checkpoint, after charting (SEED-0029) was built
 on the classes as Phase A left them. No code changed; Phase B is revised
-in the Plan from charting's Log (SEED-DRAFT-formontology-refactor-D8),
+in the Plan from charting's Log (SEED-D144),
 before any of its steps is built.
 
 ### What charting showed
@@ -424,7 +424,7 @@ asks"). In brief:
 
 ### Phase B revised
 
-The Plan's Phase B is revised (SEED-DRAFT-formontology-refactor-D8),
+The Plan's Phase B is revised (SEED-D144),
 its steps' labels kept, since charting's Log cites them:
 
 Table: Phase B's steps before and after the checkpoint.
@@ -440,7 +440,7 @@ Table: Phase B's steps before and after the checkpoint.
 
 Reporting across branches and the client's points of extension are asked
 about in a new open question, for the Plans they belong to
-(SEED-DRAFT-formontology-refactor-O4). The Plan's introduction, its
+(SEED-O132). The Plan's introduction, its
 staging and its scope are brought into line, and its Roadmap lists Phase
 B in the order to be built.
 
@@ -454,13 +454,13 @@ Table: Files changed in step C.
 
 | File | Action | Description |
 |---|---|---|
-| `doc/Plan.FormOntology.md` | Modified | Phase B revised; SEED-DRAFT-formontology-refactor-D8 and SEED-DRAFT-formontology-refactor-O4; the introduction, the staging, the scope and the Roadmap |
+| `doc/Plan.FormOntology.md` | Modified | Phase B revised; SEED-D144 and SEED-O132; the introduction, the staging, the scope and the Roadmap |
 | `doc/Log.FormOntology.md` | Modified | This section |
 
 ## Outstanding Work
 
 - The `**Resolution:**` of SEED-O123, for the steward to write, now that
-  step C answers it (SEED-DRAFT-formontology-refactor-D8).
+  step C answers it (SEED-D144).
 - Phase B, as step C revised it: B1, B4, B6, then B3 and B5, each weighed
   against the Plan before it is built.
 - SEED-O121 and SEED-O122 remain open: whether a request should keep the

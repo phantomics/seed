@@ -34,12 +34,12 @@ decisions:
   - SEED-D128
   - SEED-D129
   - SEED-D130
-  - SEED-DRAFT-formontology-refactor-D8
+  - SEED-D144
 open-questions:
   - SEED-O121
   - SEED-O122
   - SEED-O123
-  - SEED-DRAFT-formontology-refactor-O4
+  - SEED-O132
 ---
 
 # The Form Ontology Refactor: Development Plan
@@ -56,7 +56,7 @@ restructures the axes themselves — AS and BY as structured objects whose
 concerns are typed entries, renderers chosen from a table, and the round
 trip of presented values — as revised at the checkpoint, after charting's
 Log showed what a second use case asked of the classes
-(SEED-DRAFT-formontology-refactor-D8).
+(SEED-D144).
 
 ## Problem
 
@@ -372,7 +372,7 @@ step that answers it is built.
   Rejected: the staging, the evidence and the questions Phase B must
   answer would be split between two documents.
 
-### SEED-DRAFT-formontology-refactor-D8 — Phase B revised from charting's evidence
+### SEED-D144 — Phase B revised from charting's evidence
 
 **Status:** Accepted
 **Context:** SEED-D130 left Phase B's steps provisional, to be revised
@@ -411,7 +411,7 @@ cites them still holds:
   again before they are built.
 
 Reporting across branches, and the client's points of extension, are left
-to the Plans they belong to (SEED-DRAFT-formontology-refactor-O4). This
+to the Plans they belong to (SEED-O132). This
 answers SEED-O123.
 **Alternatives:**
 - B1 and B2 kept apart — rejected: charting shows a typed entry is what a
@@ -472,7 +472,7 @@ take their place where tests or other systems need them.
 ## Phase B: The Axes
 
 These steps were revised at the checkpoint after charting (SEED-D130;
-SEED-DRAFT-formontology-refactor-D8), from charting's Log, and are built in
+SEED-D144), from charting's Log, and are built in
 the order given: B1, B4, B6, then B3 and B5. Each draws on the critique's
 findings, the prior art's lessons, and what charting asked of the
 classes.
@@ -536,7 +536,7 @@ the branch model.
   `modulate`, each in a Plan of its own; the interchange formats
   (SEED-0026); and the two questions charting raised beyond the classes,
   reporting across branches and the client's points of extension
-  (SEED-DRAFT-formontology-refactor-O4).
+  (SEED-O132).
 
 ## Tensions and Risks
 
@@ -595,7 +595,7 @@ renderer strained the `case` on modalities; and which of these widened
 the class, and why. Are these the right questions, and how should the
 charting Log record the answers?
 
-### SEED-DRAFT-formontology-refactor-O4 — Where do reporting across branches and the client's points of extension belong?
+### SEED-O132 — Where do reporting across branches and the client's points of extension belong?
 
 Charting's chart reports its drafts into the figures' form, another
 branch's view, and reloads that view alone (SEED-DRAFT-fin-chart-log-D13),
@@ -661,7 +661,7 @@ each finding a step answers once it is built.
    answered, before any of them is built.
 
 **Phase B** (revised at the checkpoint,
-SEED-DRAFT-formontology-refactor-D8)
+SEED-D144)
 
 5. **Step B1 — Structured axes with typed entries.** B2 merged into it:
    AS and BY as objects whose concerns are typed entries, a choice's

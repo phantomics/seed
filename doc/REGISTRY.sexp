@@ -304,3 +304,5 @@
 (:id "SEED-D142" :kind :decision :draft "SEED-DRAFT-finchart-D12" :host "SEED-0029" :date "2026-12-18" :by "Andrew Sengul")
 (:id "SEED-D143" :kind :decision :draft "SEED-DRAFT-finchart-D13" :host "SEED-0029" :date "2026-12-18" :by "Andrew Sengul")
 (:id "SEED-O131" :kind :open-question :draft "SEED-DRAFT-finchart-O8" :host "SEED-0029" :date "2026-12-18" :by "Andrew Sengul")
+(:id "SEED-D144" :kind :decision :draft "SEED-DRAFT-formontology-refactor-D8" :host "SEED-0028" :date "2026-12-20" :by "Andrew Sengul")
+(:id "SEED-O132" :kind :open-question :draft "SEED-DRAFT-formontology-refactor-O4" :host "SEED-0028" :date "2026-12-20" :by "Andrew Sengul")
