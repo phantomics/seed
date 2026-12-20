@@ -374,7 +374,7 @@ step that answers it is built.
 
 ### SEED-DRAFT-formontology-refactor-D8 — Phase B revised from charting's evidence
 
-**Status:** Proposed
+**Status:** Accepted
 **Context:** SEED-D130 left Phase B's steps provisional, to be revised
 when charting's Log was written, and SEED-O123 asked what the checkpoint
 should learn from it. Charting's Log (SEED-DRAFT-fin-chart-log, "Step 8:
