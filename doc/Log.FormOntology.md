@@ -13,6 +13,7 @@ relates-to:
   - SEED-0028
   - SEED-0023
   - SEED-0024
+  - SEED-0029
 ---
 
 # The Form Ontology Refactor: Development Log
@@ -380,13 +381,88 @@ Table: Files changed in step A3, at `9209af1`, and this Log at `d504aa2`.
 | `test/helpers-m2.lisp`, `test/seed.modulate2.test.asd` | Modified | The new suite's place in modulate2's tests |
 | `doc/Log.FormOntology.md` | Modified | This section; step A2's commit |
 
+## Update 2026-12-19 — Step C: Phase B revised
+
+Step C of SEED-0028, the checkpoint, after charting (SEED-0029) was built
+on the classes as Phase A left them. No code changed; Phase B is revised
+in the Plan from charting's Log (SEED-DRAFT-formontology-refactor-D8),
+before any of its steps is built.
+
+### What charting showed
+
+Charting's Log answers the questions SEED-O123 asked, in its last section
+(SEED-DRAFT-fin-chart-log, "Step 8: retirement, and what the checkpoint
+asks"). In brief:
+
+- **The class did not widen.** Charting added no slot; it added functions,
+  a parsed sub-form, a key of a control's value, an envelope's `record`
+  and an attribute of a collection's markup.
+- **Its concerns found ad hoc homes.** A choice's options are carried in
+  BY's flat list of modalities, as `:options` followed by a list; a
+  control that runs an operation in the client carries it in its value;
+  and `dx`'s spec reads `:name` where a field's name belongs, so the
+  analysis's name is the field `:analysis-name`. These are what B1's
+  structured axes, with B2's typed entries, would hold.
+- **The `case` on modalities did not grow, but it holds an add-on's
+  name.** `:provision-chart`'s clause names `seedChart` inside
+  `modulate2`, and IS is never consulted in rendering, every value
+  rendered as text: evidence for B4, and for IS among its tests.
+- **Presented values were read back by hand.** The chart's form presents
+  stored values transformed — dates, counts, fixed places — and reads a
+  submission back, keeping what was not edited: a round trip the
+  ontology does not describe.
+- **No modality for anchors, no pass for geometry, no shared tree.**
+  Anchors are dragged inside the widget and reported as drafts of
+  ordinary fields (SEED-O33); geometry is the add-on's and never enters a
+  tree (SEED-O79); and the chart and its form are two branches' views,
+  sharing the form's branch's reported state, so that the scenario of one
+  tree rendered twice, which Phase A made safe, did not arise.
+- **Nothing exercised B3 or B5.** Neither the Tier-1 defaults nor the
+  second tier was touched.
+- **Two questions lie beyond the classes:** reporting across branches,
+  and the client's points of extension for an add-on.
+
+### Phase B revised
+
+The Plan's Phase B is revised (SEED-DRAFT-formontology-refactor-D8),
+its steps' labels kept, since charting's Log cites them:
+
+Table: Phase B's steps before and after the checkpoint.
+
+| Step | Before | After |
+|---|---|---|
+| B1 | Structured AS and BY (SEED-O87) | Structured axes with typed entries, B2 merged into it; the `dx` grammar's identity keywords read as such alone (SEED-O87, SEED-O89) |
+| B2 | Concerns without slots (SEED-O89) | Merged into B1 |
+| B4 | A table of renderers per medium | Built second; chosen by tests over IS, AS and BY; extended by add-ons, the chart's renderer moved into its add-on |
+| B6 | — | New, built third: presented values read back, through B4's table, the chart's form its first use |
+| B3 | Defaults as inferred affordances | Built fourth; unexercised, weighed again before it is built |
+| B5 | The second tier as the last stage of construction | Built last; unexercised, weighed again before it is built |
+
+Reporting across branches and the client's points of extension are asked
+about in a new open question, for the Plans they belong to
+(SEED-DRAFT-formontology-refactor-O4). The Plan's introduction, its
+staging and its scope are brought into line, and its Roadmap lists Phase
+B in the order to be built.
+
+### Verification
+
+No code changed, and no test system was run; `compass check` passes.
+
+### Files
+
+Table: Files changed in step C.
+
+| File | Action | Description |
+|---|---|---|
+| `doc/Plan.FormOntology.md` | Modified | Phase B revised; SEED-DRAFT-formontology-refactor-D8 and SEED-DRAFT-formontology-refactor-O4; the introduction, the staging, the scope and the Roadmap |
+| `doc/Log.FormOntology.md` | Modified | This section |
+
 ## Outstanding Work
 
-- The `**Resolution:**` of SEED-O85, SEED-O86 and SEED-O90, for the steward
-  to write now that the steps answering them are built (SEED-D130).
-- Charting, in its own Plan (SEED-0029), on the classes as Phase A leaves
-  them; then the checkpoint, step C of SEED-0028, which revises Phase B
-  from charting's Log (SEED-O123).
+- The `**Resolution:**` of SEED-O123, for the steward to write, now that
+  step C answers it (SEED-DRAFT-formontology-refactor-D8).
+- Phase B, as step C revised it: B1, B4, B6, then B3 and B5, each weighed
+  against the Plan before it is built.
 - SEED-O121 and SEED-O122 remain open: whether a request should keep the
   rendering of its view, and whether a rendering should pass through
   old-grammar components.

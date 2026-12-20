@@ -208,6 +208,7 @@ Table: Decision, open-question, and memo records in the SEED namespace.
 | [SEED-DRAFT-fin-chart-log-D17](Log.FinChart.md#seed-draft-fin-chart-log-d17--an-add-on-declares-its-modes-with-its-client-assets-and-the-portals-page-carries-them) | Decision | An add-on declares its modes with its client assets, and the portal's page carries them | Proposed | SEED-DRAFT-fin-chart-log |
 | [SEED-DRAFT-fin-chart-log-D18](Log.FinChart.md#seed-draft-fin-chart-log-d18--an-analysis-is-named-to-the-page-by-a-digest-of-its-directorys-name) | Decision | An analysis is named to the page by a digest of its directory's name | Proposed | SEED-DRAFT-fin-chart-log |
 | [SEED-DRAFT-fin-chart-log-D19](Log.FinChart.md#seed-draft-fin-chart-log-d19--an-analysis-is-created-as-data-in-a-directory-named-from-its-name) | Decision | An analysis is created as data, in a directory named from its name | Proposed | SEED-DRAFT-fin-chart-log |
+| [SEED-DRAFT-formontology-refactor-D8](Plan.FormOntology.md#seed-draft-formontology-refactor-d8--phase-b-revised-from-chartings-evidence) | Decision | Phase B revised from charting's evidence | Proposed | SEED-0028 |
 | [SEED-O1](Survey.InterfaceModels.md#seed-o1--can-isasby-serve-as-a-narrow-waist-for-inter-domain-composition) | Open question | Can IS/AS/BY serve as a narrow waist for inter-domain composition? | Open | SEED-0005 |
 | [SEED-O2](Survey.InterfaceModels.md#seed-o2--how-do-derived-interfaces-reach-hand-crafted-quality) | Open question | How do derived interfaces reach hand-crafted quality? | Open | SEED-0005 |
 | [SEED-O3](Survey.InterfaceModels.md#seed-o3--which-media-should-be-targeted-after-the-web) | Open question | Which media should be targeted after the web? | Open | SEED-0005 |
@@ -339,6 +340,7 @@ Table: Decision, open-question, and memo records in the SEED namespace.
 | [SEED-O129](Plan.FinChart.md#seed-o129--should-a-blind-view-count-calendar-units) | Open question | Should a blind view count calendar units? | Open | SEED-0029 |
 | [SEED-O130](Plan.FinChart.md#seed-o130--should-a-blind-view-rescale-prices) | Open question | Should a blind view rescale prices? | Open | SEED-0029 |
 | [SEED-O131](Plan.FinChart.md#seed-o131--how-is-a-figure-created-without-a-pointer) | Open question | How is a figure created without a pointer? | Open | SEED-0029 |
+| [SEED-DRAFT-formontology-refactor-O4](Plan.FormOntology.md#seed-draft-formontology-refactor-o4--where-do-reporting-across-branches-and-the-clients-points-of-extension-belong) | Open question | Where do reporting across branches and the client's points of extension belong? | Open | SEED-0028 |
 | [SEED-DRAFT-visuallanguage-O13](Survey.VisualLanguage.md#seed-draft-visuallanguage-o13--the-stripes-colours) | Open question | The stripes' colours | Open | SEED-0025 |
 | [SEED-DRAFT-visuallanguage-O14](Survey.VisualLanguage.md#seed-draft-visuallanguage-o14--marking-what-a-transformation-placed) | Open question | Marking what a transformation placed | Open | SEED-0025 |
 | [SEED-DRAFT-visuallanguage-O15](Survey.VisualLanguage.md#seed-draft-visuallanguage-o15--stripes-in-a-terminal) | Open question | Stripes in a terminal | Open | SEED-0025 |

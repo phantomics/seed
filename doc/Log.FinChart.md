@@ -2006,14 +2006,15 @@ Table: Files changed in step 7: the code at `a9d3b7d`, this Log at
 
 ## Update 2026-12-19 — Step 8: retirement, and what the checkpoint asks
 
-Step 8 of SEED-0029, the last: what remained of `abcd`'s old chart
+Landed at `91a75b4`: step 8 of SEED-0029, the last, what remained of `abcd`'s old chart
 retired, a checklist in a browser of the whole of charting, and the
 answers to the questions the form ontology's checkpoint asks of this Log
 (SEED-0028, SEED-O123), after which that Plan's step C begins.
 
 ### Retirement
 
-`abcd` no longer depends on `app.chart`, nor on `cl-csv`, whose reading of
+`abcd` (`systems/abcd/abcd.asd:abcd@91a75b4`) no longer depends on
+`app.chart`, nor on `cl-csv`, whose reading of
 series is `seed.app.fin-chart`'s (SEED-D139). Its chart's pane takes the
 role its other panes do, `pro-form`, in place of `pro-chart`, which
 furnished it with the dygraphs chart's wiring — its interaction modes, its
@@ -2132,7 +2133,7 @@ among them keys that control by the list's place, not its record.
 
 ### Verification
 
-Table: The test systems after step 8.
+Table: The test systems at `91a75b4`.
 
 | Main system | Test system | Checks | Result |
 |---|---|---|---|
@@ -2187,7 +2188,8 @@ delete the new directory, before committing anything.
 
 ### Files
 
-Table: Files changed in step 8.
+Table: Files changed in step 8: the code at `91a75b4`, this Log at
+`bc5b22f`.
 
 | File | Action | Description |
 |---|---|---|

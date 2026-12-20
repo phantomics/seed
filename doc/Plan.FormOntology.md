@@ -34,10 +34,12 @@ decisions:
   - SEED-D128
   - SEED-D129
   - SEED-D130
+  - SEED-DRAFT-formontology-refactor-D8
 open-questions:
   - SEED-O121
   - SEED-O122
   - SEED-O123
+  - SEED-DRAFT-formontology-refactor-O4
 ---
 
 # The Form Ontology Refactor: Development Plan
@@ -50,10 +52,11 @@ before charting, makes rendering a function of the tree and the medium:
 the results of the passes over a tree move out of its nodes into tables
 kept by each rendering, the flag that guarded the defaults goes with
 them, and the path that nothing reads is removed. Phase B, after charting,
-restructures the axes themselves — AS and BY as structured objects,
-concerns added without new slots, renderers chosen from a table — and is
-set out here provisionally, to be revised at a checkpoint once charting's
-Log shows what a second use case asks of the classes.
+restructures the axes themselves — AS and BY as structured objects whose
+concerns are typed entries, renderers chosen from a table, and the round
+trip of presented values — as revised at the checkpoint, after charting's
+Log showed what a second use case asked of the classes
+(SEED-DRAFT-formontology-refactor-D8).
 
 ## Problem
 
@@ -105,8 +108,9 @@ So the work is staged:
    SEED-0021, "The Expedient Stack: KLineChart, with Atrament for
    Drawing").
 3. **A checkpoint** at which Phase B is revised from charting's Log.
-4. **Phase B of this Plan:** structured axes, concerns without slots, a
-   table of renderers.
+4. **Phase B of this Plan:** structured axes with typed entries, a table
+   of renderers, and presented values read back, as the checkpoint
+   revised it.
 5. **The frame,** in a later Plan: the portal's screen frame, its list of
    branches and its pane layouts moved into `modulate2`, with the medium
    classes and `render` moved out of `modulate` (SEED-O88). That stage
@@ -368,6 +372,56 @@ step that answers it is built.
   Rejected: the staging, the evidence and the questions Phase B must
   answer would be split between two documents.
 
+### SEED-DRAFT-formontology-refactor-D8 — Phase B revised from charting's evidence
+
+**Status:** Proposed
+**Context:** SEED-D130 left Phase B's steps provisional, to be revised
+when charting's Log was written, and SEED-O123 asked what the checkpoint
+should learn from it. Charting's Log (SEED-DRAFT-fin-chart-log, "Step 8:
+retirement, and what the checkpoint asks") answers: charting added no
+slot to the class; its concerns found ad hoc homes — a choice's options
+carried in BY's flat list of modalities, a control's client operation in
+its value, a record in markup — and `dx`'s spec reads its identity's
+keywords where a value belongs, so that no field can be named `:name`;
+`:provision-chart`'s clause names an add-on's component inside
+`modulate2`, and IS is never consulted in rendering; the add-on presented
+and read back stored values by hand, keeping what was not edited; no
+modality for anchors was needed (SEED-O33), nor did derived geometry
+become a pass (SEED-O79); the chart and its form shared no tree, but the
+form's branch's reported state; and nothing exercised the Tier-1
+defaults or the second tier. It raised two questions beyond the classes:
+how a widget of one branch's view reports into another's, and what an
+add-on must extend in the client.
+**Decision:** Phase B is revised, its steps' labels kept so that what
+cites them still holds:
+
+- **B1 absorbs B2.** The axes as structured objects and concerns as typed
+  entries on them are one move: a BY's options and a control's operation,
+  as much as membership, submission, layout and valence, become entries
+  with defaults; and the `dx` grammar reads the value after an identity
+  keyword as a value. It answers SEED-O87 and SEED-O89.
+- **B4 follows B1,** strengthened: renderers registered per medium,
+  chosen by tests over IS as well as AS and BY, which an add-on extends,
+  so that the chart's renderer moves into `seed.mod.fin-chart`.
+- **B6 is new:** the round trip of presented values — IS consulted in
+  presenting a value, reading it back and validating it, through B4's
+  table, a value submitted as presented keeping the one stored — with the
+  chart's form's presenters and readers its first use.
+- **B3 and B5 come last,** unexercised by either use case, to be weighed
+  again before they are built.
+
+Reporting across branches, and the client's points of extension, are left
+to the Plans they belong to (SEED-DRAFT-formontology-refactor-O4). This
+answers SEED-O123.
+**Alternatives:**
+- B1 and B2 kept apart — rejected: charting shows a typed entry is what a
+  structured axis holds, and building the container before its contents
+  would restructure the axes twice.
+- The round trip folded into B4 — rejected: B4's table is its means, and
+  one step would carry both the table and its first demanding use.
+- B3 and B5 deferred past Phase B — rejected: they answer the critique's
+  findings, and weighing them again before they are built costs nothing.
+
 ## Phase A: Renderings and Their Passes
 
 **What a rendering holds.** A rendering is made by `render`, or by the
@@ -415,42 +469,59 @@ there were eighteen.
 the package's exports, and the functions that read a rendering's tables
 take their place where tests or other systems need them.
 
-## Phase B: The Axes (Provisional)
+## Phase B: The Axes
 
-These steps are provisional, and will be revised at the checkpoint after
-charting (SEED-D130;
-SEED-O123). Each draws on the critique's
-findings and the prior art's lessons.
+These steps were revised at the checkpoint after charting (SEED-D130;
+SEED-DRAFT-formontology-refactor-D8), from charting's Log, and are built in
+the order given: B1, B4, B6, then B3 and B5. Each draws on the critique's
+findings, the prior art's lessons, and what charting asked of the
+classes.
 
-- **B1 — AS and BY as structured objects (SEED-O87).** Each axis one
-  value, holding its flat terms and its sub-forms: an AS holding roles,
-  membership and layout; a BY holding modalities, submission, the second
-  tier's hooks, valence and, in time, what charting adds. The objects'
-  contents stay plain data, so that a tree, or the forms that build it,
-  can cross between images and be rebuilt there — a candidate constraint
-  the interchange Survey proposes (SEED-0026, "Between Images: Vox").
-- **B2 — Concerns without new slots (SEED-O89).** A feature adds an entry
-  to an axis, typed and with a default, as Causeway adds a facet and
-  Magritte a property (SEED-0024), and not a slot to the class.
+- **B1 — Structured axes with typed entries (SEED-O87, SEED-O89).** Each
+  axis one value: an AS holding roles, membership and layout; a BY holding
+  modalities and, as typed entries with defaults, submission, the second
+  tier's hooks, valence, a choice's options, and how a control is
+  activated — posting an action or running an operation in the client
+  (SEED-DRAFT-fin-chart-log-D14). A feature adds an entry to an axis, as
+  Causeway adds a facet and Magritte a property (SEED-0024), and not a
+  slot to the class; charting, which added none, found its concerns homes
+  only in a control's value, BY's flat list and markup. The `dx` grammar
+  reads the value after `:name`, `:label` or `:record` as that value, so
+  that a field may be named `:name`. The objects' contents stay plain
+  data, so that a tree, or the forms that build it, can cross between
+  images and be rebuilt there — a candidate constraint the interchange
+  Survey proposes (SEED-0026, "Between Images: Vox").
+- **B4 — A table of renderers per medium (SEED-O88, in part).** The `case`
+  on an atom's first modality, and the provisioning modalities' clauses,
+  replaced by renderers registered per medium and chosen by tests over
+  the axes — IS among them, as K chooses a default display by what the
+  data is (SEED-0024, "Rendition: K's Dependencies and Triggers") — as
+  JSON Forms ranks testers and Causeway chains factories (SEED-0024). An
+  add-on registers its own: the chart's renderer, whose clause now names
+  `seedChart` inside `modulate2`, moves into `seed.mod.fin-chart`. The
+  medium classes themselves move in the frame stage.
+- **B6 — Presented values read back.** A field presents a transformation
+  of what is stored — a time as a date, or as a count in a blind view, a
+  price with its precision's places — and a submission is read back from
+  it. IS, through B4's table, chooses how a value is presented, read and
+  validated, and a value submitted as it was presented keeps the stored
+  one, as the chart's form does by hand
+  (SEED-DRAFT-fin-chart-log-D10, SEED-DRAFT-fin-chart-log-D12); that form's
+  presenters and readers are its first use.
 - **B3 — Defaults as inferred affordances.** The Tier-1 defaults read as
   affordances inferred from the modalities, ranked below what a form
   declares and what the second tier attaches, as Causeway ranks inferred
-  facets below declared ones (SEED-0024; SEED-O85, its Seed).
-- **B4 — A table of renderers per medium.** The `case` on an atom's first
-  modality replaced by renderers registered per medium and chosen by
-  tests over the axes, as JSON Forms ranks testers and Causeway chains
-  factories (SEED-0024; SEED-O88, its Seed). The medium classes
-  themselves move in the frame stage.
+  facets below declared ones (SEED-0024; SEED-O85, its Seed). Neither
+  forms nor charts exercised it; it is weighed again before it is built.
 - **B5 — The second tier as the last stage of construction,** with a
   placement for what it attaches, as Causeway's layout places a
   contributed action beside the member it concerns (SEED-0023,
-  "Synthesis"; SEED-0024).
+  "Synthesis"; SEED-0024). No processor has yet been used, by forms or
+  charts; it is weighed again before it is built.
 
-Two further candidates are noted for the checkpoint to weigh: IS consulted
-in rendering, as K chooses a default display by what the data is
-(SEED-0024, "Rendition: K's Dependencies and Triggers"); and a branch's
-declared input shape, which the interchange Survey asks about
-(SEED-O118).
+A branch's declared input shape, which the interchange Survey asks about
+(SEED-O118), remains a candidate for the checkpoint after Phase B, or for
+the branch model.
 
 ## Scope and Non-Goals
 
@@ -463,7 +534,9 @@ declared input shape, which the interchange Survey asks about
   (SEED-O88); the order of the second tier's processors (SEED-O5).
 - **Not in this Plan:** charting, the frame and the retirement of
   `modulate`, each in a Plan of its own; the interchange formats
-  (SEED-0026).
+  (SEED-0026); and the two questions charting raised beyond the classes,
+  reporting across branches and the client's points of extension
+  (SEED-DRAFT-formontology-refactor-O4).
 
 ## Tensions and Risks
 
@@ -522,6 +595,19 @@ renderer strained the `case` on modalities; and which of these widened
 the class, and why. Are these the right questions, and how should the
 charting Log record the answers?
 
+### SEED-DRAFT-formontology-refactor-O4 — Where do reporting across branches and the client's points of extension belong?
+
+Charting's chart reports its drafts into the figures' form, another
+branch's view, and reloads that view alone (SEED-DRAFT-fin-chart-log-D13),
+where the client's fallback refreshes the whole page (SEED-D44); and its
+add-on extends the client with its assets, the operations its controls
+run, the modes its widgets enter, and their place in the page's manifest
+(SEED-DRAFT-fin-chart-log-D8, SEED-DRAFT-fin-chart-log-D14,
+SEED-DRAFT-fin-chart-log-D16, SEED-DRAFT-fin-chart-log-D17). Neither is a
+matter of the classes Phase B restructures. Does reporting across
+branches belong to the branch model (SEED-0009), and the client's points
+of extension to the frame stage, or to a Plan of the client's own?
+
 ## Prior Art
 
 Table: Prior systems and what this Plan draws from each.
@@ -574,15 +660,23 @@ each finding a step answers once it is built.
    revised in this Plan, and SEED-O123
    answered, before any of them is built.
 
-**Phase B** (provisional)
+**Phase B** (revised at the checkpoint,
+SEED-DRAFT-formontology-refactor-D8)
 
-5. **Step B1 — Structured AS and BY.** Answers SEED-O87.
-6. **Step B2 — Concerns without slots.** Answers SEED-O89.
-7. **Step B3 — Defaults as inferred affordances.**
-8. **Step B4 — A table of renderers per medium.** Answers the part of
-   SEED-O88 that concerns choosing renderers; the medium classes move in
-   the frame stage.
+5. **Step B1 — Structured axes with typed entries.** B2 merged into it:
+   AS and BY as objects whose concerns are typed entries, a choice's
+   options and a control's activation among them; the `dx` grammar's
+   identity keywords read as such alone. Answers SEED-O87 and SEED-O89.
+6. **Step B4 — A table of renderers per medium,** chosen by tests over IS,
+   AS and BY, extended by add-ons, the chart's renderer moved into its
+   add-on. Answers the part of SEED-O88 that concerns choosing renderers;
+   the medium classes move in the frame stage.
+7. **Step B6 — Presented values read back,** through B4's table, the
+   chart's form its first use.
+8. **Step B3 — Defaults as inferred affordances.** Unexercised; weighed
+   again before it is built.
 9. **Step B5 — The second tier as the last stage of construction.**
+   Unexercised; weighed again before it is built.
 
 **The frame and the retirement of `modulate`** — each in a Plan of its
 own, after Phase B.
