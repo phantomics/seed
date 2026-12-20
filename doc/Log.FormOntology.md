@@ -6,7 +6,11 @@ scope:         project
 project:       Seed
 component:     modulate2
 language:      en
-status:        Draft
+status:        Implemented
+authors:
+  - Andrew Sengul
+approved-by:   Andrew Sengul
+reviewed:      2026-12-20
 provenance:
   assistant:   claude-opus-5-5
 relates-to:
@@ -430,7 +434,7 @@ before any of its steps is built.
 ### What charting showed
 
 Charting's Log answers the questions SEED-O123 asked, in its last section
-(SEED-DRAFT-fin-chart-log, "Step 8: retirement, and what the checkpoint
+(SEED-0030, "Step 8: retirement, and what the checkpoint
 asks"). In brief:
 
 - **The class did not widen.** Charting added no slot; it added functions,
@@ -519,7 +523,7 @@ The entries declared now are those the forms written so far use:
   choice's `:options`, which were carried in BY's list of modalities as
   `:options` followed by a list; a cycle's `:display`, which its rendering
   read but nothing wrote; and a control's `:operation` in the client
-  (SEED-DRAFT-fin-chart-log-D14), which was carried in the control's
+  (SEED-D158), which was carried in the control's
   value.
 
 `parse-axis` reads a spec, refusing what no entry declares
