@@ -22,9 +22,9 @@ decisions:
   - SEED-D164
   - SEED-D165
   - SEED-D166
-  - SEED-DRAFT-form-ontology-log-D4
-  - SEED-DRAFT-form-ontology-log-D5
-  - SEED-DRAFT-form-ontology-log-D6
+  - SEED-D167
+  - SEED-D168
+  - SEED-D169
 ---
 
 # The Form Ontology Refactor: Development Log
@@ -137,7 +137,7 @@ add-on could not override a renderer of equal rank without knowing the
 order systems load in. A renderer returning the node with its header —
 rejected: every renderer would repeat what its class takes.
 
-### SEED-DRAFT-form-ontology-log-D4 — Times and exact decimals are utility libraries of the layer of applications, beneath the form system
+### SEED-D167 — Times and exact decimals are utility libraries of the layer of applications, beneath the form system
 
 **Status:** Accepted
 **Context:** Step B6 presents and reads times and decimals in `modulate2`
@@ -160,7 +160,7 @@ its own parser — rejected, at the steward's choice: forms without the
 add-on would have no times. One library for both — rejected: times and
 decimals are used apart.
 
-### SEED-DRAFT-form-ontology-log-D5 — A presentation reads what IS cannot carry from a context its branch supplies
+### SEED-D168 — A presentation reads what IS cannot carry from a context its branch supplies
 
 **Status:** Accepted
 **Context:** Step B6's presentations are chosen by IS, whose contents stay
@@ -182,7 +182,7 @@ every field's IS, written back with its spec. Leaving the count to the
 add-on — rejected, at the steward's choice: the round trip of a presented
 value would then be written by hand again for it.
 
-### SEED-DRAFT-form-ontology-log-D6 — A node declares its affordances in BY, and they outrank what is inferred
+### SEED-D169 — A node declares its affordances in BY, and they outrank what is inferred
 
 **Status:** Accepted
 **Context:** Step B3 reads the Tier-1 defaults as inferred affordances,
@@ -836,7 +836,7 @@ the stored one (SEED-D154). The chart's form is its first use.
 ### Times and decimals beneath the form system
 
 Times and exact decimals become utility libraries of the layer of
-applications (SEED-DRAFT-form-ontology-log-D4): `mod/seed.app.time`, ISO
+applications (SEED-D167): `mod/seed.app.time`, ISO
 8601 times read into milliseconds and written back, and
 `mod/seed.app.decimal`, exact decimals read from text and written with the
 fewest places or a number of them. Each depends on no other system, and
@@ -883,7 +883,7 @@ it was presented, keeping what it holds.
 ### The presentation context
 
 What IS cannot carry as plain data a presentation reads from the
-presentation context (SEED-DRAFT-form-ontology-log-D5): a branch gives
+presentation context (SEED-D168): a branch gives
 `adapt-envelope` a `:context`, kept with its reported state for its call,
 and code outside a branch's call binds one with
 `with-presentation-context`.
@@ -997,7 +997,7 @@ held beside what a node declares and ranked below it, as Causeway ranks
 an inferred facet below a declared one (SEED-0024; SEED-O85, its Seed).
 Phase A had already taken away the flag the finding named; what this step
 adds is the declaration and the ranking
-(SEED-DRAFT-form-ontology-log-D6). Neither forms nor charts use it yet.
+(SEED-D169). Neither forms nor charts use it yet.
 
 ### The declaration
 

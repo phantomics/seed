@@ -330,3 +330,6 @@
 (:id "SEED-D164" :kind :decision :draft "SEED-DRAFT-form-ontology-log-D1" :host "SEED-0031" :date "2026-12-20" :by "Andrew Sengul")
 (:id "SEED-D165" :kind :decision :draft "SEED-DRAFT-form-ontology-log-D2" :host "SEED-0031" :date "2026-12-20" :by "Andrew Sengul")
 (:id "SEED-D166" :kind :decision :draft "SEED-DRAFT-form-ontology-log-D3" :host "SEED-0031" :date "2026-12-20" :by "Andrew Sengul")
+(:id "SEED-D167" :kind :decision :draft "SEED-DRAFT-form-ontology-log-D4" :host "SEED-0031" :date "2026-12-21" :by "Andrew Sengul")
+(:id "SEED-D168" :kind :decision :draft "SEED-DRAFT-form-ontology-log-D5" :host "SEED-0031" :date "2026-12-21" :by "Andrew Sengul")
+(:id "SEED-D169" :kind :decision :draft "SEED-DRAFT-form-ontology-log-D6" :host "SEED-0031" :date "2026-12-21" :by "Andrew Sengul")
