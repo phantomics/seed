@@ -24,6 +24,7 @@ decisions:
   - SEED-D166
   - SEED-DRAFT-form-ontology-log-D4
   - SEED-DRAFT-form-ontology-log-D5
+  - SEED-DRAFT-form-ontology-log-D6
 ---
 
 # The Form Ontology Refactor: Development Log
@@ -180,6 +181,38 @@ signalling if it is absent.
 every field's IS, written back with its spec. Leaving the count to the
 add-on — rejected, at the steward's choice: the round trip of a presented
 value would then be written by hand again for it.
+
+### SEED-DRAFT-form-ontology-log-D6 — A node declares its affordances in BY, and they outrank what is inferred
+
+**Status:** Accepted
+**Context:** Step B3 reads the Tier-1 defaults as inferred affordances,
+ranked below what a form declares and what the second tier attaches, as
+Causeway holds an inferred facet and a declared one together, ranked
+(SEED-0024; SEED-O85). Phase A took the flag away, and a rendering already
+keeps what the defaults give (SEED-D124 to SEED-D126); a form had no way
+to declare an affordance at all. A `:sorting` sequence's marks make every
+member movable (SEED-D113), and the client's moves assume it. Attachment
+by the second tier, with a placement, is step B5's.
+**Decision:** A node declares its affordances in its BY's entry
+`:affording`, a verb as BY's entries are: plain data, a plist of actions,
+each the control for the node's header — a `:label`, and any of `:args`,
+`:submitting` and `:operation` — or `NIL`, withholding the action. Only
+the node concerned declares; a sequence does not declare for its members.
+A rendering holds every affordance of a node by its action and its
+source, ranked inferred, attached, declared; for each action the one of
+highest rank, the latest held among equals, is in effect, shown in the
+place the action was first held, or not at all where it withholds the
+action. What is outranked is kept, not overwritten. A sortable sequence's
+marks and drag handles are not declared, and whether an item is a group
+is decided from the controls in effect. The attached rank is reserved:
+nothing attaches until step B5 is weighed.
+**Alternatives:** The form's own controls, recognised by their actions,
+outranking the inferred — rejected: nothing could be withheld. A
+sequence declaring for all its members — rejected, at the steward's
+choice: nothing yet needs it. A Tier-2 function attaching affordances now —
+rejected: it is B5's question, with placement. The entry named
+`:affords` — rejected, at the steward's choice: BY's entries are verbs in
+*-ing*.
 
 ## Update 2026-12-16 — Step A1: the second tier under test
 
@@ -795,7 +828,7 @@ Table: Files changed in step B4: the code at `2965267`, this Log at
 
 ## Update 2026-12-20 — Step B6: presented values read back
 
-Step B6 of SEED-0028, as step C revised it (SEED-D144): a field holds what
+Landed at `903c339`: step B6 of SEED-0028, as step C revised it (SEED-D144): a field holds what
 is stored, its IS chooses how it is presented and read back, through a
 table of presentations, and a value submitted as it was presented keeps
 the stored one (SEED-D154). The chart's form is its first use.
@@ -821,7 +854,8 @@ list field's items. An add-on declares its own: the charts' `:counted`.
 
 ### The presentations
 
-`define-presentation` registers a presentation: a test over an IS axis, a
+`modulate2/modulate2.lisp:define-presentation@903c339` registers a
+presentation: a test over an IS axis, a
 rank, a function presenting a value as text, and one reading text back,
 giving the value or a message saying what is required. `select-presentation`
 chooses as `select-renderer` does, by rank, the latest registered among
@@ -842,7 +876,7 @@ items' IS. `presented-value` is what the envelope compares a draft with.
 `validate-submission` reads each field submitted otherwise than as it was
 presented, and refuses what its presentation cannot read, every error at
 once: a decimal's places are now checked with its form's, where the chart's
-form had checked them only after. `read-submission` gives the values a
+form had checked them only after. `modulate2/modulate2.lisp:read-submission@903c339` gives the values a
 submission's text reads back into, a field not submitted, or submitted as
 it was presented, keeping what it holds.
 
@@ -862,8 +896,8 @@ milliseconds, `(:- :time)`, or in a blind view `(:- :time (:counted
 as its keyword among its keywords; its ratios as rationals, `(:- (:items
 :float))`; and a note's text. The add-on declares IS's `:counted` and
 registers the presentation of a counted time, at rank 20, reading the
-bars from the context. `submitted-figure` reads its submission with
-`read-submission`, within a context holding its bars, and assembles the
+bars from the context. `mod/seed.mod.fin-chart/form.lisp:submitted-figure@903c339` reads its
+submission with `read-submission`, within a context holding its bars, and assembles the
 figure; `new-figure` reads the anchors the chart presents with `read-as`.
 The hand-written presenters and readers — of times, counts, choices and
 ratios — are gone, and the figures' branch gives its envelope stage the
@@ -900,7 +934,7 @@ registered later; and the count of bars unregistered.
 
 ### Verification
 
-Table: The test systems after step B6.
+Table: The test systems at `903c339`.
 
 | Main system | Test system | Checks | Result |
 |---|---|---|---|
@@ -937,7 +971,8 @@ systems/abcd/analyses/` after:
 
 ### Files
 
-Table: Files changed in step B6.
+Table: Files changed in step B6: the code at `903c339`, this Log at
+`e063063`.
 
 | File | Action | Description |
 |---|---|---|
@@ -954,6 +989,120 @@ Table: Files changed in step B6.
 | `AGENTS.md` | Modified | The two test systems |
 | `doc/Log.FormOntology.md` | Modified | This section and its decisions; step B4's commits |
 
+## Update 2026-12-20 — Step B3: defaults as inferred affordances
+
+Step B3 of SEED-0028, as step C revised it (SEED-D144): the Tier-1
+defaults are read as affordances inferred from a sequence's modalities,
+held beside what a node declares and ranked below it, as Causeway ranks
+an inferred facet below a declared one (SEED-0024; SEED-O85, its Seed).
+Phase A had already taken away the flag the finding named; what this step
+adds is the declaration and the ranking
+(SEED-DRAFT-form-ontology-log-D6). Neither forms nor charts use it yet.
+
+### The declaration
+
+BY gains the entry `:affording`: a plist of actions, each the control the
+node declares for its header — a `:label`, and any of `:args`,
+`:submitting` and `:operation`, as `make-control` takes them — or `NIL`,
+withholding the action. Only the node concerned declares. A sortable
+sequence's drag handle belongs to its marks (SEED-D113), and declaring it
+is refused, as is anything else the entry may not hold:
+
+```lisp
+(dx (:by :reducing)
+    (dx (:by :observing (:affording :remove (:label "Delete tool")) :name :hammer) "Hammer")
+    (dx (:by :observing (:affording :remove nil :archive (:label "Archive")) :name :anvil) "Anvil")
+    "Wrench")
+```
+
+Here the hammer is given "Delete tool" in place of the ×, the anvil no
+remove control and an Archive control, and the wrench the ×.
+
+### The ranking
+
+A rendering holds every affordance of a node, each by its action and its
+source — inferred, attached or declared, the lowest first — and the
+controls its header shows are those in effect: for each action, in the
+order it was first held, the control of highest rank, the latest held
+among equals, unless it withholds the action. What is outranked stays
+held, and `rendered-affordances` gives it all. The affordance pass holds
+the defaults' controls as inferred, then, for each member, those it
+declares, targeting it by its navigation key and acting in its context,
+before its controls and stops are settled; the root declares for itself.
+The attached rank has no producer until step B5 is weighed.
+
+Whether an item of a sortable sequence is a group is now decided from the
+controls in effect, declared ones among them, rather than by the sorting
+default from the controls the reducing default gave. Since a named
+`:reducing` sequence is a list field, which takes no Tier-1 controls, the
+two defaults never met, and nothing rendered before changes.
+
+### Tests
+
+`seed.modulate2.test` gains the suite `m2-affordances`: `:affording` an
+entry of BY, refusing a control without a label, keys `make-control`
+does not take, an action not a keyword, and the drag handle; a declared
+control in place of the inferred, both held, its siblings keeping theirs,
+and rendered as a button; a withheld control, its stops counted without
+it; an action nothing infers added, by position for a nameless member,
+on the root, and on a node in no modality sequence; a declared control
+making a sort item a group, its marks and handle the sequence's; ranking
+by source and not order, the latest among equals, and a source outside
+the ranking refused; and declared controls each rendering's own, the
+tree unchanged.
+
+Seven mutants were run, each failing the tests meant for it:
+declarations ignored; every affordance shown, none outranked; the first
+held in effect, whatever its source; the earliest among equals; a sort
+item's group decided from the inferred controls alone; declared controls
+targeting nothing; and the entry's check accepting anything.
+
+### Verification
+
+Table: The test systems after step B3.
+
+| Main system | Test system | Checks | Result |
+|---|---|---|---|
+| `seed.app.time` | `seed.app.time.test` | 41 | All pass |
+| `seed.app.decimal` | `seed.app.decimal.test` | 25 | All pass |
+| `seed.generate` | `seed.generate.test` | 65 | All pass |
+| `seed.modulate2` | `seed.modulate2.test` | 635 | All pass |
+| `seed.keys` | `seed.keys.test` | 133 | All pass |
+| `seed.bridge.classic` | `seed.bridge.classic.test` | 34 | All pass |
+| `portal.demo1` | `seed.cms.test` | 299 | All pass |
+| `pla.browser.maple` | `seed.client.test` | 73, and 87 jsdom tests | All pass |
+| `seed.contact.http` | `seed.contact.http.test` | 39 | All pass |
+| `seed.app.fin-chart` | `seed.app.fin-chart.test` | 168 | All pass |
+| `seed.mod.fin-chart` | `seed.mod.fin-chart.test` | 128, and 33 tests in Node | All pass |
+| `abcd` | `seed.fin-chart.test` | 184 | All pass |
+
+The sources give no new warning. The page, its client and the add-ons'
+scripts are unchanged.
+
+### The check in a browser
+
+No view declares an affordance, so the check is that nothing has
+changed, after a restart:
+
+1. The catalog's Tools: each tool is picked up with Space and moved with
+   the arrows, and dragged by its handle, as before.
+2. A list field of a Classic record: an item is removed with its ×, and
+   one added.
+3. The chart's figures: a figure's form shows, and Save writes it.
+4. No error is logged.
+
+### Files
+
+Table: Files changed in step B3.
+
+| File | Action | Description |
+|---|---|---|
+| `modulate2/modulate2.lisp` | Modified | BY's entry `:affording`; affordances held by source and ranked; the pass resolving each member; a sort item's group from the controls in effect |
+| `modulate2/package.lisp` | Modified | `rendered-affordances` |
+| `test/test-affordances.lisp` | Created | The suite `m2-affordances` |
+| `test/helpers-m2.lisp`, `seed.modulate2.test.asd` | Modified | The suite; the file |
+| `doc/Log.FormOntology.md` | Modified | This section and its decision; step B6's commits |
+
 ## Outstanding Work
 
 - The `**Resolution:**` of SEED-O123, for the steward to write, now that
@@ -962,9 +1111,9 @@ Table: Files changed in step B6.
   for the steward to write.
 - The `**Resolution:**` of SEED-O88, in part: step B4 answers its choice of
   renderers, and the frame stage its medium classes.
-- Phase B's remaining steps, B3 and B5, unexercised by forms or charts,
-  each to be weighed again against the Plan before it is built
-  (SEED-D144).
+- Phase B's remaining step, B5, unexercised by forms or charts, to be
+  weighed again against the Plan before it is built (SEED-D144); the
+  attached rank of affordances awaits it.
 - SEED-O121 and SEED-O122 remain open: whether a request should keep the
   rendering of its view, and whether a rendering should pass through
   old-grammar components.
