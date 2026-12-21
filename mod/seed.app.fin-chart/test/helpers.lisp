@@ -14,9 +14,6 @@
 (def-suite fc-system :in app.fin-chart
   :description "The system: its place among Seed's layers")
 
-(def-suite fc-time :in app.fin-chart
-  :description "Times as figures store them: ISO 8601 text, read into milliseconds")
-
 (def-suite fc-definitions :in app.fin-chart
   :description "Figure definitions: their clauses, their language, and the checks made when they are made")
 

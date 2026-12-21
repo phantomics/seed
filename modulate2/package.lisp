@@ -38,6 +38,19 @@
            #:select-renderer
            #:render-body
            #:provisioning-modality
+           ;; presentations, how a value is presented and read (SEED-0028, step B6)
+           #:define-presentation
+           #:presentation
+           #:presentation-name
+           #:select-presentation
+           #:present-as
+           #:read-as
+           #:presented-value
+           #:stored-value
+           #:read-field
+           #:read-submission
+           #:with-presentation-context
+           #:presentation-context
            ;; manifestation classes
            #:manifestation
            #:mfn-atom
@@ -48,6 +61,7 @@
            #:mfn-is
            #:mfn-as
            #:mfn-by
+           #:mfn-is-axis
            #:mfn-as-axis
            #:mfn-by-axis
            #:mfn-name
@@ -106,4 +120,8 @@
            #:+by-modalities+)
   (:shadowing-import-from #:parenscript #:ps #:ps* #:ps-inline #:ps-inline*
                           #:create #:@ #:chain #:new #:getprop #:lisp)
-  (:shadowing-import-from #:seed.modulate #:uim-web #:render))
+  (:shadowing-import-from #:seed.modulate #:uim-web #:render)
+  ;; Times and exact decimals, which IS presents and reads (SEED-0028, step B6).
+  (:import-from #:seed.app.time #:parse-time #:format-time)
+  (:import-from #:seed.app.decimal #:+most-decimal-places+ #:parse-decimal #:exact-number
+                #:decimal-text #:units-text #:to-units))

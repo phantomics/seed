@@ -12,7 +12,6 @@
   :components ((:file "package")
                (:file "helpers")
                (:file "test-system")
-               (:file "test-time")
                (:file "test-definitions")
                (:file "test-figures")
                (:file "test-geometry")

@@ -1,10 +1,12 @@
 ;;;; time.lisp
 ;;;;
-;;;; Times as figures store them (SEED-D134): ISO 8601 text in UTC, a date
-;;;; for daily bars and a date and time otherwise, read into milliseconds
-;;;; since the Unix epoch, as chart libraries count them, for computing.
+;;;; Times as Seed's applications write them: ISO 8601 text in UTC, a date at
+;;;; midnight and a date and time otherwise, read into milliseconds since the
+;;;; Unix epoch, as chart libraries count them, for computing.  Moved here
+;;;; from seed.app.fin-chart, which stores figures' times so (SEED-D134), for
+;;;; the form system to present and read times too (SEED-0028, step B6).
 
-(in-package #:seed.app.fin-chart)
+(in-package #:seed.app.time)
 
 (defconstant +milliseconds-per-day+ 86400000)
 

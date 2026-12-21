@@ -13,4 +13,5 @@
                 #:has-plist-entries #:hasnt-plist-keys #:has-hash-entries
                 #:has-length #:contains #:contains-in-any-order
                 #:has-item #:has-items #:every-item #:has-all)
+  (:import-from #:seed.app.time #:parse-time)
   (:export #:run-all-tests #:run-suite))

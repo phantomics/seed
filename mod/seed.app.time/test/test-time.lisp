@@ -1,15 +1,16 @@
 ;;;; test/test-time.lisp
 ;;;;
-;;;; Tests of times as figures store them (SEED-D134): ISO 8601 text in UTC,
-;;;; read into milliseconds since the Unix epoch and written back, a date for
-;;;; a daily bar and a date and time otherwise.  The oracle for dates is
+;;;; Tests of times as Seed's applications write them, and figures store
+;;;; them (SEED-D134): ISO 8601 text in UTC, read into milliseconds since the
+;;;; Unix epoch and written back, a date at midnight and a date and time
+;;;; otherwise.  Moved with the code from seed.app.fin-chart.  The oracle for dates is
 ;;;; Common Lisp's own ENCODE-UNIVERSAL-TIME, in UTC.
 ;;;;
 ;;;; Pure: the functions under test hold no state.
 
-(in-package #:seed.app.fin-chart.test)
+(in-package #:seed.app.time.test)
 
-(in-suite fc-time)
+(in-suite time-iso)
 
 (defun unix-milliseconds (year month day &optional (hour 0) (minute 0) (second 0))
   "The Unix time in milliseconds of the date and time given, by Common Lisp's

@@ -3,8 +3,8 @@
 ;;;; Tests of figures read as data (SEED-D135): a figure's stored form,
 ;;;; read at its series' precision and checked against its definition, its
 ;;;; parameters' defaults, and the form it is written back in, of readable
-;;;; decimals; decimals as exact text, as forms present them; and the errors
-;;;; a form that does not suit its definition signals, in the figure's terms.
+;;;; decimals; and the errors a form that does not suit its definition
+;;;; signals, in the figure's terms.
 ;;;;
 ;;;; Pure: the tests read forms against the presets, and change nothing.
 
@@ -112,14 +112,3 @@
       (is-true (search "takes 2 (a, b)" anchors))
       (is-true (search "one of :none, :left, :right, :both" extend)))))
 
-(def-test decimals-are-written-as-exact-text ()
-  "A value in units of a precision is written with exactly that many
-   places, and a rational with the fewest places that write it exactly, or
-   not at all if no decimal does; text read back gives the number written."
-  (assert-that (list (units-text 39250 2) (units-text -5 2) (units-text 7 0) (units-text -120 1))
-               (contains "392.50" "-0.05" "7" "-12.0"))
-  (assert-that (list (decimal-text 118/5) (decimal-text 100) (decimal-text -1/2) (decimal-text 0))
-               (contains "23.6" "100" "-0.5" "0"))
-  (is (null (decimal-text 1/3)))
-  (dolist (units '(39250 -5 0 123456789))
-    (is (= units (to-units (parse-decimal (units-text units 4)) 4)))))

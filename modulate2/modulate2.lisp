@@ -364,6 +364,18 @@
   :check #'listp
   :documentation "What a :cycling node shows for each of its states.")
 
+;;; IS: the parameters of how a value is presented (SEED-0028, step B6).
+
+(define-axis-entry :is :places
+  :parse #'first :check (lambda (value) (and (integerp value) (<= 0 value +most-decimal-places+)))
+  :write (lambda (value) (list :places value))
+  :documentation "For a decimal, the places it is presented with, and the most it may be read with.")
+
+(define-axis-entry :is :items
+  :check #'listp
+  :documentation "For a list field, the IS of its items, as the grammar writes an IS: what each item
+                  is, and how it is presented and read.")
+
 (define-axis-entry :by :operation
   :check (lambda (value) (and (consp value) (keywordp (first value)) (keywordp (second value))))
   :documentation "For a control, the operation of the client's library of handlers it runs in place
@@ -382,10 +394,13 @@
            :initform nil
            :initarg  :value
            :documentation "The wrapped datum — the actual content this manifestation expresses.")
-   (%is    :accessor mfn-is
-           :initform nil
+   (%is    :accessor mfn-is-axis
+           :initform (make-axis :is)
            :initarg  :is
-           :documentation "Data character: intrinsic type and structural identity. Often inferred.")
+           :documentation "Data character, an axis (SEED-0028, step B6): its terms, the type and
+                          structural identity of its value, often inferred; and its entries,
+                          the parameters of how the value is presented, as its places.
+                          Given as a list, it is read as the grammar's spec.")
    (%as    :accessor mfn-as-axis
            :initform (make-axis :as)
            :initarg  :as
@@ -432,13 +447,18 @@
     a rendering derive from it is kept by the rendering, not here (SEED-D124)."))
 
 (defmethod initialize-instance :after ((m manifestation) &key)
-  "Read an AS or BY given as a list as the grammar's spec of its axis."
-  (with-slots (%as %by) m
+  "Read an IS, AS or BY given as a list as the grammar's spec of its axis."
+  (with-slots (%is %as %by) m
+    (when (listp %is) (setf %is (parse-axis :is %is)))
     (when (listp %as) (setf %as (parse-axis :as %as)))
     (when (listp %by) (setf %by (parse-axis :by %by)))))
 
 ;;; The axes read as they were before they were objects: AS and BY as their
 ;;; terms, and each entry by a reader of its own.
+
+(defun mfn-is (m)
+  "M's data character: the terms of its IS."
+  (axis-terms (mfn-is-axis m)))
 
 (defun mfn-as (m)
   "M's roles: the terms of its AS."
@@ -1199,54 +1219,218 @@
                   (every #'digit-char-p digits)
                   (or (null point) (null (position #\. text :start (1+ point)))))))))
 
-(defun time-text-p (value)
-  "True if VALUE is text writing a time in ISO 8601, in UTC: a date,
-   YYYY-MM-DD, that the calendar has, or a date and time,
-   YYYY-MM-DDTHH:MM, with seconds and up to three places of their fraction
-   if given, and Z if written."
-  (and (stringp value)
-       (let ((text (string-trim '(#\Space #\Tab) value)))
-         (flet ((number-at (start end)
-                  (and (<= end (length text))
-                       (every #'digit-char-p (subseq text start end))
-                       (parse-integer text :start start :end end)))
-                (char-at-p (index char)
-                  (and (< index (length text)) (char= char (char text index)))))
-           (let* ((year (number-at 0 4))
-                  (month (and (char-at-p 4 #\-) (number-at 5 7)))
-                  (day (and (char-at-p 7 #\-) (number-at 8 10)))
-                  (end 10))
-             (and year month day (<= 1 month 12)
-                  (<= 1 day (case month
-                              (2 (if (and (zerop (mod year 4))
-                                          (or (plusp (mod year 100)) (zerop (mod year 400))))
-                                     29 28))
-                              ((4 6 9 11) 30)
-                              (t 31)))
-                  (or (not (char-at-p 10 #\T))
-                      (let ((hour (number-at 11 13))
-                            (minute (and (char-at-p 13 #\:) (number-at 14 16))))
-                        (setf end 16)
-                        (and hour minute (< hour 24) (< minute 60)
-                             (or (not (char-at-p 16 #\:))
-                                 (let ((second (number-at 17 19)))
-                                   (setf end 19)
-                                   (and second (< second 60)
-                                        (or (not (char-at-p 19 #\.))
-                                            (let ((stop (or (position-if-not #'digit-char-p text :start 20)
-                                                            (length text))))
-                                              (setf end stop)
-                                              (<= 21 stop 23)))))))))
-                  (progn (when (and (< 10 end) (char-at-p end #\Z)) (incf end))
-                         (= end (length text)))))))))
+;;; ===================================================================
+;;; SECTION: Presentations — how a value is presented and read (SEED-0028, step B6)
+;;; ===================================================================
+
+;;; A field holds what is stored — a time in milliseconds, a decimal as an
+;;; exact rational, a choice as its keyword — and presents it as text, from
+;;; which a submission is read back.  Its IS chooses how, from a table of
+;;; presentations, by tests over IS and ranks, as renderers are chosen (step
+;;; B4): each presents a value as text and reads text back, refusing what it
+;;; cannot read with a message.  A value submitted as it was presented keeps
+;;; the stored one (SEED-D154), so that a presentation that rounds moves
+;;; nothing not edited.  A presentation that needs what IS cannot carry as
+;;; plain data, as a count of bars needs its series, reads it from the
+;;; presentation context its branch supplies, by the key IS names.
+
+(defstruct (presentation (:copier nil))
+  "A presentation: its NAME; TEST, a function of an IS axis, true if it
+   presents values of that IS; RANK, a number, higher preferred; PRESENT, a
+   function of a value, its IS and its node, returning text; READ, a
+   function of text, the IS and the node, returning the value and true, or
+   NIL, NIL and a message; and its DOCUMENTATION."
+  name test (rank 0) present read documentation)
+
+(defvar *presentations* nil
+  "The presentations registered, the latest first.")
+
+(defun register-presentation (presentation)
+  "Make PRESENTATION the one its name names, the latest registered."
+  (setf *presentations* (cons presentation (remove (presentation-name presentation) *presentations*
+                                                   :key #'presentation-name)))
+  presentation)
+
+(defmacro define-presentation (name (is-var) &key (rank 0) (test t) present read documentation)
+  "Register the presentation NAME: TEST, a form over IS-VAR, an IS axis, is
+   true for the values it presents; RANK, a number, orders it among those;
+   PRESENT, a function of a value, its IS and its node, gives its text; and
+   READ, a function of text, the IS and the node, gives the value and true,
+   or NIL, NIL and a message saying what is required."
+  `(register-presentation
+    (make-presentation :name ,name :rank ,rank :documentation ,documentation
+                       :test (lambda (,is-var) (declare (ignorable ,is-var)) ,test)
+                       :present ,present :read ,read)))
+
+(defun select-presentation (is)
+  "The presentation of values whose IS is the axis IS: of those whose test
+   it passes, the one of highest rank, the latest registered among equals."
+  (let ((chosen nil))
+    (dolist (presentation *presentations* chosen)
+      (when (and (funcall (presentation-test presentation) is)
+                 (or (null chosen) (> (presentation-rank presentation) (presentation-rank chosen))))
+        (setf chosen presentation)))))
+
+(defvar *presentation-context* nil
+  "A plist of what presentations read that IS cannot carry, as a series'
+   bars, bound by a branch, or else its envelope stage's, kept in its
+   reported state.")
+
+(defmacro with-presentation-context ((&rest plist) &body body)
+  "Run BODY with the presentation context PLIST."
+  `(let ((*presentation-context* (list ,@plist)))
+     ,@body))
+
+(defun presentation-context (key)
+  "What the presentation context holds under KEY; an error if it holds
+   nothing there."
+  (let* ((context (or *presentation-context*
+                      (getf seed.generate:*reported-state* :presentation-context)))
+         (value (getf context key :absent)))
+    (when (eq value :absent)
+      (error "The presentation context holds nothing under ~s." key))
+    value))
+
+(defun present-as (is value &optional node)
+  "VALUE, whose IS is the axis or spec IS, presented as text."
+  (let ((is (if (axis-p is) is (parse-axis :is is))))
+    (funcall (presentation-present (select-presentation is)) value is node)))
+
+(defun read-as (is text &optional node)
+  "The value TEXT reads as, for the IS axis or spec IS: the value and true,
+   or NIL, NIL and a message saying what is required."
+  (let ((is (if (axis-p is) is (parse-axis :is is))))
+    (funcall (presentation-read (select-presentation is)) text is node)))
+
+(defun item-is (list-field)
+  "The IS of LIST-FIELD's items: its IS's entry :items, or else text."
+  (parse-axis :is (or (axis-entry (mfn-is-axis list-field) :items) '(:string))))
+
+(defun presented-value (node)
+  "NODE's value as its IS presents it: for a list field, its items' values,
+   each presented as its items' IS gives."
+  (if (list-field-p node)
+      (let ((is (item-is node)))
+        (mapcar (lambda (item) (present-as is (if (typep item 'manifestation) (mfn-value item) item) node))
+                (mfn-members node)))
+      (present-as (mfn-is-axis node) (mfn-value node) node)))
+
+(defun stored-value (node)
+  "What NODE holds: its value, or for a list field its items' values."
+  (if (list-field-p node)
+      (mapcar (lambda (item) (if (typep item 'manifestation) (mfn-value item) item)) (mfn-members node))
+      (mfn-value node)))
+
+(defun read-field (node text)
+  "The value TEXT, submitted for the field NODE, reads as: the value and
+   true, or NIL, NIL and a message.  A list field's items are each read as
+   its items' IS gives."
+  (if (list-field-p node)
+      (if (and (listp text) (every #'stringp text))
+          (let ((is (item-is node)) (items nil))
+            (dolist (item text (values (nreverse items) t))
+              (multiple-value-bind (value readp message) (read-as is item node)
+                (unless readp
+                  (return (values nil nil (format nil "~a is not read: ~a" item message))))
+                (push value items))))
+          (values nil nil "A list of items is required."))
+      (read-as (mfn-is-axis node) text node)))
+
+(defun trimmed (text)
+  (string-trim '(#\Space #\Tab #\Newline #\Return) text))
+
+;;; The presentations of the values forms hold so far.
+
+(define-presentation :text (is)
+  :documentation "Anything else: text as it is, and any other value as it prints."
+  :present (lambda (value is node)
+             (declare (ignore is node))
+             (cond ((null value) "") ((stringp value) value) (t (princ-to-string value))))
+  :read (lambda (text is node) (declare (ignore is node)) (values text t)))
+
+(define-presentation :integer (is)
+  :rank 5 :test (eq :integer (first (axis-terms is)))
+  :documentation "A whole number, as it prints, read back by its digits."
+  :present (lambda (value is node)
+             (declare (ignore is node))
+             (if (null value) "" (princ-to-string value)))
+  :read (lambda (text is node)
+          (declare (ignore is node))
+          (cond ((blank-value-p text) (values nil t))
+                ((whole-number-p text) (values (parse-integer (trimmed text)) t))
+                (t (values nil nil "A whole number is required.")))))
+
+(define-presentation :float (is)
+  :rank 5 :test (eq :float (first (axis-terms is)))
+  :documentation "A decimal, held exactly: with all its IS's :places, if it names them, and
+                  read with no more; else with the fewest places that write it, or six.  A
+                  decimal held as text is presented as it is."
+  :present (lambda (value is node)
+             (declare (ignore node))
+             (if (or (null value) (stringp value))
+                 (or value "")
+                 (let ((places (axis-entry is :places))
+                       (number (exact-number value)))
+                   (if places
+                       (units-text (round (* number (expt 10 places))) places)
+                       (or (decimal-text number)
+                           (decimal-text (/ (round (* number 1000000)) 1000000)))))))
+  :read (lambda (text is node)
+          (declare (ignore node))
+          (let ((places (axis-entry is :places)))
+            (cond ((blank-value-p text) (values nil t))
+                  ((not (decimal-number-p text))
+                   (values nil nil (if places
+                                       (format nil "A number of at most ~d decimal place~:p is required." places)
+                                       "A number, in decimal, is required.")))
+                  (places
+                   (let ((units (to-units (parse-decimal text) places)))
+                     (if units
+                         (values (/ units (expt 10 places)) t)
+                         (values nil nil (format nil "A number of at most ~d decimal place~:p is required."
+                                                 places)))))
+                  (t (values (parse-decimal text) t))))))
+
+(define-presentation :time (is)
+  :rank 10 :test (axis-term-p is :time)
+  :documentation "A time, held in milliseconds since the Unix epoch, as ISO 8601 text in UTC:
+                  a date at midnight, a date and time otherwise (SEED-D137)."
+  :present (lambda (value is node)
+             (declare (ignore is node))
+             (cond ((null value) "") ((stringp value) value) (t (format-time value))))
+  :read (lambda (text is node)
+          (declare (ignore is node))
+          (cond ((blank-value-p text) (values nil t))
+                ((and (stringp text) (parse-time (trimmed text))) (values (parse-time (trimmed text)) t))
+                (t (values nil nil "A date, as 2011-12-06, or a date and time in UTC, as 2011-12-06T14:30Z, is required.")))))
+
+(define-presentation :keyword (is)
+  :rank 5 :test (eq :keyword (first (axis-terms is)))
+  :documentation "A keyword, as its name in lower case, read back as one of its node's BY's
+                  :options, which no name from a client is interned beyond."
+  :present (lambda (value is node)
+             (declare (ignore is node))
+             (if (null value) "" (string-downcase (symbol-name value))))
+  :read (lambda (text is node)
+          (declare (ignore is))
+          (let ((options (and node (axis-entry (mfn-by-axis node) :options))))
+            (cond ((blank-value-p text) (values nil t))
+                  ((and (stringp text)
+                        (find (trimmed text) options :test #'string-equal
+                              :key (lambda (option) (if (symbolp option) (symbol-name option) option))))
+                   (values (find (trimmed text) options :test #'string-equal
+                                 :key (lambda (option) (if (symbolp option) (symbol-name option) option)))
+                           t))
+                  (t (values nil nil (format nil "One of ~{~(~a~)~^, ~} is required." options)))))))
 
 (defun validate-submission (tree collection fields)
-  "Check FIELDS, a submission's plist of declared field names to values,
+  "Check FIELDS, a submission's plist of declared field names to text,
    against the fields TREE declares in COLLECTION.  Return the errors, each a
    plist (:field NAME :message MESSAGE), or NIL when there are none.  A
-   :required field must not be blank or missing; a field whose IS is
-   :integer must hold a whole number, one whose IS is :float a number in
-   decimal, and one specialized as a :time a time in ISO 8601 (SEED-D137)."
+   :required field must not be blank or missing; any other, submitted as it
+   was presented, passes; and the rest must be read as their IS's
+   presentation reads them — a whole number, a decimal, a time in ISO 8601,
+   one of a choice's options (SEED-D137; SEED-0028, step B6)."
   (loop :for field :in (view-fields tree)
         :for node := (getf field :node)
         :for name := (getf field :name)
@@ -1255,16 +1439,35 @@
           :append (cond ((blank-value-p value)
                          (when (member :required (mfn-by node))
                            (list (list :field name :message "A value is required."))))
-                        ((and (eq :integer (first (mfn-is node)))
-                              (not (whole-number-p value)))
-                         (list (list :field name :message "A whole number is required.")))
-                        ((and (eq :float (first (mfn-is node)))
-                              (not (decimal-number-p value)))
-                         (list (list :field name :message "A number, in decimal, is required.")))
-                        ((and (member :time (rest (mfn-is node)))
-                              (not (time-text-p value)))
-                         (list (list :field name
-                                     :message "A date, as 2011-12-06, or a date and time in UTC, as 2011-12-06T14:30Z, is required."))))))
+                        ((equal value (presented-value node)) nil)
+                        (t (multiple-value-bind (read readp message) (read-field node value)
+                             (declare (ignore read))
+                             (unless readp
+                               (list (list :field name :message message))))))))
+
+(defun read-submission (tree collection fields)
+  "The values FIELDS, a submission's plist of declared field names to text,
+   give the fields TREE declares in COLLECTION, read back as their IS's
+   presentations read them (SEED-0028, step B6): a field not submitted, or
+   submitted as it was presented, keeps what it holds (SEED-D154).  Return
+   two values: a plist of field names and values; and the errors, each a
+   plist (:field NAME :message MESSAGE), a :required field blank among
+   them."
+  (let ((read nil) (errors nil))
+    (dolist (field (view-fields tree))
+      (let* ((node (getf field :node))
+             (name (getf field :name))
+             (text (getf fields name :absent)))
+        (when (member collection (getf field :collections))
+          (cond ((eq text :absent) (setf (getf read name) (stored-value node)))
+                ((and (blank-value-p text) (member :required (mfn-by node)))
+                 (push (list :field name :message "A value is required.") errors))
+                ((equal text (presented-value node)) (setf (getf read name) (stored-value node)))
+                (t (multiple-value-bind (value readp message) (read-field node text)
+                     (if readp
+                         (setf (getf read name) value)
+                         (push (list :field name :message message) errors))))))))
+    (values read (nreverse errors))))
 
 ;;; ===================================================================
 ;;; SECTION: Rendering — generate methods for uim-web
@@ -1877,12 +2080,11 @@
                 ,(or label "")))))
 
 (define-renderer :entering ((medium seed.modulate::uim-web) m)
-  "A field entered as text, labelled, with its draft if it has one."
+  "A field entered as text, labelled, its value as its IS presents it, or
+   its draft if it has one."
   :rank 10
   :test (and (typep m 'mfn-atom) (first-modality-p m :entering))
-  (let* ((value (mfn-value m))
-         (display-value (or (field-draft-value m)
-                            (if value (princ-to-string value) "")))
+  (let* ((display-value (or (field-draft-value m) (presented-value m)))
          (field-name (or (and (mfn-name m) (lisp->camel-case (mfn-name m))) "")))
     `(:div :class "mfn-atom entering"
            ,(label-element m)
@@ -1895,15 +2097,13 @@
            ,@(error-message m))))
 
 (define-renderer :choosing ((medium seed.modulate::uim-web) m)
-  "A field chosen among its BY's entry :options, the one its value or draft
-   names selected."
+  "A field chosen among its BY's entry :options, each as its IS presents
+   it, the one its value or draft names selected."
   :rank 10
   :test (and (typep m 'mfn-atom) (first-modality-p m :choosing))
-  (let* ((value (mfn-value m))
-         (options (axis-entry (mfn-by-axis m) :options))
+  (let* ((options (axis-entry (mfn-by-axis m) :options))
          (field-name (or (and (mfn-name m) (lisp->camel-case (mfn-name m))) ""))
-         (current-value (or (field-draft-value m)
-                            (if value (princ-to-string value) ""))))
+         (current-value (or (field-draft-value m) (presented-value m))))
     `(:div :class "mfn-atom choosing"
            ,(label-element m)
            (:span :class "select"
@@ -1912,10 +2112,9 @@
                            ,@(field-attributes m)
                            ,@(error-attributes m)
                            ,@(loop :for opt :in options
-                                   :collect (let ((opt-str (princ-to-string opt))
-                                                  (selected (and (equalp (princ-to-string opt)
-                                                                         current-value)
-                                                                 '(:selected "selected"))))
+                                   :collect (let* ((opt-str (present-as (mfn-is-axis m) opt m))
+                                                   (selected (and (equalp opt-str current-value)
+                                                                  '(:selected "selected"))))
                                               `(:option ,@selected ,opt-str)))))
            ,@(error-message m))))
 
@@ -1948,15 +2147,12 @@
         `(:span :class "mfn-atom observing" ,label))))
 
 (define-renderer :observing ((medium seed.modulate::uim-web) m)
-  "A value observed, beside its label if it has one, marked with its first
-   role."
+  "A value observed, as its IS presents it, beside its label if it has one,
+   marked with its first role."
   :rank 10
   :test (and (typep m 'mfn-atom) (first-modality-p m :observing))
-  (let* ((value (mfn-value m))
-         (as (mfn-as m))
-         (display-value (cond ((null value) "")
-                              ((stringp value) value)
-                              (t (princ-to-string value)))))
+  (let* ((as (mfn-as m))
+         (display-value (presented-value m)))
     `(:span :class ,(format nil "mfn-atom observing~@[ ~a~]"
                             (when as (string-downcase (princ-to-string (first as)))))
             ,@(if (mfn-label m)
@@ -1997,7 +2193,7 @@
   "The values of the list field M's items: its draft's, if it has one, even
    an empty one; else its members'."
   (multiple-value-bind (draft found) (field-draft-value m)
-    (if found draft (mapcar #'item-value (mfn-members m)))))
+    (if found draft (presented-value m))))
 
 (defun generate-list-field (medium m)
   "Generate HTML for the list field M (SEED-D95): a group
@@ -2326,14 +2522,12 @@
     (if (stringp value) value (princ-to-string value))))
 
 (defun rendered-value (field)
-  "The value FIELD's descriptor renders with: a string, the list of a list
-   field's items, or NIL when it is loaded separately, as server-fetched
-   editor content is."
+  "The value FIELD's descriptor renders with, as its IS presents it: text,
+   the list of a list field's items, or NIL when it is loaded separately,
+   as server-fetched editor content is."
   (let ((node (getf field :node)))
-    (cond ((list-field-p node) (mapcar #'item-value (mfn-members node)))
-          ((typep node 'mfn-atom)
-           (let ((value (mfn-value node)))
-             (if value (princ-to-string value) ""))))))
+    (cond ((list-field-p node) (presented-value node))
+          ((typep node 'mfn-atom) (presented-value node)))))
 
 (defun checked-value (field value)
   "VALUE, reported for FIELD; reject one a list field cannot hold."
@@ -2589,11 +2783,15 @@
               :collection collection
               :fields submitted))))
 
-(defun adapt-envelope (view-fn)
+(defun adapt-envelope (view-fn &key context)
   "A stage for a branch's pipeline that reads the client's envelope
    (SEED-D26) and keeps its reported state (SEED-D34).  VIEW-FN, a function
    of the branch's session state, returns the forms of the branch's current
-   view — a manifestation tree, or a list of them.  Input that is not an
+   view — a manifestation tree, or a list of them.  CONTEXT, if given, a
+   function of the state, returns the presentation context its view's
+   presentations read (SEED-0028, step B6), kept with the reported state for
+   the rest of the branch's call, so that its drafts are compared, its view
+   rendered and a submission read back with it.  Input that is not an
    envelope passes through, after the reported state is loaded.  A rejected
    envelope ends the pipeline with a reply of (:error MESSAGE)."
   (lambda (state input)
@@ -2603,7 +2801,8 @@
               (list :session state :system system :branch branch :view-fn view-fn
                     :drafts (getf stored :drafts) :focus (getf stored :focus)
                     :visited (getf stored :visited) :modes (getf stored :modes)
-                    :errors (getf stored :errors)))))
+                    :errors (getf stored :errors)
+                    :presentation-context (and context state (funcall context state))))))
     (let ((envelope (parse-envelope input)))
       (if (null envelope)
           input

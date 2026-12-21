@@ -6,13 +6,16 @@
 ;;;; whose record is the figure's identifier (SEED-D136), and its inverse,
 ;;;; the figure a submission of the collection gives.
 ;;;;
-;;;; Fields hold values as the chart presents them: a time as ISO 8601 text,
-;;;; or, in a blind view, as its count of bars back from the last
-;;;; (SEED-D140), to two decimal places; a value to the series' precision,
-;;;; with all its places; a ratio as a percentage, in decimal.  A submitted
-;;;; field whose value is the one it was presented with keeps the figure's
-;;;; own, so that a count rounded for the form moves no anchor that was not
-;;;; edited.  Everything else is converted exactly.
+;;;; Fields hold what a figure stores — a time in milliseconds, a value as
+;;;; an exact rational, a choice as its keyword, ratios as rationals — and
+;;;; their IS chooses how each is presented and read back (SEED-0028, step
+;;;; B6; SEED-D154): a time as ISO 8601 text, or, in a blind view, as its
+;;;; count of bars back from the last (SEED-D140), to two decimal places; a
+;;;; value with all its precision's places; a ratio as a percentage, in
+;;;; decimal.  A field submitted as it was presented keeps the figure's own,
+;;;; so that a count rounded for the form moves no anchor that was not
+;;;; edited.  The count of bars is this add-on's presentation, reading the
+;;;; series' bars from the presentation context its branch supplies.
 
 (in-package #:seed.mod.fin-chart)
 
@@ -46,29 +49,47 @@
    places at most."
   (decimal-text (/ (round (* count 100)) 100)))
 
-(defun time-presenter (blind bars)
-  "The function presenting a time, in milliseconds, as text: ISO 8601, or,
-   if BLIND, its count among BARS."
-  (if blind
-      (lambda (time) (count-text (time-count bars time)))
-      #'format-time))
+;;; A time counted among a series' bars, for a blind view (SEED-D140): IS's
+;;; entry :counted names the key of the presentation context holding the
+;;; bars, which the branch supplies.
 
-(defun time-reader (blind bars)
-  "The function reading a time presented as TIME-PRESENTER presents it back
-   into milliseconds, or NIL for text that writes none: a count, if BLIND,
-   converted to the real time it counts among BARS, to the nearest
-   millisecond."
-  (lambda (text)
-    (and (stringp text)
-         (let ((text (string-trim '(#\Space #\Tab) text)))
-           (if blind
-               (let ((count (parse-decimal text)))
-                 (and count (round (count-time bars count))))
-               (parse-time text))))))
+(seed.modulate2:define-axis-entry :is :counted
+  :parse #'first :check #'keywordp
+  :write (lambda (value) (list :counted value))
+  :documentation "For a time, the key of the presentation context holding the bars it is counted
+                  among, as a blind view presents it (SEED-D140).")
 
-(defun option-text (option)
-  "OPTION, a keyword a choice chooses, as the form shows it."
-  (string-downcase (symbol-name option)))
+(seed.modulate2:define-presentation :counted (is)
+  :rank 20
+  :test (and (seed.modulate2:axis-term-p is :time) (seed.modulate2:axis-entry is :counted))
+  :documentation "A time, in milliseconds, as its count of bars back from the last among the
+                  bars the presentation context holds under its IS's :counted, to two places,
+                  read back to the real time a count counts, to the nearest millisecond."
+  :present (lambda (value is node)
+             (declare (ignore node))
+             (if (null value)
+                 ""
+                 (count-text (time-count (seed.modulate2:presentation-context
+                                          (seed.modulate2:axis-entry is :counted))
+                                         value))))
+  :read (lambda (text is node)
+          (declare (ignore node))
+          (let ((count (and (stringp text) (parse-decimal text))))
+            (cond ((and (stringp text) (zerop (length (string-trim " " text)))) (values nil t))
+                  (count (values (round (count-time (seed.modulate2:presentation-context
+                                                     (seed.modulate2:axis-entry is :counted))
+                                                    count))
+                                 t))
+                  (t (values nil nil "A count of bars, in decimal, is required."))))))
+
+(defun time-is (blind)
+  "The IS of an anchor's time: a time, counted among the context's :bars if
+   BLIND."
+  (if blind '(:- :time (:counted :bars)) '(:- :time)))
+
+(defun value-is (precision)
+  "The IS of an anchor's value: a decimal of PRECISION places."
+  (list :float (list :places precision)))
 
 (defun parameter-label (parameter)
   "The label of PARAMETER's field: its name, and for ratios, that they are
@@ -85,140 +106,77 @@
         (string-capitalize axis-text)
         (format nil "~:@(~a~): ~a" (symbol-name anchor) axis-text))))
 
-(defun figure-fields (figure &key blind bars)
-  "The fields of FIGURE's form, derived from its definition, presenting its
-   anchors' times as dates, or, if BLIND, as counts among BARS."
+(defun figure-fields (figure &key blind)
+  "The fields of FIGURE's form, derived from its definition, holding what it
+   stores, its IS choosing how each is presented: its anchors' times as
+   dates, or, if BLIND, as counts among the presentation context's :bars."
   (let* ((definition (figure-definition figure))
          (anchors (definition-anchors definition))
          (single (= 1 (length anchors)))
-         (present-time (time-presenter blind bars))
          (precision (figure-precision figure)))
     (append
      (loop :for anchor :in anchors
            :for (time units) :in (figure-anchors figure)
-           ;; A time is a date, or in a blind view a count, a number.
-           :collect (construct (append (if blind '(:is :float) '(:is :- :time))
+           ;; A time is a date, or in a blind view a count.
+           :collect (construct (append (list :is) (time-is blind)
                                        (list :by :entering :required
                                              :name (anchor-field anchor :time)
                                              :label (anchor-label anchor :time single blind)))
-                               (funcall present-time time))
-           :collect (construct (list :is :float :by :entering :required
-                                     :name (anchor-field anchor :value)
-                                     :label (anchor-label anchor :value single blind))
-                               (units-text units precision)))
+                               time)
+           :collect (construct (append (list :is) (value-is precision)
+                                       (list :by :entering :required
+                                             :name (anchor-field anchor :value)
+                                             :label (anchor-label anchor :value single blind)))
+                               (/ units (expt 10 precision))))
      (loop :for parameter :in (definition-parameters definition)
            :for key := (parameter-key parameter)
            :for value := (figure-parameter figure key)
            :collect (ecase (parameter-type parameter)
                       (:choice (construct (list :by :choosing
-                                                (cons :options (mapcar #'option-text
-                                                                       (parameter-options parameter)))
+                                                (cons :options (parameter-options parameter))
                                                 :name key :label (parameter-label parameter))
-                                          (option-text value)))
-                      (:ratios (construct (list :by :extending :reducing
+                                          value))
+                      (:ratios (construct (list :is :- '(:items :float)
+                                                :by :extending :reducing
                                                 :name key :label (parameter-label parameter))
-                                          (mapcar #'ratio-text value)))
+                                          value))
                       (:text (construct (list :by :entering :name key :label (parameter-label parameter))
                                         value)))))))
 
-(defun ratio-text (ratio)
-  "RATIO, a percentage, in decimal: exactly, or to six places if no decimal
-   writes it."
-  (or (decimal-text ratio) (decimal-text (/ (round (* ratio 1000000)) 1000000))))
-
-(defun figure-collection (figure &key blind bars controls)
+(defun figure-collection (figure &key blind controls)
   "FIGURE's form: the :figure collection, whose record is FIGURE's
    identifier, of its fields, as FIGURE-FIELDS derives them, followed by
    CONTROLS."
   (construct (list :as :figure-properties :by :collecting :name :figure :record (figure-id figure))
-             (append (figure-fields figure :blind blind :bars bars) controls)))
+             (append (figure-fields figure :blind blind) controls)))
 
 (defun submitted-figure (figure fields &key blind bars)
   "The figure a submission of FIGURE's form gives, FIELDS being its plist of
-   field names and values: FIGURE with each anchor, time and value, and each
-   parameter as submitted, read back from what the form presents, a time as
-   a date, or, if BLIND, as a count among BARS.  A field not submitted, or
-   submitted with the value it was presented with, keeps FIGURE's own.
-   Return two values: the figure, checked against its definition, or NIL;
-   and the errors, each a plist (:field NAME :message MESSAGE), or
-   (:message MESSAGE) for one of the whole figure."
-  (let* ((definition (figure-definition figure))
-         (precision (figure-precision figure))
-         (present-time (time-presenter blind bars))
-         (read-time (time-reader blind bars))
-         (errors nil))
-    (labels ((fail (name message)
-               (push (list :field name :message message) errors)
-               nil)
-             (edited (name presented)
-               ;; The value submitted for NAME, and whether it differs from
-               ;; the one PRESENTED.
-               (let ((value (getf fields name presented)))
-                 (values value (not (equal value presented)))))
-             (field (name presented keep reader message)
-               ;; KEEP, unless NAME was edited: then what READER reads from
-               ;; its value, or, if it reads nothing, NIL, failing with
-               ;; MESSAGE.  READER returns what it reads and whether it read.
-               (multiple-value-bind (value changed) (edited name presented)
-                 (if changed
-                     (multiple-value-bind (read readp) (funcall reader value)
-                       (if readp read (fail name message)))
-                     keep)))
-             (some-value (value)
-               ;; VALUE as a reader returns it: read if it is not NIL.
-               (values value (and value t))))
-      (let ((anchors
-              (loop :for anchor :in (definition-anchors definition)
-                    :for (time units) :in (figure-anchors figure)
-                    :collect (list (field (anchor-field anchor :time) (funcall present-time time) time
-                                          (lambda (text) (some-value (funcall read-time text)))
-                                          (if blind
-                                              "A count of bars, in decimal, is required."
-                                              "A date, as 2011-12-06, or a date and time in UTC, as 2011-12-06T14:30Z, is required."))
-                                   (field (anchor-field anchor :value) (units-text units precision) units
-                                          (lambda (text)
-                                            (let ((number (and (stringp text) (parse-decimal text))))
-                                              (some-value (and number (to-units number precision)))))
-                                          (format nil "A number of at most ~d decimal place~:p is required."
-                                                  precision)))))
-            (parameters
-              (loop :for parameter :in (definition-parameters definition)
-                    :for key := (parameter-key parameter)
-                    :for value := (figure-parameter figure key)
-                    :append (list key
-                                  (ecase (parameter-type parameter)
-                                    (:choice
-                                     (field key (option-text value) value
-                                            (lambda (text)
-                                              (some-value
-                                               (and (stringp text)
-                                                    (find (string-trim " " text) (parameter-options parameter)
-                                                          :key #'option-text :test #'string-equal))))
-                                            (format nil "One of ~{~a~^, ~} is required."
-                                                    (mapcar #'option-text (parameter-options parameter)))))
-                                    (:ratios
-                                     (field key (mapcar #'ratio-text value) value
-                                            ;; A family may have no ratios.
-                                            (lambda (items)
-                                              (if (and (listp items) (every #'stringp items))
-                                                  (let ((ratios (mapcar #'parse-decimal items)))
-                                                    (values ratios (every #'identity ratios)))
-                                                  (values nil nil)))
-                                            "Each ratio is a percentage, in decimal, as 61.8."))
-                                    (:text
-                                     (field key value value
-                                            (lambda (text) (values text (stringp text)))
-                                            "Text is required.")))))))
+   field names and text: FIGURE with each anchor, time and value, and each
+   parameter read back as its field's IS reads it, a time as a date, or, if
+   BLIND, as a count among BARS (SEED-0028, step B6).  A field not
+   submitted, or submitted as it was presented, keeps FIGURE's own.  Return
+   two values: the figure, checked against its definition, or NIL; and the
+   errors, each a plist (:field NAME :message MESSAGE), or (:message
+   MESSAGE) for one of the whole figure."
+  (let ((definition (figure-definition figure))
+        (precision (figure-precision figure)))
+    (seed.modulate2:with-presentation-context (:bars bars)
+      (multiple-value-bind (values errors)
+          (seed.modulate2:read-submission (figure-collection figure :blind blind) :figure fields)
         (if errors
-            (values nil (nreverse errors))
+            (values nil errors)
             (handler-case
-                (values (read-figure (list* (definition-name definition)
-                                            :id (figure-id figure)
-                                            :anchors (loop :for (time units) :in anchors
-                                                           :collect (list (format-time time)
-                                                                          (/ units (expt 10 precision))))
-                                            parameters)
-                                     :precision precision)
+                (values (read-figure
+                         (list* (definition-name definition)
+                                :id (figure-id figure)
+                                :anchors (loop :for anchor :in (definition-anchors definition)
+                                               :collect (list (format-time (getf values (anchor-field anchor :time)))
+                                                              (getf values (anchor-field anchor :value))))
+                                (loop :for parameter :in (definition-parameters definition)
+                                      :for key := (parameter-key parameter)
+                                      :append (list key (getf values key))))
+                         :precision precision)
                         nil)
               (figure-error (condition)
                 (values nil (list (list :message (figure-error-message condition)))))))))))
@@ -227,31 +185,33 @@
   "The figure of DEFINITION, with the identifier ID and its parameters'
    defaults, whose ANCHORS are as the chart presents them when a figure is
    drawn: a list of each anchor's time, as a date, or, if BLIND, as a count
-   among BARS, and its value, both text, the value at PRECISION.  Return two
-   values: the figure, checked against its definition, or NIL; and its
-   errors, each a plist (:message MESSAGE)."
-  (let ((read-time (time-reader blind bars))
-        (names (definition-anchors definition)))
+   among BARS, and its value, both text, the value at PRECISION, read as
+   the form's fields read them.  Return two values: the figure, checked
+   against its definition, or NIL; and its errors, each a plist (:message
+   MESSAGE)."
+  (let ((names (definition-anchors definition)))
     (flet ((fail (control &rest arguments)
              (return-from new-figure
                (values nil (list (list :message (apply #'format nil control arguments)))))))
       (unless (and (listp anchors) (= (length anchors) (length names)))
         (fail "A ~a has ~d anchor~:p, not ~s." (preset-label definition) (length names) anchors))
-      (let ((stored
-              (loop :for anchor :in anchors
-                    :for name :in names
-                    :collect (destructuring-bind (&optional time-text value-text &rest more)
-                                 (if (listp anchor) anchor (list anchor))
-                               (let ((time (funcall read-time time-text))
-                                     (units (let ((number (and (stringp value-text)
-                                                               (parse-decimal value-text))))
-                                              (and number (to-units number precision)))))
-                                 (unless (and time units (null more))
-                                   (fail "The anchor ~(~a~) is ~s, not a time and a value of at most ~d decimal place~:p."
-                                         name anchor precision))
-                                 (list (format-time time) (/ units (expt 10 precision))))))))
-        (handler-case (values (read-figure (list (definition-name definition) :id id :anchors stored)
-                                           :precision precision)
-                              nil)
-          (figure-error (condition)
-            (fail "~a" (figure-error-message condition))))))))
+      (seed.modulate2:with-presentation-context (:bars bars)
+        (let ((stored
+                (loop :for anchor :in anchors
+                      :for name :in names
+                      :collect (destructuring-bind (&optional time-text value-text &rest more)
+                                   (if (listp anchor) anchor (list anchor))
+                                 (let ((time (and (stringp time-text)
+                                                  (seed.modulate2:read-as (cons :integer (rest (time-is blind)))
+                                                                          time-text)))
+                                       (value (and (stringp value-text)
+                                                   (seed.modulate2:read-as (value-is precision) value-text))))
+                                   (unless (and time value (null more))
+                                     (fail "The anchor ~(~a~) is ~s, not a time and a value of at most ~d decimal place~:p."
+                                           name anchor precision))
+                                   (list (format-time time) value))))))
+          (handler-case (values (read-figure (list (definition-name definition) :id id :anchors stored)
+                                             :precision precision)
+                                nil)
+            (figure-error (condition)
+              (fail "~a" (figure-error-message condition)))))))))

@@ -2,12 +2,18 @@
 
 (defpackage #:seed.app.fin-chart
   (:use #:cl)
+  ;; Times and exact decimals are utility libraries' (SEED-0028, step B6);
+  ;; those this system's users read are exported again from here.
+  (:import-from #:seed.app.time #:+milliseconds-per-day+ #:parse-time #:format-time)
+  (:import-from #:seed.app.decimal #:+most-decimal-places+ #:parse-decimal #:exact-number
+                #:decimal-places #:decimal-text #:units-text #:to-units #:from-units
+                #:decimal-number)
   (:documentation "Financial chart figures: their definitions, the geometry they derive
                    from their anchors, and its evaluation in Lisp (SEED-0029).")
-  (:export ;; times (SEED-D134)
+  (:export ;; times (SEED-D134), seed.app.time's
            #:parse-time
            #:format-time
-           ;; exact numbers (SEED-D146)
+           ;; exact numbers (SEED-D146), seed.app.decimal's
            #:parse-decimal
            #:to-units
            #:units-text

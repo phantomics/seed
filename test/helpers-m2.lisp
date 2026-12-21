@@ -30,6 +30,7 @@
 (def-suite m2-renderings :in modulate2 :description "Renderings: the passes' results kept beside the tree, which rendering leaves unchanged")
 (def-suite m2-axes       :in modulate2 :description "The axes as objects: terms and typed entries, declared, checked and written back")
 (def-suite m2-renderers  :in modulate2 :description "Renderers: a table per medium, chosen by tests over the axes and ranks")
+(def-suite m2-presentations :in modulate2 :description "Presentations: stored values presented by their IS, and submissions read back")
 
 ;;; -----------------------------------------------------------------------
 ;;; Helpers
@@ -114,6 +115,12 @@
              (maphash (lambda (key definition) (setf (gethash key copy) definition))
                       seed.modulate2::*axis-entries*)
              copy)))
+     ,@body))
+
+(defmacro with-clean-presentations (() &body body)
+  "Run BODY with a table of presentations of its own, holding those
+   registered, so that the presentations BODY registers leave no trace."
+  `(let ((seed.modulate2::*presentations* (copy-list seed.modulate2::*presentations*)))
      ,@body))
 
 (defmacro with-clean-renderers (() &body body)

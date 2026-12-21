@@ -131,7 +131,9 @@
 
 (def-test a-save-that-cannot-be-read-writes-nothing ()
   "A Save whose fields cannot be read back writes nothing, reports its
-   errors on their fields, which the form marks, and keeps the submitted
+   errors on their fields, every one at once, as their presentations read
+   them — a date the calendar lacks, a value with more places than the
+   analysis's precision — which the form marks, and keeps the submitted
    values as drafts."
   (with-clean-analyses (+analysis-lines+)
     (let ((session (make-session)))
@@ -140,13 +142,12 @@
       (assert-that (rest (stored-figure "f1")) (has-plist-entries :anchors '(("2011-12-06" 389.38d0)
                                                                       ("2011-12-08" 395.5d0))))
       (assert-that (mapcar (lambda (error) (getf error :field)) (figure-errors session))
-                   (contains :a-time))
+                   (contains :a-time :b-value))
       (let ((view (figures-view session)))
         (is-true (search "aria-invalid=\"true\"" view))
         (is-true (search "value=\"2011-13-06\"" view))
         (is-true (search "value=\"396.255\"" view)))
-      ;; With the date put right, the value is read at the analysis's
-      ;; precision, and refused.
+      ;; With the date put right, the value alone is refused.
       (save-figure session "f1" (fields-with +f1-fields+ "bValue" "396.255"))
       (assert-that (figure-errors session) (contains (has-plist-entries :field :b-value)))
       (assert-that (rest (stored-figure "f1")) (has-plist-entries :anchors '(("2011-12-06" 389.38d0)

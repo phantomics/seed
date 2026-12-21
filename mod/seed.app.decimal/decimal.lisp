@@ -1,13 +1,15 @@
-;;;; number.lisp
+;;;; decimal.lisp
 ;;;;
-;;;; Exact numbers.  Prices are kept as integers in units of their series'
-;;;; precision — 1.23456 at a precision of 5 is 123456 — and what is derived
-;;;; from them as exact rationals, so that no value drifts through binary
-;;;; floating point (SEED-D146).  Files write readable
-;;;; decimals; a decimal read as a float is recovered exactly from its
-;;;; shortest printed form, which is the decimal written.
+;;;; Exact decimals.  A number is kept as an exact rational, or as an integer
+;;;; in units of a number of places — 1.23456 at five places is 123456 — so
+;;;; that no value drifts through binary floating point, as figures' prices
+;;;; are kept (SEED-D146).  Files and forms write readable decimals; a
+;;;; decimal read as a float is recovered exactly from its shortest printed
+;;;; form, which is the decimal written.  Moved here from seed.app.fin-chart,
+;;;; for the form system to present and read decimals too (SEED-0028, step
+;;;; B6).
 
-(in-package #:seed.app.fin-chart)
+(in-package #:seed.app.decimal)
 
 (defparameter +most-decimal-places+ 18
   "The most decimal places a precision may have.")

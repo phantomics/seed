@@ -329,13 +329,13 @@
 
 (defun figure-form-view (analysis figure)
   "FIGURE's form, derived from its definition (SEED-D137), presenting the
-   times of a blind ANALYSIS as counts of its bars, with Save, which submits
-   it, Discard changes, and Remove figure."
+   times of a blind ANALYSIS as counts of its bars, which the presentation
+   context holds (FIGURES-CONTEXT), with Save, which submits it, Discard
+   changes, and Remove figure."
   (let ((blind (abcd.analysis:analysis-blind analysis))
         (id (seed.app.fin-chart:figure-id figure)))
     (seed.mod.fin-chart:figure-collection
      figure :blind blind
-            :bars (and blind (abcd.analysis:analysis-bars analysis))
             :controls (list (dx (:as :controls)
                                 (seed.modulate2:make-control :save "Save" :submitting t
                                                              :args (list :id id))
@@ -343,6 +343,13 @@
                                                              :args (list :id id))
                                 (seed.modulate2:make-control :remove "Remove figure"
                                                              :args (list :id id)))))))
+
+(defun figures-context (state)
+  "The presentation context of the figures' view (SEED-0028, step B6): for a
+   blind analysis, its bars, under :bars, which its times are counted among."
+  (let ((analysis (chosen-analysis state)))
+    (and analysis (abcd.analysis:analysis-blind analysis)
+         (list :bars (abcd.analysis:analysis-bars analysis)))))
 
 (defun figures-view-forms (state)
   "The forms of the figures' current view, against which the envelope
@@ -505,7 +512,7 @@
 ;;; such as the size the pane reports when it starts, is read as a plist.
 (branch :chentity
   (adapt-from-alist :system :branch :face)
-  (seed.modulate2:adapt-envelope #'figures-view-forms)
+  (seed.modulate2:adapt-envelope #'figures-view-forms :context #'figures-context)
   (adapt-from-json :height :width)
   (lambda (state input)
     (destructuring-bind (&key identity uimod action args fields &allow-other-keys) input

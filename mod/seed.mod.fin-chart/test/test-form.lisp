@@ -1,11 +1,13 @@
 ;;;; test/test-form.lisp
 ;;;;
 ;;;; Tests of the properties form derived from a figure's definition
-;;;; (SEED-D137): its fields, their names, labels, characters and values as
-;;;; the chart presents them — dates, or counts of bars in a blind view
-;;;; (SEED-D140) — the collection whose record is the figure's identifier
-;;;; (SEED-D136), and the figure a submission gives back, exactly, with
-;;;; errors on the fields that cannot be read.
+;;;; (SEED-D137): its fields, their names, labels and characters, holding
+;;;; what the figure stores, presented by their IS as the chart presents
+;;;; them — dates, or counts of bars in a blind view (SEED-D140), through
+;;;; the add-on's presentation (SEED-0028, step B6) — the collection whose
+;;;; record is the figure's identifier (SEED-D136), and the figure a
+;;;; submission gives back, exactly, with errors on the fields that cannot
+;;;; be read.
 ;;;;
 ;;;; Pure: the tests derive forms from figures and bars made for them.
 
@@ -26,22 +28,19 @@
   "A price retracement whose second anchor falls in the weekend of *WEEK*, a
    third of the way from its second bar to its third.")
 
-(defun form-fields (figure &rest keys)
-  "The descriptors of the fields of FIGURE's form, derived with KEYS."
-  (seed.modulate2:view-fields (apply #'figure-collection figure keys)))
+(defun form-fields (figure &key blind)
+  "The descriptors of the fields of FIGURE's form, BLIND if true."
+  (seed.modulate2:view-fields (figure-collection figure :blind blind)))
 
-(defun field-nodes (figure &rest keys)
-  "The nodes of the fields of FIGURE's form, derived with KEYS."
-  (mapcar (lambda (field) (getf field :node)) (apply #'form-fields figure keys)))
+(defun field-nodes (figure &key blind)
+  "The nodes of the fields of FIGURE's form, BLIND if true."
+  (mapcar (lambda (field) (getf field :node)) (form-fields figure :blind blind)))
 
-(defun field-values (figure &rest keys)
-  "The values the fields of FIGURE's form, derived with KEYS, are presented
-   with: text, or a list field's items."
-  (mapcar (lambda (node)
-            (if (typep node 'seed.modulate2:mfn-sequence)
-                (mapcar #'seed.modulate2:mfn-value (seed.modulate2:mfn-members node))
-                (seed.modulate2:mfn-value node)))
-          (apply #'field-nodes figure keys)))
+(defun field-values (figure &key blind bars)
+  "The text the fields of FIGURE's form, BLIND if true, are presented with,
+   BARS in the presentation context: text, or a list field's items."
+  (seed.modulate2:with-presentation-context (:bars bars)
+    (mapcar #'seed.modulate2:presented-value (field-nodes figure :blind blind))))
 
 (defun edited-form (figure fields &rest keys)
   "The stored form of the figure FIELDS, submitted from FIGURE's form, give."
@@ -59,35 +58,40 @@
     (assert-that fields (every-item (has-plist-entries :collections '(:figure) :record "t1")))))
 
 (def-test times-are-dates-and-values-have-all-their-places ()
-  "An anchor's time is presented as ISO 8601 text, a date at midnight and a
-   date and time otherwise, and is text specialized as a :time; its value
-   is presented with all the places of the precision, and is a :float; both
-   are required."
+  "An anchor's time, held in milliseconds, is presented as ISO 8601 text, a
+   date at midnight and a date and time otherwise, its IS a :time; its
+   value, held exactly, is presented with all the places of the precision,
+   its IS a :float of those places; both are required."
   (let* ((figure (figure '(:trend-line :id "t1" :anchors (("2011-12-06" 389.38) ("2011-12-08T14:30Z" 395.5)))))
          (nodes (field-nodes figure)))
     (assert-that (subseq (field-values figure) 0 4)
                  (contains "2011-12-06" "389.38" "2011-12-08T14:30:00Z" "395.50"))
-    (assert-that (seed.modulate2:mfn-is (first nodes)) (contains :string :time))
+    (assert-that (seed.modulate2:mfn-is (first nodes)) (contains :integer :time))
+    (is (= (seed.app.fin-chart:parse-time "2011-12-06") (seed.modulate2:mfn-value (first nodes))))
     (assert-that (seed.modulate2:mfn-is (second nodes)) (contains :float))
+    (is (= 2 (seed.modulate2:axis-entry (seed.modulate2:mfn-is-axis (second nodes)) :places)))
+    (is (= 38938/100 (seed.modulate2:mfn-value (second nodes))))
     (is (every (lambda (node) (member :required (seed.modulate2:mfn-by node))) (subseq nodes 0 4)))))
 
 (def-test a-choice-is-chosen-among-its-options ()
-  "A choice is chosen among its options, presented as text, its value
-   selected."
+  "A choice is chosen among its options, keywords presented by their names,
+   its value its keyword."
   (let ((extend (fifth (field-nodes (figure '(:trend-line :id "t1" :anchors (("2011-12-06" 1) ("2011-12-08" 2))
                                               :extend :right))))))
     (assert-that (seed.modulate2:mfn-by extend) (contains :choosing))
     (assert-that (seed.modulate2:axis-entry (seed.modulate2:mfn-by-axis extend) :options)
-                 (contains "none" "left" "right" "both"))
-    (is (equal "right" (seed.modulate2:mfn-value extend)))))
+                 (contains :none :left :right :both))
+    (is (eq :right (seed.modulate2:mfn-value extend)))
+    (is (equal "right" (seed.modulate2:presented-value extend)))))
 
 (def-test ratios-are-a-list-of-percentages ()
-  "A family's ratios are a list field, extended and reduced, of the ratios
-   as percentages in decimal."
+  "A family's ratios are a list field, extended and reduced, of the ratios,
+   held exactly, presented as percentages in decimal."
   (let ((levels (fifth (field-nodes (figure +retracement+)))))
     (assert-that (seed.modulate2:mfn-by levels) (contains :extending :reducing))
     (is (equal "Levels (%)" (seed.modulate2:mfn-label levels)))
-    (assert-that (mapcar #'seed.modulate2:mfn-value (seed.modulate2:mfn-members levels))
+    (assert-that (seed.modulate2:stored-value levels) (contains 0 118/5 191/5 50 309/5 393/5 100))
+    (assert-that (seed.modulate2:presented-value levels)
                  (contains "0" "23.6" "38.2" "50" "61.8" "78.6" "100"))))
 
 (def-test a-notes-single-anchor-is-labelled-alone ()
@@ -101,13 +105,14 @@
 
 (def-test a-blind-form-presents-counts-of-bars ()
   "In a blind view, an anchor's time is presented as its count of bars back
-   from the last, to two places, labelled as a bar, and is a :float."
+   from the last, among the bars the presentation context holds, to two
+   places, and labelled as a bar; its IS says it is counted."
   (let* ((figure (figure +retracement+))
-         (nodes (field-nodes figure :blind t :bars *week*)))
+         (nodes (field-nodes figure :blind t)))
     (assert-that (subseq (field-values figure :blind t :bars *week*) 0 4)
                  (contains "-3" "389.38" "-1.67" "395.50"))
     (assert-that (mapcar #'seed.modulate2:mfn-label (subseq nodes 0 2)) (contains "A: bar" "A: value"))
-    (assert-that (seed.modulate2:mfn-is (first nodes)) (contains :float))))
+    (is (eq :bars (seed.modulate2:axis-entry (seed.modulate2:mfn-is-axis (first nodes)) :counted)))))
 
 (def-test a-submission-reads-back-into-the-figure ()
   "A submission's fields are read back into the figure: a time as a date or
@@ -139,7 +144,7 @@
    figure's own, so that a count rounded to two places moves no anchor:
    the anchor a third of the way into the weekend stays where it was."
   (let* ((figure (figure +retracement+))
-         (presented (loop :for field :in (form-fields figure :blind t :bars *week*)
+         (presented (loop :for field :in (form-fields figure :blind t)
                           :for value :in (field-values figure :blind t :bars *week*)
                           :append (list (getf field :name) value))))
     (is (equalp (seed.app.fin-chart:figure-anchors figure)
@@ -181,10 +186,11 @@
                                                      '(:a-time "tomorrow" :a-value "389.38"
                                                        :b-time "2011-12-08" :b-value ""))
                  (contains (has-plist-entries :field :a-time) (has-plist-entries :field :b-value)))
-    (assert-that (seed.modulate2:validate-submission (figure-collection figure :blind t :bars *week*) :figure
-                                                     '(:a-time "2011-12-06" :a-value "389.38"
-                                                       :b-time "-1" :b-value "395.5"))
-                 (contains (has-plist-entries :field :a-time)))))
+    (seed.modulate2:with-presentation-context (:bars *week*)
+      (assert-that (seed.modulate2:validate-submission (figure-collection figure :blind t) :figure
+                                                       '(:a-time "2011-12-06" :a-value "389.38"
+                                                         :b-time "-1" :b-value "395.5"))
+                   (contains (has-plist-entries :field :a-time))))))
 
 (def-test a-figures-fields-and-title-are-named-from-its-definition ()
   "The names of a figure's fields are its anchors' times and values, then

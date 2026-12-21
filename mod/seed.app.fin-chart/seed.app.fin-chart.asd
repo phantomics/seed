@@ -12,12 +12,10 @@
   :license "GPL-3.0"
   :version "0.0.1"
   :serial t
-  :depends-on ("cl-csv")
+  :depends-on ("cl-csv" "seed.app.time" "seed.app.decimal")
   ;; The tests, which (asdf:test-system :seed.app.fin-chart) runs.
   :in-order-to ((test-op (test-op "seed.app.fin-chart.test")))
   :components ((:file "package")
-               (:file "time")
-               (:file "number")
                (:file "definition")
                (:file "figure")
                (:file "evaluate")
