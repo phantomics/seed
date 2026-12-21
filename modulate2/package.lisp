@@ -81,6 +81,7 @@
            #:rendered-controls
            #:rendered-stop-count
            #:add-rendered-controls
+           #:rendered-affordances
            ;; collections
            #:resolve-membership
            #:view-fields

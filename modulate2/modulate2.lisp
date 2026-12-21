@@ -325,7 +325,8 @@
 
 ;;; The entries of the forms written so far.  AS: layout and membership.
 ;;; BY: submission, the second tier's hooks, valence, a choice's options, a
-;;; cycle's display, and a control's operation in the client.
+;;; cycle's display, a control's operation in the client, and the
+;;; affordances a node declares.
 
 (define-axis-entry :as :layout
   :check #'listp
@@ -363,6 +364,30 @@
 (define-axis-entry :by :display
   :check #'listp
   :documentation "What a :cycling node shows for each of its states.")
+
+(defparameter +declared-control-keys+ '(:label :args :submitting :operation)
+  "What a declared control may be given, as MAKE-CONTROL takes it.")
+
+(defun affording-p (value)
+  "True of what BY's entry :affording may hold: a plist of actions, each
+   naming the control the node declares for it — a plist with a :label, and
+   any of :args, :submitting and :operation — or NIL, withholding it.  A
+   sortable sequence's drag handle is its marks', not an action to declare
+   (SEED-D113)."
+  (and (listp value) (evenp (length value))
+       (loop :for (action spec) :on value :by #'cddr
+             :always (and (keywordp action) (not (eq :drag-handle action))
+                          (or (null spec)
+                              (and (listp spec) (evenp (length spec))
+                                   (stringp (getf spec :label))
+                                   (loop :for key :in spec :by #'cddr
+                                         :always (member key +declared-control-keys+))))))))
+
+(define-axis-entry :by :affording
+  :check #'affording-p
+  :documentation "The affordances the node declares (SEED-0028, step B3): a plist of actions, each
+                  naming a control for its header, as (:remove (:label \"Delete\")), or NIL,
+                  withholding it.  What a node declares outranks what is inferred for it.")
 
 ;;; IS: the parameters of how a value is presented (SEED-0028, step B6).
 
@@ -704,7 +729,9 @@
 ;;; medium — and keeps their results in tables keyed by node, compared with
 ;;; EQ, so that generation reads the tree and writes nothing into it.  The
 ;;; controls the Tier-1 defaults generate belong to the rendering, not the
-;;; tree (SEED-D126), and the next rendering builds its own.
+;;; tree (SEED-D126), and the next rendering builds its own.  A node's
+;;; affordances are held by their sources, ranked, and for each action the
+;;; one of highest rank is shown (SEED-0028, step B3).
 
 (defstruct (rendering (:constructor %make-rendering (medium)))
   "The results of the passes over one tree, for one medium."
@@ -712,7 +739,10 @@
   ;; node -> plist: a field's :COLLECTIONS and :RECORD, a collection's
   ;; :RECORD, a submitting node's :SUBMITS-TO (the membership pass).
   (membership (make-hash-table :test #'eq))
-  ;; node -> the controls generated for its header, in the order shown.
+  ;; node -> every affordance held for it, (:ACTION :SOURCE :CONTROL), in
+  ;; the order held (the affordance pass).
+  (affordances (make-hash-table :test #'eq))
+  ;; node -> the controls in effect for its header, in the order shown.
   (controls (make-hash-table :test #'eq))
   ;; node -> an item of a sortable sequence's marks.
   (sorting (make-hash-table :test #'eq))
@@ -747,8 +777,14 @@
   (getf (gethash node (rendering-membership rendering)) :submits-to))
 
 (defun rendered-controls (node &optional (rendering (current-rendering)))
-  "The controls generated for NODE's header, in the order they are shown."
+  "The controls in effect for NODE's header, in the order they are shown."
   (values (gethash node (rendering-controls rendering))))
+
+(defun rendered-affordances (node &optional (rendering (current-rendering)))
+  "Every affordance held for NODE, each a plist (:ACTION :SOURCE :CONTROL),
+   in the order held: those outranked as well as those in effect, and those
+   withheld, whose control is NIL."
+  (values (gethash node (rendering-affordances rendering))))
 
 (defun rendered-sorting (node &optional (rendering (current-rendering)))
   "For an item of a sortable sequence, a plist: its :KEY, which a move names
@@ -795,28 +831,103 @@
     (setf (gethash node (rendering-controls rendering))
           (append controls (gethash node (rendering-controls rendering))))))
 
+;;; Affordances are ranked by their sources, as Causeway ranks facets
+;;; (SEED-0024; SEED-O85): what the Tier-1 defaults infer from a sequence's
+;;; modalities is outranked by what the second tier attaches, which no
+;;; processor does yet (step B5), and both by what a node declares, in its
+;;; BY's entry :affording.  Each is held, for the action it performs, and the
+;;; one of highest rank is in effect: its control is shown, in the place the
+;;; action was first held, or none, where a declaration withholds it.
+
+(defparameter +affordance-precedence+ '(:inferred :attached :declared)
+  "The sources of affordances, the lowest ranked first.")
+
+(defun affordance-action (control)
+  "The action CONTROL performs, by which it is ranked among a node's
+   affordances: its value's :action, or :drag-handle for a drag handle."
+  (if (member :drag-handle (mfn-as control))
+      :drag-handle
+      (getf (mfn-value control) :action)))
+
+(defun hold-affordance (rendering node action source control)
+  "Hold, in RENDERING, NODE's affordance for ACTION from SOURCE, one of
+   +AFFORDANCE-PRECEDENCE+: CONTROL, or NIL, withholding ACTION."
+  (unless (member source +affordance-precedence+)
+    (error "~s is no source of affordances, only ~{~s~^, ~}." source +affordance-precedence+))
+  (setf (gethash node (rendering-affordances rendering))
+        (append (gethash node (rendering-affordances rendering))
+                (list (list :action action :source source :control control)))))
+
+(defun controls-in-effect (affordances)
+  "Of AFFORDANCES, those held for a node, the controls in effect: for each
+   action, in the order first held, the control of the affordance of highest
+   rank, the latest held among equals, unless it withholds the action."
+  (let ((actions (remove-duplicates (mapcar (lambda (held) (getf held :action)) affordances)
+                                    :from-end t)))
+    (loop :for action :in actions
+          :for chosen := (let ((chosen nil))
+                           (dolist (held affordances chosen)
+                             (when (and (eq action (getf held :action))
+                                        (or (null chosen)
+                                            (>= (position (getf held :source) +affordance-precedence+)
+                                                (position (getf chosen :source) +affordance-precedence+))))
+                               (setf chosen held))))
+          :when (getf chosen :control) :collect (getf chosen :control))))
+
+(defun declared-affordances (node position)
+  "The affordances NODE, at POSITION among its sequence's members or NIL,
+   declares in its BY's entry :affording: for each action, its control,
+   targeting NODE by its navigation key and acting in its context, or NIL
+   where it withholds the action."
+  (loop :for (action spec) :on (axis-entry (mfn-by-axis node) :affording) :by #'cddr
+        :collect (list action
+                       (and spec
+                            (destructuring-bind (&key label args submitting operation) spec
+                              (make-control action label :target (navigation-key node position)
+                                                         :args args :submitting submitting
+                                                         :operation operation
+                                                         :context (mfn-context node)))))))
+
 (defun record-affordances (rendering affordances)
-  "Keep in RENDERING the AFFORDANCES the Tier-1 defaults returned: each
-   node's controls, and an item of a sortable sequence's marks."
+  "Hold in RENDERING the AFFORDANCES the Tier-1 defaults returned, as
+   inferred: each node's controls, by the actions they perform; and keep an
+   item of a sortable sequence's marks, its :GROUP left for RESOLVE-NODE to
+   decide."
   (dolist (entry affordances)
     (destructuring-bind (node &key controls sorting) entry
-      (when controls
-        (add-rendered-controls rendering node controls))
+      (dolist (control controls)
+        (hold-affordance rendering node (affordance-action control) :inferred control))
       (when sorting
         (setf (gethash node (rendering-sorting rendering)) sorting)))))
 
-(defun record-stop-count (rendering node)
-  "Count NODE's stops in RENDERING, once its controls and marks are final."
+(defun resolve-node (rendering node position)
+  "Settle NODE's affordances in RENDERING, once its parent's defaults have
+   given it theirs: hold those it declares, at POSITION among its
+   sequence's members; give its header the controls in effect; mark an item
+   of a sortable sequence a group if they or its members hold stops
+   (SEED-D114); and count its stops."
   (when (typep node 'manifestation)
+    (loop :for (action control) :in (declared-affordances node position)
+          :do (hold-affordance rendering node action :declared control))
+    (add-rendered-controls rendering node (controls-in-effect (rendered-affordances node rendering)))
     (with-rendering (rendering)
+      (let ((sorting (gethash node (rendering-sorting rendering))))
+        (when sorting
+          (remhash node (rendering-sorting rendering))
+          (setf (gethash node (rendering-sorting rendering))
+                (append (list :group (plusp (tally-stops node (rendered-controls node))))
+                        (loop :for (key value) :on sorting :by #'cddr
+                              :unless (eq key :group) :append (list key value))))))
       (setf (gethash node (rendering-stops rendering))
             (tally-stops node (rendered-controls node))))))
 
 (defun run-affordance-pass (rendering root)
   "The second pass over the tree rooted at ROOT, from the leaves up: each
-   node's Tier-1 affordances for RENDERING's medium are kept, then each of
-   its members' stops are counted, final once the node's defaults have given
-   them their controls and marks; last, the root's (SEED-D125)."
+   node's Tier-1 affordances for RENDERING's medium are held, as inferred;
+   then each of its members is resolved — its declared affordances held, the
+   controls in effect given it and its stops counted — final once the
+   node's defaults have given them theirs; last, the root (SEED-D125;
+   SEED-0028, step B3)."
   (let ((medium (rendering-medium rendering)))
     (labels ((visit (node)
                (when (typep node 'manifestation)
@@ -826,10 +937,11 @@
                    (record-affordances rendering
                                        (with-rendering (rendering)
                                          (apply-modality-defaults medium node)))
-                   (dolist (member members)
-                     (record-stop-count rendering member))))))
+                   (loop :for member :in members
+                         :for position :from 0
+                         :do (resolve-node rendering member position))))))
       (visit root)
-      (record-stop-count rendering root))))
+      (resolve-node rendering root nil))))
 
 (defun make-rendering (medium root)
   "Make a rendering of the tree rooted at ROOT for MEDIUM, running its
@@ -847,8 +959,9 @@
 ;;; Tier-1 defaults derive the affordances a node's :by modalities give:
 ;;; controls for the headers of its members, and marks for the items of a
 ;;; sortable sequence.  They run in a rendering's second pass, when the
-;;; medium is known, and return what they make, which the rendering keeps
-;;; (SEED-D125, SEED-D126).  They dispatch on (medium node-class), so a
+;;; medium is known, and return what they make, which the rendering holds
+;;; as inferred, outranked by what a node declares (SEED-D125, SEED-D126;
+;;; SEED-0028, step B3).  They dispatch on (medium node-class), so a
 ;;; uim-web sorting default can differ from a future uim-terminal one.  A
 ;;; node tagged :bare opts out.
 
@@ -947,15 +1060,14 @@
   (make-instance 'mfn-atom :value nil :as (list :drag-handle) :by (list :bare)
                            :context context))
 
-(defun apply-sorting-default (medium node &optional affordances)
+(defun apply-sorting-default (medium node)
   "Tier-1 :sorting (SEED-D113, SEED-D114) — each member of the sequence may
    be moved.  Return, for each member, its marks — the key a move names it
-   by, and whether it holds stops, which makes it a group rather than a
-   stop — and a drag handle for its header.  AFFORDANCES are those the
-   sequence's other defaults have given its members already, whose controls
-   count among a member's stops.  Signal SORTING-ERROR for a sequence
-   without a name, one that runs in two directions, or a member with no
-   key, or whose key another member shares."
+   by, and the sequence's name — and a drag handle for its header.  Whether
+   it holds stops, which makes it a group rather than a stop, the rendering
+   decides once its controls are final.  Signal SORTING-ERROR for a
+   sequence without a name, one that runs in two directions, or a member
+   with no key, or whose key another member shares."
   (declare (ignore medium))
   (let ((name (mfn-name node)))
     (unless name
@@ -974,11 +1086,9 @@
                        (when (member key keys :test #'string=)
                          (sorting-error "two members of ~s have the key ~s" name key))
                        (push key keys)
-                       (let ((controls (getf (rest (assoc member affordances)) :controls)))
-                         (list member
-                               :controls (list (make-drag-handle (mfn-context member)))
-                               :sorting (list :key key :sequence sequence
-                                              :group (plusp (tally-stops member controls))))))))))
+                       (list member
+                             :controls (list (make-drag-handle (mfn-context member)))
+                             :sorting (list :key key :sequence sequence)))))))
 
 (defun apply-extending-default (medium node)
   "Tier-1 :extending for a sequence that is not a field — STUB.  An 'add
@@ -1027,7 +1137,7 @@
                                              (apply-reducing-default medium node))))
       (when (member :sorting by)
         (setf affordances (merge-affordances affordances
-                                             (apply-sorting-default medium node affordances))))
+                                             (apply-sorting-default medium node))))
       (when (member :extending by)
         (setf affordances (merge-affordances affordances
                                              (apply-extending-default medium node)))))

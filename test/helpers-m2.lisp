@@ -31,6 +31,7 @@
 (def-suite m2-axes       :in modulate2 :description "The axes as objects: terms and typed entries, declared, checked and written back")
 (def-suite m2-renderers  :in modulate2 :description "Renderers: a table per medium, chosen by tests over the axes and ranks")
 (def-suite m2-presentations :in modulate2 :description "Presentations: stored values presented by their IS, and submissions read back")
+(def-suite m2-affordances :in modulate2 :description "Affordances: inferred, attached and declared, ranked, the highest in effect")
 
 ;;; -----------------------------------------------------------------------
 ;;; Helpers
