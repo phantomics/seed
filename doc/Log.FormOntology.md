@@ -22,6 +22,8 @@ decisions:
   - SEED-D164
   - SEED-D165
   - SEED-D166
+  - SEED-DRAFT-form-ontology-log-D4
+  - SEED-DRAFT-form-ontology-log-D5
 ---
 
 # The Form Ontology Refactor: Development Log
@@ -133,6 +135,51 @@ and the last resort 0; a drag handle, marked by its AS, ranks 30.
 add-on could not override a renderer of equal rank without knowing the
 order systems load in. A renderer returning the node with its header —
 rejected: every renderer would repeat what its class takes.
+
+### SEED-DRAFT-form-ontology-log-D4 — Times and exact decimals are utility libraries of the layer of applications, beneath the form system
+
+**Status:** Accepted
+**Context:** Step B6 presents and reads times and decimals in `modulate2`
+(SEED-D144). `seed.app.fin-chart` read and wrote both — ISO 8601 times in
+milliseconds (SEED-D134) and exact decimals (SEED-D146) — but depends on
+nothing of Seed's interface, and `modulate2` may not depend on it; so
+`modulate2` had its own near copy of the reading of times (SEED-D156).
+SEED-D131 names `seed.app.*` add-ons for functionality building Seed's
+applications.
+**Decision:** Times are `mod/seed.app.time`'s, and exact decimals
+`mod/seed.app.decimal`'s: utility libraries of the layer of
+applications, which any application may use, and which depend on no other
+system, each with its tests in its own `test/` directory. The code moves
+from `seed.app.fin-chart` as it was, which builds on both and exports
+again what its users read; `modulate2` builds on both too, and its copy of
+the reading of times goes. A `seed.app.*` system is not only an end-user
+application's, but any library for building applications.
+**Alternatives:** The add-on registering the presentation of times with
+its own parser — rejected, at the steward's choice: forms without the
+add-on would have no times. One library for both — rejected: times and
+decimals are used apart.
+
+### SEED-DRAFT-form-ontology-log-D5 — A presentation reads what IS cannot carry from a context its branch supplies
+
+**Status:** Accepted
+**Context:** Step B6's presentations are chosen by IS, whose contents stay
+plain data, so that a tree can cross between images (SEED-D144). A blind
+view presents a time as its count of bars (SEED-D140), which needs the
+series' bars, which are no plain data an IS should carry. The envelope
+stage compares drafts with fields' presented values before a branch's own
+code runs; the branch then renders its view and reads a submission back.
+**Decision:** IS is an axis, as AS and BY are, its entries the plain
+parameters of its value's presentation, such as `(:places 2)`, or
+`(:counted :bars)`, which names the key of what a presentation reads. A
+branch gives `adapt-envelope` a `:context`, a function of its state
+returning a plist, kept with its reported state for the rest of its call;
+`with-presentation-context` binds one explicitly, as code outside a
+branch's call does; and `presentation-context` reads a key from either,
+signalling if it is absent.
+**Alternatives:** The bars in the IS — rejected: thousands of times in
+every field's IS, written back with its spec. Leaving the count to the
+add-on — rejected, at the steward's choice: the round trip of a presented
+value would then be written by hand again for it.
 
 ## Update 2026-12-16 — Step A1: the second tier under test
 
@@ -641,7 +688,7 @@ Table: Files changed in step B1: the code at `fc9660a`, this Log last at
 
 ## Update 2026-12-20 — Step B4: a table of renderers per medium
 
-Step B4 of SEED-0028, as step C revised it (SEED-D144): renderers
+Landed at `2965267`: step B4 of SEED-0028, as step C revised it (SEED-D144): renderers
 registered per medium and chosen by tests over the axes, IS among them,
 in place of the atom's `case` on its first modality and the provisioning
 modalities' clauses; the chart's renderer moved into its add-on. Answers
@@ -649,9 +696,10 @@ the part of SEED-O88 that concerns choosing renderers.
 
 ### The table
 
-`define-renderer` registers a renderer by name for a class of media: a
+`modulate2/modulate2.lisp:define-renderer@2965267` registers a renderer by
+name for a class of media: a
 test of a node, over its IS, AS and BY, a rank, and a body returning the
-node's body. `select-renderer` chooses, of those registered for the
+node's body. `modulate2/modulate2.lisp:select-renderer@2965267` chooses, of those registered for the
 medium's class whose tests the node passes, the one of highest rank, the
 latest registered among equals (SEED-D166), and
 `render-body` renders with it. The atom's generate method asks the table
@@ -710,7 +758,7 @@ chart's renderer unregistered, which failed the add-on's test of it.
 
 ### Verification
 
-Table: The test systems after step B4.
+Table: The test systems at `2965267`.
 
 | Main system | Test system | Checks | Result |
 |---|---|---|---|
@@ -730,7 +778,8 @@ not use, is gone with it.
 
 ### Files
 
-Table: Files changed in step B4.
+Table: Files changed in step B4: the code at `2965267`, this Log at
+`8d99da8`.
 
 | File | Action | Description |
 |---|---|---|
@@ -744,6 +793,167 @@ Table: Files changed in step B4.
 | The code citing the Logs' decisions — 15 files | Modified | Their provisional identifiers replaced by their numbers |
 | `doc/Log.FormOntology.md` | Modified | This section and its decision; step B1's commits |
 
+## Update 2026-12-20 — Step B6: presented values read back
+
+Step B6 of SEED-0028, as step C revised it (SEED-D144): a field holds what
+is stored, its IS chooses how it is presented and read back, through a
+table of presentations, and a value submitted as it was presented keeps
+the stored one (SEED-D154). The chart's form is its first use.
+
+### Times and decimals beneath the form system
+
+Times and exact decimals become utility libraries of the layer of
+applications (SEED-DRAFT-form-ontology-log-D4): `mod/seed.app.time`, ISO
+8601 times read into milliseconds and written back, and
+`mod/seed.app.decimal`, exact decimals read from text and written with the
+fewest places or a number of them. Each depends on no other system, and
+carries its tests in its own `test/` directory: those of times and of
+decimals move with their code from `seed.app.fin-chart`, which builds on
+both, and exports again what its users read. `modulate2` builds on both,
+and its own reading of times goes. `AGENTS.md` names the two test systems.
+
+### IS as an axis
+
+IS is an axis, as AS and BY are (step B1): its terms, read through
+`mfn-is` as before, and its entries, the plain parameters of its value's
+presentation: `:places`, a decimal's places, and `:items`, the IS of a
+list field's items. An add-on declares its own: the charts' `:counted`.
+
+### The presentations
+
+`define-presentation` registers a presentation: a test over an IS axis, a
+rank, a function presenting a value as text, and one reading text back,
+giving the value or a message saying what is required. `select-presentation`
+chooses as `select-renderer` does, by rank, the latest registered among
+equals. `modulate2` registers those of the values its forms hold:
+
+- **text**, at rank 0: text as it is, any other value as it prints;
+- **a whole number**, read by its digits;
+- **a decimal**, held exactly, presented with all its IS's `:places` and
+  read with no more, or else with the fewest places that write it; a
+  decimal held as text is presented as it is;
+- **a time**, held in milliseconds, presented as ISO 8601 and read back;
+- **a keyword**, presented by its name in lower case and read back as one
+  of its node's `:options`, so that no name from a client is interned.
+
+The renderers of entered, chosen and observed fields present their values
+through them, a choice's options too, and a list field's items through its
+items' IS. `presented-value` is what the envelope compares a draft with.
+`validate-submission` reads each field submitted otherwise than as it was
+presented, and refuses what its presentation cannot read, every error at
+once: a decimal's places are now checked with its form's, where the chart's
+form had checked them only after. `read-submission` gives the values a
+submission's text reads back into, a field not submitted, or submitted as
+it was presented, keeping what it holds.
+
+### The presentation context
+
+What IS cannot carry as plain data a presentation reads from the
+presentation context (SEED-DRAFT-form-ontology-log-D5): a branch gives
+`adapt-envelope` a `:context`, kept with its reported state for its call,
+and code outside a branch's call binds one with
+`with-presentation-context`.
+
+### The chart's form, the first use
+
+The chart's form holds what a figure stores: its anchors' times in
+milliseconds, `(:- :time)`, or in a blind view `(:- :time (:counted
+:bars))`; their values as exact rationals, `(:float (:places p))`; a choice
+as its keyword among its keywords; its ratios as rationals, `(:- (:items
+:float))`; and a note's text. The add-on declares IS's `:counted` and
+registers the presentation of a counted time, at rank 20, reading the
+bars from the context. `submitted-figure` reads its submission with
+`read-submission`, within a context holding its bars, and assembles the
+figure; `new-figure` reads the anchors the chart presents with `read-as`.
+The hand-written presenters and readers — of times, counts, choices and
+ratios — are gone, and the figures' branch gives its envelope stage the
+context of a blind analysis's bars.
+
+### Tests
+
+- `seed.app.time.test` and `seed.app.decimal.test`, new: each library
+  depending on no system; and the tests of times and of decimals moved from
+  `seed.app.fin-chart.test`, with decimals read, recovered from floats and
+  held in units of their places.
+- `seed.modulate2.test` gains the suite `m2-presentations`: IS an axis of
+  terms and entries; a stored value presented by its IS — a decimal with
+  its places, a time, a choice and its options, a list's items, text; a
+  decimal rounded for its places, and one no decimal writes to six; a
+  submission read back into what is stored; a field submitted as
+  presented keeping it; what cannot be read an error on its field,
+  validation finding the same; a presentation added and chosen by rank,
+  and one of lower rank, registered later, not; a presentation reading its
+  context, bound or kept by the envelope stage, and an error without it;
+  and the envelope comparing drafts with what is presented, and keeping
+  its branch's context.
+- `seed.mod.fin-chart.test`: the form's fields holding what the figure
+  stores, their IS, and their presented text, counts in the context.
+- `seed.fin-chart.test`: a Save that cannot be read reporting both its
+  errors at once.
+
+Six mutants were run, each failing the tests meant for it: every
+submitted field read back, presented or not; a decimal's places ignored;
+a choice read as any keyword; the envelope stage's context forgotten;
+ranks ignored, which first survived, the presentations being registered
+the most specific last, until the test of rank gained one of lower rank
+registered later; and the count of bars unregistered.
+
+### Verification
+
+Table: The test systems after step B6.
+
+| Main system | Test system | Checks | Result |
+|---|---|---|---|
+| `seed.app.time` | `seed.app.time.test` | 41 | All pass |
+| `seed.app.decimal` | `seed.app.decimal.test` | 25 | All pass |
+| `seed.generate` | `seed.generate.test` | 65 | All pass |
+| `seed.modulate2` | `seed.modulate2.test` | 605 | All pass |
+| `seed.keys` | `seed.keys.test` | 133 | All pass |
+| `seed.bridge.classic` | `seed.bridge.classic.test` | 34 | All pass |
+| `portal.demo1` | `seed.cms.test` | 299 | All pass |
+| `pla.browser.maple` | `seed.client.test` | 73, and 87 jsdom tests | All pass |
+| `seed.contact.http` | `seed.contact.http.test` | 39 | All pass |
+| `seed.app.fin-chart` | `seed.app.fin-chart.test` | 168 | All pass |
+| `seed.mod.fin-chart` | `seed.mod.fin-chart.test` | 128, and 33 tests in Node | All pass |
+| `abcd` | `seed.fin-chart.test` | 184 | All pass |
+
+The sources give no new warning. The page, its client and the add-ons'
+scripts are unchanged.
+
+### The check in a browser
+
+For the steward, after a restart, since the figures' form now presents
+what a figure stores; restore the prototypes with `git restore
+systems/abcd/analyses/` after:
+
+1. EURCAD Proto's `f2`: its form shows `2011-12-14`, `377.68`,
+   `2012-02-14`, `509.56`, and its levels from 0 to 100, as before.
+2. B: value set to `396.255` and the date to `2012-02-30`, then Save: both
+   fields show their errors at once.
+3. Analysis 2's `f1`: its form shows counts, `-41` and `0`; Save with
+   nothing changed writes the same anchors as before.
+4. A trend line's Extend chosen as `right`, then Save: the line extends.
+5. No error is logged.
+
+### Files
+
+Table: Files changed in step B6.
+
+| File | Action | Description |
+|---|---|---|
+| `mod/seed.app.time/` | Created | The library of times, and its tests |
+| `mod/seed.app.decimal/` | Created | The library of exact decimals, and its tests |
+| `mod/seed.app.fin-chart/time.lisp`, `number.lisp`, `test/test-time.lisp` | Deleted | Moved into the libraries |
+| `mod/seed.app.fin-chart/package.lisp`, `seed.app.fin-chart.asd`, `test/helpers.lisp`, `test/seed.app.fin-chart.test.asd`, `test/test-figures.lisp` | Modified | Built on the libraries; the moved tests gone |
+| `modulate2/modulate2.lisp`, `package.lisp`, `seed.modulate2.asd` | Modified | IS an axis; the presentations; renderers, drafts, validation and reading through them; the libraries |
+| `mod/seed.mod.fin-chart/form.lisp` | Modified | The form holding what is stored; the count of bars a presentation; reading through `read-submission` |
+| `systems/abcd/seed.lisp` | Modified | The figures' presentation context |
+| `test/test-presentations.lisp` | Created | The suite `m2-presentations` |
+| `test/helpers-m2.lisp`, `package-m2.lisp`, `seed.modulate2.test.asd` | Modified | The suite and `with-clean-presentations`; `parse-time`; the file |
+| `mod/seed.mod.fin-chart/test/test-form.lisp`, `test/test-figures.lisp` | Modified | Stored values and their text; both errors at once |
+| `AGENTS.md` | Modified | The two test systems |
+| `doc/Log.FormOntology.md` | Modified | This section and its decisions; step B4's commits |
+
 ## Outstanding Work
 
 - The `**Resolution:**` of SEED-O123, for the steward to write, now that
@@ -752,8 +962,9 @@ Table: Files changed in step B4.
   for the steward to write.
 - The `**Resolution:**` of SEED-O88, in part: step B4 answers its choice of
   renderers, and the frame stage its medium classes.
-- Phase B's remaining steps, as step C revised it: B6, then B3 and B5,
-  each weighed against the Plan before it is built.
+- Phase B's remaining steps, B3 and B5, unexercised by forms or charts,
+  each to be weighed again against the Plan before it is built
+  (SEED-D144).
 - SEED-O121 and SEED-O122 remain open: whether a request should keep the
   rendering of its view, and whether a rendering should pass through
   old-grammar components.
