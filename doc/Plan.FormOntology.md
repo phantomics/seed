@@ -35,7 +35,7 @@ decisions:
   - SEED-D129
   - SEED-D130
   - SEED-D144
-  - SEED-DRAFT-formontology-refactor-D9
+  - SEED-D170
 open-questions:
   - SEED-O121
   - SEED-O122
@@ -470,7 +470,7 @@ there were eighteen.
 the package's exports, and the functions that read a rendering's tables
 take their place where tests or other systems need them.
 
-### SEED-DRAFT-formontology-refactor-D9 — Phase B closes with B3, and B5 waits for a use
+### SEED-D170 — Phase B closes with B3, and B5 waits for a use
 
 **Status:** Accepted
 **Context:** SEED-D144 put B3 and B5 last, unexercised, each to be weighed
@@ -504,7 +504,7 @@ in a Plan of its own.
 These steps were revised at the checkpoint after charting (SEED-D130;
 SEED-D144), from charting's Log, and are built in
 the order given: B1, B4, B6, then B3 and B5. Phase B closed with B3, and
-B5 waits for a use (SEED-DRAFT-formontology-refactor-D9). Each draws on the critique's
+B5 waits for a use (SEED-D170). Each draws on the critique's
 findings, the prior art's lessons, and what charting asked of the
 classes.
 
@@ -549,7 +549,7 @@ classes.
   contributed action beside the member it concerns (SEED-0023,
   "Synthesis"; SEED-0024). No processor has yet been used, by forms or
   charts; weighed again, it is deferred until a use exercises it
-  (SEED-DRAFT-formontology-refactor-D9).
+  (SEED-D170).
 
 A branch's declared input shape, which the interchange Survey asks about
 (SEED-O118), remains a candidate for the checkpoint after Phase B, or for
@@ -717,7 +717,7 @@ SEED-D144)
    again before it is built.
 9. **Step B5 — The second tier as the last stage of construction.**
    Deferred until a use exercises it, Phase B closing with B3
-   (SEED-DRAFT-formontology-refactor-D9).
+   (SEED-D170).
 
 **The frame and the retirement of `modulate`** — each in a Plan of its
 own, after Phase B.
