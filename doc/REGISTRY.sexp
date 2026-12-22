@@ -333,3 +333,4 @@
 (:id "SEED-D167" :kind :decision :draft "SEED-DRAFT-form-ontology-log-D4" :host "SEED-0031" :date "2026-12-21" :by "Andrew Sengul")
 (:id "SEED-D168" :kind :decision :draft "SEED-DRAFT-form-ontology-log-D5" :host "SEED-0031" :date "2026-12-21" :by "Andrew Sengul")
 (:id "SEED-D169" :kind :decision :draft "SEED-DRAFT-form-ontology-log-D6" :host "SEED-0031" :date "2026-12-21" :by "Andrew Sengul")
+(:id "SEED-D170" :kind :decision :draft "SEED-DRAFT-formontology-refactor-D9" :host "SEED-0028" :date "2026-12-21" :by "Andrew Sengul")

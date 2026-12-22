@@ -991,7 +991,7 @@ Table: Files changed in step B6: the code at `903c339`, this Log at
 
 ## Update 2026-12-20 — Step B3: defaults as inferred affordances
 
-Step B3 of SEED-0028, as step C revised it (SEED-D144): the Tier-1
+Landed at `15e4580`: step B3 of SEED-0028, as step C revised it (SEED-D144): the Tier-1
 defaults are read as affordances inferred from a sequence's modalities,
 held beside what a node declares and ranked below it, as Causeway ranks
 an inferred facet below a declared one (SEED-0024; SEED-O85, its Seed).
@@ -1020,9 +1020,11 @@ remove control and an Archive control, and the wrench the ×.
 
 ### The ranking
 
-A rendering holds every affordance of a node, each by its action and its
+A rendering holds every affordance of a node
+(`modulate2/modulate2.lisp:hold-affordance@15e4580`), each by its action and its
 source — inferred, attached or declared, the lowest first — and the
-controls its header shows are those in effect: for each action, in the
+controls its header shows are those in effect
+(`modulate2/modulate2.lisp:controls-in-effect@15e4580`): for each action, in the
 order it was first held, the control of highest rank, the latest held
 among equals, unless it withholds the action. What is outranked stays
 held, and `rendered-affordances` gives it all. The affordance pass holds
@@ -1059,7 +1061,7 @@ targeting nothing; and the entry's check accepting anything.
 
 ### Verification
 
-Table: The test systems after step B3.
+Table: The test systems at `15e4580`.
 
 | Main system | Test system | Checks | Result |
 |---|---|---|---|
@@ -1093,7 +1095,8 @@ changed, after a restart:
 
 ### Files
 
-Table: Files changed in step B3.
+Table: Files changed in step B3: the code at `15e4580`, this Log at
+`21d2cfe`.
 
 | File | Action | Description |
 |---|---|---|
@@ -1103,17 +1106,57 @@ Table: Files changed in step B3.
 | `test/helpers-m2.lisp`, `seed.modulate2.test.asd` | Modified | The suite; the file |
 | `doc/Log.FormOntology.md` | Modified | This section and its decision; step B6's commits |
 
+## Update 2026-12-21 — Phase B closed
+
+Step B5 was weighed again, as SEED-D144 asks, and deferred: Phase B closes
+with B3 (SEED-D170, in SEED-0028). No code
+changed.
+
+### B5 weighed
+
+- **Nothing reaches the second tier.** Processors run only through
+  `manifest`, from the old grammar's forms; every branch builds its view
+  with `dx` or `construct`, and no branch names a processor.
+- **Its purpose needs a placement and a use.** The critique's uses — an
+  upload component at the end of a list of files, a colour picker for a
+  colour specification — would need uploads through the HTTP service and
+  the client, or a picker in the client.
+- **Two questions wait on it:** the producer of B3's attached rank, and
+  SEED-O5, on whether processors should depend on their order, which
+  stays open.
+
+### Phase B, as built
+
+Table: Phase B's steps and what they answered.
+
+| Step | Built | Answers |
+|---|---|---|
+| B1 — Structured axes with typed entries, B2 within it | `fc9660a` | SEED-O87, SEED-O89 |
+| B4 — A table of renderers per medium | `2965267` | SEED-O88, in its choice of renderers |
+| B6 — Presented values read back | `903c339` | The checkpoint's finding of values presented by hand (SEED-D144) |
+| B3 — Defaults as inferred affordances | `15e4580` | SEED-O85's lesson from Causeway, the flag already gone at step A3 |
+| B5 — The second tier as the last stage of construction | Deferred | SEED-O5 left open |
+
+### Files
+
+Table: Files changed in closing Phase B.
+
+| File | Action | Description |
+|---|---|---|
+| `doc/Plan.FormOntology.md` | Modified | The decision closing Phase B; B5 deferred in Phase B and the Roadmap |
+| `doc/Log.FormOntology.md` | Modified | This section; step B3's commits |
+
 ## Outstanding Work
 
-- The `**Resolution:**` of SEED-O123, for the steward to write, now that
-  step C answers it (SEED-D144).
 - The `**Resolution:**` of SEED-O87 and SEED-O89, which step B1 answers,
   for the steward to write.
 - The `**Resolution:**` of SEED-O88, in part: step B4 answers its choice of
   renderers, and the frame stage its medium classes.
-- Phase B's remaining step, B5, unexercised by forms or charts, to be
-  weighed again against the Plan before it is built (SEED-D144); the
-  attached rank of affordances awaits it.
+- Step B5, deferred until a use exercises the second tier, with the
+  attached rank of affordances and SEED-O5
+  (SEED-D170).
+- The frame stage and the retirement of `modulate`, each in a Plan of its
+  own.
 - SEED-O121 and SEED-O122 remain open: whether a request should keep the
   rendering of its view, and whether a rendering should pass through
   old-grammar components.
