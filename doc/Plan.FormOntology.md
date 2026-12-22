@@ -35,6 +35,7 @@ decisions:
   - SEED-D129
   - SEED-D130
   - SEED-D144
+  - SEED-DRAFT-formontology-refactor-D9
 open-questions:
   - SEED-O121
   - SEED-O122
@@ -469,11 +470,41 @@ there were eighteen.
 the package's exports, and the functions that read a rendering's tables
 take their place where tests or other systems need them.
 
+### SEED-DRAFT-formontology-refactor-D9 — Phase B closes with B3, and B5 waits for a use
+
+**Status:** Accepted
+**Context:** SEED-D144 put B3 and B5 last, unexercised, each to be weighed
+again before it was built. B3 was built (SEED-D169), leaving an attached
+rank of affordances that nothing produces. Weighed, B5 has no use to
+build against: the second tier runs only through `manifest`, which builds
+a tree from the old grammar's forms, while every branch builds its view
+with `dx` or `construct`, so no branch could name a processor; none has
+been written; the critique's uses for it — an upload component at the end
+of a list of files, one of several colour pickers for a colour
+specification (SEED-0023, "Synthesis") — would need uploads through the
+HTTP service and the client, or a picker in the client; and SEED-O5, on
+whether processors should depend on their order, is open.
+**Decision:** Phase B closes with B3. B5 is deferred until a use
+exercises the second tier, and is planned then with it: how a view built
+with `dx` reaches the stage, the placement of what a processor attaches,
+and the producer of the attached rank. SEED-O5 stays open, to be answered
+with B5. The second tier stays as it is, under step A1's tests
+(SEED-D128). The frame stage and the retirement of `modulate` follow, each
+in a Plan of its own.
+**Alternatives:**
+- B5 built without a first use — rejected, at the steward's choice:
+  placement and the stage's order would be designed with nothing to test
+  them against.
+- B5 built with the upload list as its first use — rejected: a step far
+  larger than the refactor, needing uploads through the HTTP service and
+  the client.
+
 ## Phase B: The Axes
 
 These steps were revised at the checkpoint after charting (SEED-D130;
 SEED-D144), from charting's Log, and are built in
-the order given: B1, B4, B6, then B3 and B5. Each draws on the critique's
+the order given: B1, B4, B6, then B3 and B5. Phase B closed with B3, and
+B5 waits for a use (SEED-DRAFT-formontology-refactor-D9). Each draws on the critique's
 findings, the prior art's lessons, and what charting asked of the
 classes.
 
@@ -517,7 +548,8 @@ classes.
   placement for what it attaches, as Causeway's layout places a
   contributed action beside the member it concerns (SEED-0023,
   "Synthesis"; SEED-0024). No processor has yet been used, by forms or
-  charts; it is weighed again before it is built.
+  charts; weighed again, it is deferred until a use exercises it
+  (SEED-DRAFT-formontology-refactor-D9).
 
 A branch's declared input shape, which the interchange Survey asks about
 (SEED-O118), remains a candidate for the checkpoint after Phase B, or for
@@ -684,7 +716,8 @@ SEED-D144)
 8. **Step B3 — Defaults as inferred affordances.** Unexercised; weighed
    again before it is built.
 9. **Step B5 — The second tier as the last stage of construction.**
-   Unexercised; weighed again before it is built.
+   Deferred until a use exercises it, Phase B closing with B3
+   (SEED-DRAFT-formontology-refactor-D9).
 
 **The frame and the retirement of `modulate`** — each in a Plan of its
 own, after Phase B.
