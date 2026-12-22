@@ -362,6 +362,20 @@ untyped alternative, its `options` having become the home of every
 feature (SEED-0024). An axis object holding its
 sub-forms as typed entries would take the middle course.
 
+**Resolution:** 2026-12-21 — resolved: answered by SEED-D144, in
+SEED-0028, and SEED-D164 and SEED-D165, in SEED-0031. Built at step B1
+(`fc9660a`). Each axis is one value, a structure of plain data holding its
+terms and its typed entries: AS its roles, layout and membership; BY its
+modalities, submission, the second tier's hooks, valence, a choice's
+options, a cycle's display and a control's operation in the client. An
+entry is declared once with `define-axis-entry` — how it is read, checked,
+defaulted and written back — and a sub-form no entry declares is refused.
+`%member`, `%submits`, `%adapting`, `%valence` and `%layout` left the
+classes for entries, and their readers are kept over the axes. Step B6
+(`903c339`) made IS an axis too, and steps B6 and B3 (`15e4580`) added
+entries, not slots: IS's `:places` and `:items`, an add-on's `:counted`,
+and BY's `:affording`.
+
 ### SEED-O88 — The ontology takes its medium and rendering from the old system
 
 **Rationale:** SEED-D17 kept the dependency between the systems acyclic —
@@ -414,6 +428,17 @@ no slot, because the value and the modality said enough (C5).
 table to a pass, and the class stays as it is. Causeway's facets and
 Magritte's properties both let a feature add a concern without widening a
 class (SEED-0024).
+
+**Resolution:** 2026-12-21 — resolved: answered by SEED-D124 to
+SEED-D127 and SEED-D144, in SEED-0028, and SEED-D164, in SEED-0031. The
+base class holds eight slots again, as SEED-D15 gave it, all of them
+declared: the value, the three axes, the name, the label, the record and
+the context. Phase A (`9209af1`) moved the passes' results into the tables
+of a rendering and removed the path; step B1 (`fc9660a`) moved the axes'
+parts into entries. Since then a feature adds an entry to an axis, or a
+table to a rendering: B6's presentations and B3's declared affordances
+added entries and widened no class, and a test proves a declared entry
+leaves the class's slots as they were.
 
 ### SEED-O90 — The path is written and never read
 
