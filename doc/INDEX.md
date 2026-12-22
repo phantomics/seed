@@ -41,6 +41,7 @@ Table: Documents in the SEED namespace.
 | [SEED-0029](Plan.FinChart.md) | Financial Charts with KLineChart: Development Plan | Plan | project | Accepted | fin-chart |
 | [SEED-0030](Log.FinChart.md) | Financial Charts with KLineChart: Development Log | Log | project | Implemented | fin-chart |
 | [SEED-0031](Log.FormOntology.md) | The Form Ontology Refactor: Development Log | Log | project | Implemented | modulate2 |
+| [SEED-DRAFT-frame-ontology-prior-art](Eval.PriorArt.FrameOntology.md) | The Frame Ontology: Prior Art | Eval (prior-art) | project | Draft | modulate2 |
 
 Table: Decision, open-question, and memo records in the SEED namespace.
 
