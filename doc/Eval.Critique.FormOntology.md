@@ -362,7 +362,7 @@ untyped alternative, its `options` having become the home of every
 feature (SEED-0024). An axis object holding its
 sub-forms as typed entries would take the middle course.
 
-**Resolution:** 2026-12-21 — resolved: answered by SEED-D144, in
+**Resolution:** 2026-12-21 — accepted: answered by SEED-D144, in
 SEED-0028, and SEED-D164 and SEED-D165, in SEED-0031. Built at step B1
 (`fc9660a`). Each axis is one value, a structure of plain data holding its
 terms and its typed entries: AS its roles, layout and membership; BY its
@@ -429,7 +429,7 @@ table to a pass, and the class stays as it is. Causeway's facets and
 Magritte's properties both let a feature add a concern without widening a
 class (SEED-0024).
 
-**Resolution:** 2026-12-21 — resolved: answered by SEED-D124 to
+**Resolution:** 2026-12-21 — accepted: answered by SEED-D124 to
 SEED-D127 and SEED-D144, in SEED-0028, and SEED-D164, in SEED-0031. The
 base class holds eight slots again, as SEED-D15 gave it, all of them
 declared: the value, the three axes, the name, the label, the record and
