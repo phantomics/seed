@@ -42,6 +42,7 @@ Table: Documents in the SEED namespace.
 | [SEED-0030](Log.FinChart.md) | Financial Charts with KLineChart: Development Log | Log | project | Implemented | fin-chart |
 | [SEED-0031](Log.FormOntology.md) | The Form Ontology Refactor: Development Log | Log | project | Implemented | modulate2 |
 | [SEED-0032](Eval.PriorArt.FrameOntology.md) | The Frame Ontology: Prior Art | Eval (prior-art) | project | Accepted | modulate2 |
+| [SEED-DRAFT-frame-ontology](Plan.FrameOntology.md) | The Frame Ontology: Development Plan | Plan | project | Draft | modulate2 |
 
 Table: Decision, open-question, and memo records in the SEED namespace.
 
@@ -217,6 +218,12 @@ Table: Decision, open-question, and memo records in the SEED namespace.
 | [SEED-D168](Log.FormOntology.md#seed-d168--a-presentation-reads-what-is-cannot-carry-from-a-context-its-branch-supplies) | Decision | A presentation reads what IS cannot carry from a context its branch supplies | Accepted | SEED-0031 |
 | [SEED-D169](Log.FormOntology.md#seed-d169--a-node-declares-its-affordances-in-by-and-they-outrank-what-is-inferred) | Decision | A node declares its affordances in BY, and they outrank what is inferred | Accepted | SEED-0031 |
 | [SEED-D170](Plan.FormOntology.md#seed-d170--phase-b-closes-with-b3-and-b5-waits-for-a-use) | Decision | Phase B closes with B3, and B5 waits for a use | Accepted | SEED-0028 |
+| [SEED-DRAFT-frame-ontology-D1](Plan.FrameOntology.md#seed-draft-frame-ontology-d1--the-medium-classes-and-render-move-into-modulate2-which-modulate-re-exports) | Decision | The medium classes and render move into modulate2, which modulate re-exports | Proposed | SEED-DRAFT-frame-ontology |
+| [SEED-DRAFT-frame-ontology-D2](Plan.FrameOntology.md#seed-draft-frame-ontology-d2--the-frame-and-every-layout-are-declared-as-sections-plain-data-a-systems-returned-by-its-summary) | Decision | The frame and every layout are declared as sections, plain data, a system's returned by its :summary | Proposed | SEED-DRAFT-frame-ontology |
+| [SEED-DRAFT-frame-ontology-D3](Plan.FrameOntology.md#seed-draft-frame-ontology-d3--regions-are-named-by-their-authors-and-a-layout-is-chosen-and-kept-by-its-name) | Decision | Regions are named by their authors, and a layout is chosen and kept by its name | Proposed | SEED-DRAFT-frame-ontology |
+| [SEED-DRAFT-frame-ontology-D4](Plan.FrameOntology.md#seed-draft-frame-ontology-d4--a-panes-body-loads-its-branchs-view-by-its-own-request-and-its-root-declares-its-context) | Decision | A pane's body loads its branch's view by its own request, and its root declares its context | Proposed | SEED-DRAFT-frame-ontology |
+| [SEED-DRAFT-frame-ontology-D5](Plan.FrameOntology.md#seed-draft-frame-ontology-d5--every-section-is-a-landmark-marked-for-section-movement-which-keymapping-builds) | Decision | Every section is a landmark, marked for section movement, which keymapping builds | Proposed | SEED-DRAFT-frame-ontology |
+| [SEED-DRAFT-frame-ontology-D6](Plan.FrameOntology.md#seed-draft-frame-ontology-d6--the-frame-is-put-under-test-before-anything-moves) | Decision | The frame is put under test before anything moves | Proposed | SEED-DRAFT-frame-ontology |
 | [SEED-O1](Survey.InterfaceModels.md#seed-o1--can-isasby-serve-as-a-narrow-waist-for-inter-domain-composition) | Open question | Can IS/AS/BY serve as a narrow waist for inter-domain composition? | Open | SEED-0005 |
 | [SEED-O2](Survey.InterfaceModels.md#seed-o2--how-do-derived-interfaces-reach-hand-crafted-quality) | Open question | How do derived interfaces reach hand-crafted quality? | Open | SEED-0005 |
 | [SEED-O3](Survey.InterfaceModels.md#seed-o3--which-media-should-be-targeted-after-the-web) | Open question | Which media should be targeted after the web? | Open | SEED-0005 |
@@ -303,9 +310,9 @@ Table: Decision, open-question, and memo records in the SEED namespace.
 | [SEED-O84](Plan.Sorting.md#seed-o84--a-move-in-philo) | Open question | A move in Philo | Open | SEED-0022 |
 | [SEED-O85](Eval.Critique.FormOntology.md#seed-o85--rendering-writes-into-the-tree-and-keeps-the-mediums-results-there) | Open question | Rendering writes into the tree, and keeps the medium's results there | Resolved (accepted) | SEED-0023 |
 | [SEED-O86](Eval.Critique.FormOntology.md#seed-o86--the-results-of-passes-are-kept-on-the-nodes) | Open question | The results of passes are kept on the nodes | Resolved (accepted) | SEED-0023 |
-| [SEED-O87](Eval.Critique.FormOntology.md#seed-o87--each-axis-is-split-across-slots) | Open question | Each axis is split across slots | Open | SEED-0023 |
+| [SEED-O87](Eval.Critique.FormOntology.md#seed-o87--each-axis-is-split-across-slots) | Open question | Each axis is split across slots | Resolved (accepted) | SEED-0023 |
 | [SEED-O88](Eval.Critique.FormOntology.md#seed-o88--the-ontology-takes-its-medium-and-rendering-from-the-old-system) | Open question | The ontology takes its medium and rendering from the old system | Open | SEED-0023 |
-| [SEED-O89](Eval.Critique.FormOntology.md#seed-o89--each-feature-has-widened-the-base-class) | Open question | Each feature has widened the base class | Open | SEED-0023 |
+| [SEED-O89](Eval.Critique.FormOntology.md#seed-o89--each-feature-has-widened-the-base-class) | Open question | Each feature has widened the base class | Resolved (accepted) | SEED-0023 |
 | [SEED-O90](Eval.Critique.FormOntology.md#seed-o90--the-path-is-written-and-never-read) | Open question | The path is written and never read | Resolved (accepted) | SEED-0023 |
 | [SEED-O91](Arch.Keymaps.md#seed-o91--depth-on-controls-of-its-own) | Open question | Depth on controls of its own | Open | SEED-0017 |
 | [SEED-O92](Arch.Keymaps.md#seed-o92--the-four-directions-if-depth-leaves-them) | Open question | The four directions, if depth leaves them | Open | SEED-0017 |
@@ -349,6 +356,8 @@ Table: Decision, open-question, and memo records in the SEED namespace.
 | [SEED-O130](Plan.FinChart.md#seed-o130--should-a-blind-view-rescale-prices) | Open question | Should a blind view rescale prices? | Open | SEED-0029 |
 | [SEED-O131](Plan.FinChart.md#seed-o131--how-is-a-figure-created-without-a-pointer) | Open question | How is a figure created without a pointer? | Open | SEED-0029 |
 | [SEED-O132](Plan.FormOntology.md#seed-o132--where-do-reporting-across-branches-and-the-clients-points-of-extension-belong) | Open question | Where do reporting across branches and the client's points of extension belong? | Open | SEED-0028 |
+| [SEED-DRAFT-frame-ontology-O1](Plan.FrameOntology.md#seed-draft-frame-ontology-o1--how-should-an-add-on-contribute-a-pane-to-a-systems-layout) | Open question | How should an add-on contribute a pane to a system's layout? | Open | SEED-DRAFT-frame-ontology |
+| [SEED-DRAFT-frame-ontology-O2](Plan.FrameOntology.md#seed-draft-frame-ontology-o2--should-the-chosen-layout-be-part-of-the-pages-address) | Open question | Should the chosen layout be part of the page's address? | Open | SEED-DRAFT-frame-ontology |
 | [SEED-DRAFT-visuallanguage-O13](Survey.VisualLanguage.md#seed-draft-visuallanguage-o13--the-stripes-colours) | Open question | The stripes' colours | Open | SEED-0025 |
 | [SEED-DRAFT-visuallanguage-O14](Survey.VisualLanguage.md#seed-draft-visuallanguage-o14--marking-what-a-transformation-placed) | Open question | Marking what a transformation placed | Open | SEED-0025 |
 | [SEED-DRAFT-visuallanguage-O15](Survey.VisualLanguage.md#seed-draft-visuallanguage-o15--stripes-in-a-terminal) | Open question | Stripes in a terminal | Open | SEED-0025 |
