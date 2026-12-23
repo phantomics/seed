@@ -201,8 +201,11 @@ was divided among assistants working in parallel, each returning its
 renditions with their sources; the evaluator checked what they cite and
 wrote the document.
 
-**Left unexamined:** Phoenix LiveView's nested views, and the frames of
-other web frameworks; tiling within a single application other than
+**Left unexamined:** Genera's Dynamic Windows, whose program frameworks
+arranged panes in named configurations, since CLIM's layouts, which
+descend from them, are examined; Plan 9's Acme, whose windows' tag lines
+of commands descend from Oberon's menus, since Oberon is examined;
+Phoenix LiveView's nested views, and the frames of other web frameworks; tiling within a single application other than
 those named, such as Golden Layout or dockview; the layouts of
 dashboards; mobile platforms; and performance, beyond what the sources
 report.
@@ -211,8 +214,9 @@ report.
 
 **S1 — Switching layouts.** A system offers several layouts of panes: the
 financial charts' `abcd` a start layout, of a welcome page and the list of
-analyses, and a chart layout of three panes, the chart, its figures and
-their entities. The user switches between them from the frame's menu.
+analyses, and a chart layout of two panes, the chart and its figures'
+entities, where the figures' form is. The user switches between them from
+the frame's menu.
 
 **S2 — Reloading one pane.** An action in one pane changes what another
 shows: a figure drawn on the chart is saved, and the figures' form, in its
@@ -729,8 +733,8 @@ area's remembered focus was found.
 
 **G6 — Switching and persistence: strong.** The layout is saved whenever
 it changes, under one key of the state database. Whole arrangements are
-*workspaces*, which "define the layout and state of the user interface",
-named, addressed by URL and exported as JSON; and the shell's two modes,
+*workspaces* — "A JupyterLab Workspace defines the layout and state of the
+user interface" — named, addressed by URL and exported as JSON; and the shell's two modes,
 many documents or one, each keep their own arrangement, the other cached
 while one is shown. A saved widget that does not come back is dropped.
 
@@ -1311,7 +1315,7 @@ of *aspects*, objects naming a layout's panes, their titles, roles and
 control banks (`modulate/modulate.lisp:amake@fe3018c`). That is close to a
 declaration, but its arrangement is not in it: `amake` writes each layout
 as a horizontal series of even columns, and each pane as a column of
-three parts in the proportions one, one and one of three, in code. The
+three rows, one for each part, in code. The
 aspects are read by `amake` alone, and by the portal for their names.
 Keymapping designed the declaration the frame lacks — sections and their
 arrangement as a small tree of rows and columns, which section movement
@@ -1350,7 +1354,7 @@ life. Nothing is rearranged by the user, so there is nothing more to keep.
 **G7 — Cost: weak.** The frame and its panes take some six hundred lines
 of the old grammar — series, frames, aspects and the furnishing of roles
 — with the new grammar's views inside them, joined by the hooks of
-SEED-D17; and none of it is under test.
+SEED-D17; and almost none of it is under test: one test renders a pane.
 
 **Scenario walk-through.** S1: the menu posts the layout's index, and the
 portal renders the frame again with the new layout. S2: strong, by the
@@ -1392,7 +1396,9 @@ a pane's content is its branch's view, loaded by its own request, and
 what the frame lacks is a declaration of the arrangement over names.
 Sections, as keymapping designed them (SEED-D63), are that declaration: a
 tree of rows and columns whose leaves name branches, and regions such as
-the menus. Zellij shows that a slot may be known by what fills it, as a
+the menus, which keymapping's architecture already sketches in Seed's
+own form, as a `defsections` (SEED-0017, "Appendix D — Section movement,
+traced"). Zellij shows that a slot may be known by what fills it, as a
 Seed pane is by its branch; a name of its own is needed only where one
 branch appears twice.
 
@@ -1403,8 +1409,9 @@ Eclipse's model are data, and Eclipse's cycling of views reads the same
 model that lays them out. VS Code shows the cost of not doing so: its F6
 order is written by hand, apart from its grid. Seed's sections should be
 plain data, read by the portal to render the frame and by section
-movement to move among it, and writable, as the axes are (SEED-D144),
-so that no order is kept twice.
+movement to move among it, and writable, as the axes are (SEED-0028,
+"Phase B", B1; SEED-0026, "Between Images: Vox"), so that no order is
+kept twice.
 
 **Names given by the author, required, keying what is kept.** JupyterLab
 refuses a widget without an id and saves a generated one by its title
@@ -1461,8 +1468,9 @@ navigation for the menus, main for the layout's area, a labelled region
 for each pane — and movement should follow the sections' declaration.
 The menu of layouts should switch on Enter, since each choice is a
 request, and the focus should be placed after a switch; a pane loading
-is marked busy, and htmx's restoring of the focus by id keeps it across
-a pane's reload if its controls have stable ids.
+is marked busy, and htmx's restoring of the focus by id — read at 2.0.11,
+and found in 1.9.12, the version Seed loads, as well — keeps it across a
+pane's reload if its controls have stable ids.
 
 **Banks of commands told their pane.** Oberon's menus are texts of
 commands, each told the viewer it was called from, and `System.Close`
