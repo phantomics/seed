@@ -1,5 +1,5 @@
 ---
-id:            SEED-DRAFT-frame-ontology-prior-art
+id:            SEED-0032
 title:         "The Frame Ontology: Prior Art"
 genre:         Eval
 subtype:       prior-art
@@ -7,7 +7,11 @@ scope:         project
 project:       Seed
 component:     modulate2
 language:      en
-status:        Draft
+status:        Accepted
+authors:
+  - Andrew Sengul
+approved-by:   Andrew Sengul
+reviewed:      2026-12-22
 provenance:
   assistant:   claude-opus-5-5
 relates-to:

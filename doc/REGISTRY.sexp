@@ -334,3 +334,4 @@
 (:id "SEED-D168" :kind :decision :draft "SEED-DRAFT-form-ontology-log-D5" :host "SEED-0031" :date "2026-12-21" :by "Andrew Sengul")
 (:id "SEED-D169" :kind :decision :draft "SEED-DRAFT-form-ontology-log-D6" :host "SEED-0031" :date "2026-12-21" :by "Andrew Sengul")
 (:id "SEED-D170" :kind :decision :draft "SEED-DRAFT-formontology-refactor-D9" :host "SEED-0028" :date "2026-12-21" :by "Andrew Sengul")
+(:id "SEED-0032" :kind :document :draft "SEED-DRAFT-frame-ontology-prior-art" :path "doc/Eval.PriorArt.FrameOntology.md" :date "2026-12-22" :by "Andrew Sengul")
