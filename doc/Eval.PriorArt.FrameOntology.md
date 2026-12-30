@@ -125,22 +125,48 @@ cites:
   - title:     "Zellij"
     locator:   "https://github.com/zellij-org/zellij at commit d4dbd0aa (2026-12-21): zellij-utils/src/input/layout.rs, zellij-utils/src/kdl/kdl_layout_parser.rs, zellij-utils/src/session_serialization.rs, zellij-server/src/tab/layout_applier.rs, zellij-server/src/tab/swap_layouts.rs, zellij-server/src/panes/active_panes.rs"
     external:  true
+  - title:     "Jetpack Compose material3-adaptive and window-core"
+    locator:   "https://github.com/androidx/androidx at commit 7f825b6d (2026-12-30): window/window-core/src/commonMain/kotlin/androidx/window/core/layout/WindowSizeClass.kt; compose/material3/adaptive/adaptive-layout/src/commonMain/kotlin/androidx/compose/material3/adaptive/layout/PaneScaffoldDirective.kt, AdaptStrategy.kt, PaneAdaptedValue.kt, ThreePaneScaffoldValue.kt, ThreePaneScaffold.kt, Pane.kt; compose/material3/adaptive/adaptive-navigation/.../ThreePaneScaffoldNavigator.kt; compose/material3/material3-adaptive-navigation-suite/.../NavigationSuiteScaffold.kt"
+    external:  true
+  - title:     "Android Developers: Use window size classes; Build a supporting pane layout; List-detail layout; Build adaptive navigation"
+    locator:   "https://developer.android.com/develop/adaptive-apps/guides/use-window-size-classes and /build-a-supporting-pane-layout (updated 2026-12-09); https://developer.android.com/develop/ui/compose/layouts/adaptive/list-detail and /build-adaptive-navigation (consulted December 2026)"
+    external:  true
+  - title:     "CSS Grid Layout Module Level 2"
+    locator:   "W3C Candidate Recommendation Draft, 26 March 2025, https://www.w3.org/TR/2025/CRD-css-grid-2-20250326/: §1.1.2, §4, §7.3, §8.2"
+    external:  true
+  - title:     "CSS Conditional Rules Module Level 5; CSS Containment Module Level 3"
+    locator:   "W3C Working Drafts, 30 October 2025, https://www.w3.org/TR/css-conditional-5/ (container-type, container-name, @container, container units), and 18 August 2022, https://www.w3.org/TR/2022/WD-css-contain-3-20220818/"
+    external:  true
+  - title:     "CSS Display Module Level 4"
+    locator:   "W3C Working Draft, 3 December 2026, https://www.w3.org/TR/2026/WD-css-display-4-20261203/: §5, reading-flow and reading-order"
+    external:  true
+  - title:     "Resize Observer"
+    locator:   "W3C Working Draft, 11 February 2020, https://www.w3.org/TR/2020/WD-resize-observer-1-20200211/"
+    external:  true
+  - title:     "MDN: Container queries; @container; grid-template-areas; reading-flow; ResizeObserver"
+    locator:   "https://developer.mozilla.org/ (consulted December 2026)"
+    external:  true
+  - title:     "jsdom"
+    locator:   "https://github.com/jsdom/jsdom at commit dc191bab (2026-12-30): README.md, Unimplemented parts of the web platform; lib/jsdom/living/interfaces.js"
+    external:  true
 ---
 
 # The Frame Ontology: Prior Art
 
 This evaluation compares Seed's screen frame — the portal's sidebar, its
 menus, and the layouts of panes in which branches show their views — with
-the frames of twelve systems that arrange regions of a screen: CLIM's
+the frames of fourteen systems that arrange regions of a screen: CLIM's
 application frames, Pharo's Spec 2, Qt's main window, the workbenches of
 Eclipse and VS Code, JupyterLab with Lumino, Emacs's windows and frames,
 Zellij, the tiling window managers, Oberon's tracks and viewers, Turbo
-Frames and htmx, and the landmarks of WAI-ARIA. It informs the Plan that
+Frames and htmx, the landmarks of WAI-ARIA, Material's adaptive layouts,
+and CSS Grid with container queries. It informs the Plan that
 moves the frame into the new grammar (SEED-0028, "Problem", stage 5), and
 asks of each system the questions that Plan must answer: whether a layout
 is declared as data, how its regions are named, how a region's content is
 supplied and refreshed, how an extension contributes a region, how the
-keyboard moves between regions, and how layouts are switched and kept.
+keyboard moves between regions, how layouts are switched and kept, and how
+one layout takes the arrangement suited to the space it has.
 
 ## Method
 
@@ -159,7 +185,7 @@ branches and its pane layouts into `modulate2`, and the medium classes and
 SEED-0004) and of the CMS and charts (SEED-0016, SEED-0030) record how the
 frame reached its present shape.
 
-**The systems** were chosen for the questions they answer, in five kinds:
+**The systems** were chosen for the questions they answer, in six kinds:
 
 - **Interface toolkits with named layouts:** CLIM, the nearest prior art
   in Lisp, whose application frames declare their panes and several named
@@ -181,6 +207,14 @@ frame reached its present shape.
   page's regions by requests of their own, as Seed's panes do; and the
   landmarks of WAI-ARIA, the vocabulary by which assistive technology
   moves between a page's regions.
+- **Layouts that adapt to their space:** Material's adaptive layouts,
+  whose panes change between classes of window size, two becoming one at
+  a time; and CSS Grid with container queries and `ResizeObserver`, the
+  web's means of one declaration taking several geometries. These two,
+  and the scenario S5, were added in a revision, when the frame's Plan
+  turned from rows and columns to divisions arranged by the space they
+  have; the renditions before them are not walked through S5, and the
+  Synthesis draws what they bear on it.
 
 **What was already known.** The interface-models Survey (SEED-0005) places
 CLIM's presentations and WAI-ARIA's roles in the landscape, and names
@@ -205,9 +239,11 @@ wrote the document.
 arranged panes in named configurations, since CLIM's layouts, which
 descend from them, are examined; Plan 9's Acme, whose windows' tag lines
 of commands descend from Oberon's menus, since Oberon is examined;
-Phoenix LiveView's nested views, and the frames of other web frameworks; tiling within a single application other than
+Phoenix LiveView's nested views, and the frames of other web frameworks;
+tiling within a single application other than
 those named, such as Golden Layout or dockview; the layouts of
-dashboards; mobile platforms; and performance, beyond what the sources
+dashboards; mobile platforms other than Material's, such as iOS's size
+classes and split views; and performance, beyond what the sources
 report.
 
 ## The Shared Scenario
@@ -230,6 +266,11 @@ back, landing where they were in each (SEED-D63, SEED-D71).
 **S4 — An add-on's pane.** An add-on, such as the financial charts'
 (SEED-0029), contributes a pane to a system's layout, or a region to the
 frame, without that layout being written again.
+
+**S5 — One layout at several sizes.** The chart's layout at full size: the
+chart in a slice at least three quarters of the height, its list of
+entities below it, which the user may reduce to a strip or hide; on a
+phone, one of the two at a time. One declaration should serve both.
 
 ## The Rubric
 
@@ -1306,6 +1347,171 @@ cycling among sections, coarser than the landmarks if need be. **Reject:**
 F6 alone, which the browser takes; a menu whose choice follows the arrow
 keys when each choice is a request.
 
+## Rendition: Material's Adaptive Layouts
+
+Material Design 3 changes a layout with the size of its window: it
+classes widths and heights, gives *canonical layouts* — list and detail,
+a main pane with a supporting one, a feed — and says how each changes
+between classes, two panes becoming one at a time. Its navigation changes
+too: a bar at the bottom of a phone, a *rail* of icons along the edge of a
+larger window, a drawer beside the widest. It was read in Jetpack
+Compose's implementation, `material3-adaptive` and `window-core` in
+`androidx` at commit `7f825b6d` — `WindowSizeClass.kt`, the layout
+package's `PaneScaffoldDirective.kt`, `AdaptStrategy.kt`,
+`PaneAdaptedValue.kt`, `ThreePaneScaffoldValue.kt`, `ThreePaneScaffold.kt`
+and `Pane.kt`, the navigator, and `NavigationSuiteScaffold.kt` — and in
+Android's guides to window size classes and the supporting pane layout.
+Material's own site builds its pages in the browser and could not be
+read directly; what is said of its guidance rests on the code and the
+guides.
+
+**G1 — Layout as data: partial.** What changes with size is data: a
+*directive* — how many panes fit across and down, the spacing between
+them, their preferred sizes — and, for each pane, a *strategy* for when
+there is no room for it, from which a pure function computes each pane's
+state, a value that "can be used as a unique representation of the current
+layout structure" (`ThreePaneScaffoldValue.kt`). The shape itself is not
+declared: three roles in one of two fixed orders, side by side.
+
+**G2 — Region identity: strong, in a fixed vocabulary.** The three roles —
+list, detail and extra, or main, supporting and extra — name the panes,
+and each pane's saved state is keyed by its role, so that it survives the
+pane being hidden or the window changing class (`Pane.kt`). There are only
+the three.
+
+**G3 — Content attached to a region: partial.** Each role has a slot of
+its own, recomposed alone when its state changes; where its content comes
+from is the application's.
+
+**G4 — Contribution from outside: weak.** The scaffold takes its three
+panes as parameters; nothing lets an extension add a pane.
+
+**G5 — Movement between regions: partial.** Each pane is a group of focus
+and of traversal, titled for screen readers; a hidden pane refuses the
+focus and has its semantics cleared, "so no children can get the a11y
+focus" (`Pane.kt`); and the scaffold may move the focus to the pane the
+user navigated to (`ThreePaneScaffold.kt`). No return to the element last
+focused within a pane, and no key moving between panes, was found.
+
+**G6 — Switching, persistence, and one declaration at several sizes:
+strong.** Widths are classed compact below 600 dp, medium to 840, expanded
+to 1200, large to 1600 and extra-large beyond, and heights apart, from 480
+and 900 (`WindowSizeClass.kt`); the bounds are data, and its comment allows
+that "developers or UI systems may decide to create their own break
+points". A class gives a directive — one pane across in compact and medium
+widths, two in expanded, three in the largest — and each pane beyond the
+room becomes *hidden*, the default, *reflowed* under another where a tall
+single column allows it, or *levitated* as a sheet. So "In small windows,
+only one pane is visible at a time, switching as users navigate", and a
+navigator keeps which. Between two panes side by side, a draggable split
+snaps to anchors, as a proportion. Navigation adapts with it: a bar on a
+compact window, otherwise a *collapsed rail*, a strip of icons at the
+window's edge (`NavigationSuiteScaffold.kt`).
+
+**G7 — Cost: partial.** The core is small — classes of width and height,
+three roles, four states of a pane, three strategies, a directive of some
+eight fields — and around it is much more: motion, a predictive gesture
+back, hinges, levitation, resizing by drag. All of it is still marked
+experimental.
+
+**Scenario walk-through.** S1: no menu of layouts; navigation between
+destinations, each with its scaffold. S2: a slot recomposed alone. S3:
+panes are groups, the hidden ones unreachable, the focus moved to the pane
+navigated to; a return to where the user was is not found. S4: not
+supported. S5: the supporting pane layout, the chart its main pane and its
+entities its supporting one: side by side in an expanded window — Material
+has no arrangement of one pane above another at full size, only as a
+fallback for a tall single column — and one at a time on a phone, the list
+hidden until the user goes to it. A least share exists only as an anchor
+of the split between two panes side by side; and no pane may be brief: the
+strip of icons is navigation's alone.
+
+**Steal:** the arrangement in effect computed by a pure function from the
+room there is and each member's strategy, and kept as a value that may be
+compared — Seed's reference resolver; a member's strategy when room runs
+out — hidden, or placed under another; the member shown one at a time
+chosen by where the user last went; hidden members refusing the focus and
+hidden from assistive technology, not only from sight; breakpoints as
+data, heights apart; the ladder of bar, collapsed rail and drawer as the
+model of brief. **Reject:** classes decided by the window alone; a fixed
+shape of three panes, side by side; no seam for an extension.
+
+## Rendition: CSS Grid, Container Queries and ResizeObserver
+
+The web's own means of one declaration taking several geometries are CSS
+Grid's named areas, rearranged by media or container queries, and, on the
+script's side, `ResizeObserver`. They were read in CSS Grid Layout Level 2
+(Candidate Recommendation Draft, March 2025), CSS Conditional Rules Level
+5 (Working Draft, October 2025), which now holds container queries, CSS
+Containment Level 3, CSS Display Level 4 (Working Draft, December 2026)
+and Resize Observer (Working Draft, February 2020), with MDN's pages on
+each; and in jsdom's README and interfaces at commit `dc191bab`, for what
+the client's tests can see.
+
+**G1 — Layout as data: partial.** `grid-template-areas` is a map of named
+regions, which "provides a visualization of the structure of the grid",
+its sizes given apart, by fractions and least sizes. But it lives in the
+style sheet: script reads it only as computed style, and cannot tell
+which query's rules are in effect.
+
+**G2 — Region identity: strong.** Areas are named and items placed by
+name, so that redefining the grid at another size lets an author "avoid
+rewriting rules for grid items as the grid's definition changes". Nothing
+is kept across sessions.
+
+**G3 — Content attached to a region: not applicable.** CSS places content;
+it loads none.
+
+**G4 — Contribution from outside: partial.** Another style sheet may place
+a new element in an existing area by its name; a new area needs the
+template written again.
+
+**G5 — Movement between regions: weak.** Rearranging a grid's items
+"does not affect the default traversal order of sequential navigation
+modes", and authors must use placement "only for visual, not logical,
+reordering of content": the order of the document is the order of speech
+and of the keyboard. CSS Display Level 4's `reading-flow` would
+let the visual order lead, but is experimental and little supported. No
+region remembers its focus, and there are no landmarks.
+
+**G6 — Switching, persistence, and one declaration at several sizes:
+partial.** Media queries answer the window's size; container queries an
+element's, a container named so that a query may choose it — the
+specification's example has the same object answering "their own
+container context" in a main area and a sidebar. But an element's query
+answers only an *ancestor's* size — the container "is selected from among
+the element's ancestor query containers" — so that a division cannot
+rearrange itself by its own size without an element inside it, and a
+query of height needs a container whose height does not come from its
+content. `ResizeObserver`, "an Element's counterpart to window.resize
+event", reports an element's own size to script, which may set an
+attribute on that element for its styles to select by. Nothing keeps a
+choice, or switches a layout, without script.
+
+**G7 — Cost: strong.** Native, with a small vocabulary, all of it long
+supported; but jsdom keeps layout "outside the scope of jsdom", and at the
+commit read has no `ResizeObserver` at all, so that a test of the client
+must supply sizes itself.
+
+**Scenario walk-through.** S1: an attribute or class selecting another
+template; remembering it is script's. S2: not applicable. S3: Tab follows
+the document, not the geometry; a return to where the user was is
+script's. S4: a new element placed in an existing area by its name. S5: a
+division whose size an observer classes, its attribute selecting a
+template of the chart above its entities, at least three quarters by a
+least size, or of one area alone, the other hidden; which member is shown
+one at a time, and which is brief, are state, and script's.
+
+**Steal:** named areas as the target into which divisions are written,
+members placed by name; fractions and least sizes for shares; an
+observer on each division, setting its class on the division itself,
+which sidesteps the rule that a query answers only an ancestor; the rule
+that geometry must not reorder what the keyboard and speech follow, which
+is why section movement reads the arrangement as data. **Reject:**
+container queries as the only means: they answer only an ancestor, script
+cannot read which applies, and jsdom cannot evaluate them; reordering by
+placement.
+
 ## Rendition: Seed
 
 Seed's frame as it stands at `fe3018c`, scored on the same rubric.
@@ -1359,11 +1565,12 @@ SEED-D17; and almost none of it is under test: one test renders a pane.
 **Scenario walk-through.** S1: the menu posts the layout's index, and the
 portal renders the frame again with the new layout. S2: strong, by the
 reload of one pane's body (SEED-D157). S3: within a pane only; between the
-menu and a pane, the browser's Tab. S4: absent.
+menu and a pane, the browser's Tab. S4: absent. S5: absent: a layout has
+one geometry, even columns, at every size.
 
 ## Comparison
 
-Table: The twelve systems and Seed against the rubric, in brief.
+Table: The fourteen systems and Seed against the rubric, in brief.
 
 | System | G1 Layout as data | G2 Identity | G3 Content | G4 From outside | G5 Movement | G6 Switching | G7 Cost |
 |---|---|---|---|---|---|---|---|
@@ -1379,6 +1586,8 @@ Table: The twelve systems and Seed against the rubric, in brief.
 | Oberon | Weak | Weak: by position | Strong: broadcast by document | Strong, placed by heuristic | Weak: by mouse | Weak | Strong |
 | Turbo and htmx | Weak: markup | Strong for Turbo, partial for htmx | Strong: a request for each region | Partial: messages to ids | Weak | Weak | Strong |
 | WAI-ARIA | Not applicable | Partial: unique labels | Not applicable | Not applicable | Strong, as semantics | Not applicable | Strong |
+| Material's adaptive layouts | Partial: the adaptation as data; a fixed shape | Strong, in three roles | Partial | Weak: three fixed panes | Partial: hidden panes unfocusable | Strong at several sizes: classes, strategies, states | Partial |
+| CSS Grid, container queries | Partial: named areas, in the style sheet | Strong: areas by name | Not applicable | Partial: placed by area | Weak: geometry does not reorder focus | Partial: by an ancestor's size; no state | Strong |
 | Seed at `fe3018c` | Weak | Partial: panes by branch, layouts by index | Strong | Weak | Partial: within a pane | Partial | Weak |
 
 ## Synthesis
@@ -1478,6 +1687,31 @@ acts on its own viewer from its menu, and on the marked one from
 elsewhere. Seed's banks are controls built in their branch's context
 (SEED-D43, SEED-D45); declared with their pane, they would need nothing
 more.
+
+**One declaration at several sizes.** Rows and columns fix one geometry.
+i3 makes a container's arrangement a property it may change — split
+either way, tabbed or stacked; Eclipse sets stacks, one part shown,
+beside containers of parts side by side; Zellij turns to the swap layout
+whose constraints fit; JupyterLab keeps a mode of one document at a time.
+Material makes the change by size its subject: classes of width and
+height, as data; a directive of how many panes fit; and for each pane a
+strategy when room runs out — hidden, or placed under another — from which
+a pure function computes the arrangement in effect, so that two panes
+become one at a time on a phone. Seed's layouts should declare how a
+division's members are arranged — the direction they run when there is
+room, and how they change in a small space — and leave the geometry to the
+medium, resolved for each division's own space, not the window's, as
+Material does for the window alone. CSS can choose geometry by size, but a
+container query answers only an ancestor, script cannot read which
+applies, and jsdom lays nothing out: an observer on each division,
+setting its class as an attribute for the styles to select by, lets the
+client, its tests, and section movement know the arrangement in effect.
+The specification's rule that geometry must not reorder what the keyboard
+follows confirms that section movement should read that arrangement as
+data. Material hides a pane from assistive technology, not only from sight,
+and its strip of icons — the collapsed rail, between the bar and the
+drawer — is a state between shown and hidden that Material gives to
+navigation alone; Seed may give it to any member, as *brief*.
 
 **A small vocabulary.** i3's four layouts, Oberon's frames and viewers,
 Zellij's panes and tabs and Turbo's one element show how little a frame

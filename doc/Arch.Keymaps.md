@@ -1664,6 +1664,17 @@ folded away for lack of space? Does moving to it bring it into view, and
 does a medium that shows one section at a time, as a phone's might, use
 the toggle form alone?
 
+Progress, from the frame's Plan (SEED-DRAFT-frame-ontology): a layout is
+declared in divisions, whose arrangement the medium resolves for the space
+each has, and section movement reads the arrangement in effect rather than
+a fixed tree of rows and columns (SEED-DRAFT-frame-ontology-D7). A member
+may be *brief*, reduced to a strip, or hidden; a brief section stays a
+section, to which movement may move, and a hidden one leaves the cycle
+(SEED-DRAFT-frame-ontology-D8). A division shown one member at a time is
+such a medium's answer within a layout. Whether moving to a hidden member,
+or one scrolled out of view, brings it into view, and which forms such a
+medium uses, remain open here.
+
 ### SEED-O66 — The control banks' tier
 
 SEED-D61 keeps a pane's control banks in its branch's point
