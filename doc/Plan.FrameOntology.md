@@ -103,7 +103,7 @@ row the keyboard walks (SEED-D70).
 
 ### SEED-DRAFT-frame-ontology-D1 — The medium classes and `render` move into `modulate2`, which `modulate` re-exports
 
-**Status:** Proposed
+**Status:** Accepted
 **Context:** `ui-medium`, `uim-web`, `uim-terminal` and `render` are
 defined in `modulate`, and `modulate2` imports them, with
 `*rendered-context*` and `context-attributes` (SEED-O88). SEED-D17 kept the
@@ -141,7 +141,7 @@ itself.
 
 ### SEED-DRAFT-frame-ontology-D2 — The frame and every layout are declared as sections, plain data, a system's returned by its `:summary`
 
-**Status:** Proposed
+**Status:** Accepted
 **Context:** Keymapping decided that a portal declares its sections and
 their arrangement, as a small tree of rows and columns, drawn from its
 layout, and sketched one (SEED-D63; SEED-0017, "Appendix D — Section
@@ -181,7 +181,7 @@ written back.
 
 ### SEED-DRAFT-frame-ontology-D3 — Regions are named by their authors, and a layout is chosen and kept by its name
 
-**Status:** Proposed
+**Status:** Accepted
 **Context:** The portal chooses a system's layout by its index, kept in
 the session (`:view-point`). JupyterLab refuses a widget without an id,
 Qt warns of a dock without a name when it saves, VS Code and Eclipse key
@@ -210,7 +210,7 @@ needs it: its panes would most likely share their place and drafts.
 
 ### SEED-DRAFT-frame-ontology-D4 — A pane's body loads its branch's view by its own request, and its root declares its context
 
-**Status:** Proposed
+**Status:** Accepted
 **Context:** Each pane's body posts its branch's address when it loads and
 again on a `reload` event, so that one pane is reloaded alone
 (SEED-D157); the client finds a pane, gathers its fields and reloads it by
@@ -243,7 +243,7 @@ redesigned.
 
 ### SEED-DRAFT-frame-ontology-D5 — Every section is a landmark, marked for section movement, which keymapping builds
 
-**Status:** Proposed
+**Status:** Accepted
 **Context:** Keymapping decided that the browser renders each section as
 an ARIA landmark region (SEED-D63), and moves among sections in a tier of
 its own, each keeping its point (SEED-D63, SEED-D64, SEED-D71). JupyterLab
@@ -270,7 +270,7 @@ SEED-O66, are keymapping's, and the frame needs only to give it sections.
 
 ### SEED-DRAFT-frame-ontology-D6 — The frame is put under test before anything moves
 
-**Status:** Proposed
+**Status:** Accepted
 **Context:** Nothing tests the portal's `:view`, its sidebar, its `:base`
 layout or the wiring of a pane's body, and the client relies on that
 markup's attributes. The form ontology put the second tier under test
